@@ -1,0 +1,93 @@
+<div class="wrapper">
+  <form [formGroup]="signupForm" (ngSubmit)="onSubmit()">
+    <h2>Create Account</h2>
+    
+    <!-- Error Message Display -->
+    <div *ngIf="errorMessage" class="error-message">
+      {{ errorMessage }}
+    </div>
+    
+    <!-- First Name -->
+<div class="name-fields-container">
+  <!-- First Name -->
+  <div class="input-field">
+    <input type="text" formControlName="firstName" required>
+    <label>First Name</label>
+  </div>
+  
+  <!-- Last Name -->
+  <div class="input-field">
+    <input type="text" formControlName="lastName" required>
+    <label>Last Name</label>
+  </div>
+</div>
+    
+    <!-- Email -->
+    <div class="input-field">
+      <input type="email" formControlName="email" required>
+      <label>Email</label>
+    </div>
+    
+    <!-- Phone Number -->
+    <div class="input-field">
+      <input type="tel" formControlName="phone" required>
+      <label>Phone Number</label>
+    </div>
+    
+    <!-- Specialization (only select option) -->
+    <div class="input-field">
+      <select formControlName="specialization" required>
+        <option value="" disabled selected>Select Specialization</option>
+        <option *ngFor="let spec of specializations" [value]="spec">{{spec}}</option>
+      </select>
+    </div>
+    
+    <!-- Birthday (date select) -->
+    <div class="input-field">
+      <input type="date" formControlName="birthday" required>
+    </div>
+    
+    <!-- Gender (radio buttons) -->
+    <div class="radio-group">
+      <div class="radio-options">
+        <label *ngFor="let gender of genders">
+          <input type="radio" formControlName="gender" [value]="gender.value" required>
+          {{gender.display}}
+        </label>
+      </div>
+    </div>
+        <!-- Password Field -->
+        <div class="input-field">
+          <input type="password" formControlName="password" required>
+          <label>Password</label>
+          <div *ngIf="signupForm.get('password')?.errors?.['required'] && signupForm.get('password')?.touched" 
+               class="error-text">
+            Password is required
+          </div>
+          <div *ngIf="signupForm.get('password')?.errors?.['pattern']" class="error-text">
+            Password must include uppercase, lowercase, number, and special character
+          </div>
+        </div>
+        
+        <!-- Confirm Password Field -->
+        <div class="input-field">
+          <input type="password" formControlName="confirmPassword" required>
+          <label>Confirm Password</label>
+          <div *ngIf="signupForm.get('confirmPassword')?.errors?.['required'] && signupForm.get('confirmPassword')?.touched" 
+               class="error-text">
+            Please confirm your password
+          </div>
+          <div *ngIf="signupForm.hasError('mismatch')" class="error-text">
+            Passwords do not match
+          </div>
+        </div>
+    
+    <button type="submit" [disabled]="isLoading">
+      {{ isLoading ? 'Creating Account...' : 'Sign Up' }}
+    </button>
+    
+    <div class="register">
+      <p>Already have an account? <a routerLink="/login">Login</a></p>
+    </div>
+  </form>
+</div>

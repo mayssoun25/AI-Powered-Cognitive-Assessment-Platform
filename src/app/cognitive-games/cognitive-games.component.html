@@ -1,0 +1,481 @@
+
+<div class="cognitive-games-container">
+  <!-- Intro View -->
+  <div class="intro-view" *ngIf="currentView === 'intro'">
+    <h1>Cognitive Games</h1>
+    <p>Improve your cognitive skills with these fun games!</p>
+    <button class="button" (click)="showCategories()">
+      <div class="dots_border"></div>
+      <span class="text_button">Get Started</span>
+    </button>
+  </div>
+
+  <!-- Categories View -->
+  <div class="categories-view" *ngIf="currentView === 'categories'">
+    <h1>Game Categories</h1>
+    
+    <!-- Categories Navigation -->
+    <div class="categories-nav">
+      <ng-container *ngFor="let category of gameCategories; trackBy: trackByTab">
+        <button class="category-tab" 
+                [class.active]="activeTab === category.tab"
+                (click)="selectCategory(category.tab)">
+          <span class="category-icon">{{ category.icon }}</span>
+          {{ category.name }}
+        </button>
+      </ng-container>
+    </div>
+    
+    <!-- Games Container -->
+    <div class="games-container">
+      <ng-container *ngFor="let category of gameCategories">
+        <div class="category-section" *ngIf="activeTab === category.tab">
+          <h2 class="category-title">{{ category.name }} Games</h2>
+          <p class="category-description">{{ category.description }}</p>
+          <div class="games-grid">
+            <ng-container *ngFor="let game of category.games; let i = index">
+              <div class="game-card" (click)="showLevelSelect(category.tab, i)">
+                <div class="game-icon">{{ getGameIcon(game.type) }}</div>
+                <h3>{{ game.name }}</h3>
+                <p>{{ game.description }}</p>
+              </div>
+            </ng-container>
+          </div>
+        </div>
+      </ng-container>
+    </div>
+    
+    <button class="back-button" (click)="backToIntro()">Back to Intro</button>
+  </div>
+
+  <!-- Level Selection View -->
+  <div class="level-select-view" *ngIf="currentView === 'level_select'">
+    <div class="level-select-header">
+      <button class="back-button" (click)="backToCategories()">Back to Categories</button>
+      <h1>{{ getCurrentGameName() }}</h1>
+    </div>
+    
+    <div class="level-selection">
+      <h2>Select Difficulty Level</h2>
+      <div class="level-cards">
+        <div *ngFor="let level of currentLevels" class="level-card" (click)="selectLevel(level)">
+          <div class="level-header">
+            <span class="level-name">{{ level.name }}</span>
+            <span class="level-difficulty">Level {{ level.difficulty }}</span>
+          </div>
+          <p class="level-description">{{ level.description }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game View -->
+  <div class="game-view" *ngIf="currentView === 'game'">
+    <div class="game-header">
+      <button class="back-button" (click)="backToLevelSelect()">Back to Levels</button>
+      <h1>{{ getCurrentGameName() }}</h1>
+      <div class="level-indicator" *ngIf="currentLevel">Level: {{ currentLevel.name }}</div>
+    </div>
+
+    <!-- Memory Games -->
+    <div *ngIf="activeTab === 'memory'">
+      <!-- Flip Card Memory Game -->
+      <div *ngIf="currentSubGame['memory'] === 0">
+        <div class="game-wrapper">
+          <div class="game-container">
+            <div *ngIf="!memoryGameCompleted">
+              <div class="memory-board" [style.gridTemplateColumns]="'repeat(' + currentLevel?.settings.gridColumns + ', 1fr)'">
+                <ng-container *ngFor="let card of memoryCards; let i = index; trackBy: trackByCardId">
+                  <div class="memory-card" 
+                      [class.flipped]="card.flipped"
+                      [class.matched]="card.matched"
+                      (click)="flipCard(i)">
+                    <div class="card-face front">?</div>
+                    <div class="card-face back">{{ card.value }}</div>
+                  </div>
+                </ng-container>
+              </div>
+            
+              <div class="stats">
+                <div class="stat-item">
+                  <span class="stat-label">Time:</span>
+                  <span class="stat-value">{{ memoryGameTime }}s</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-label">Moves:</span>
+                  <span class="stat-value">{{ moveCount }}</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-label">Pairs:</span>
+                  <span class="stat-value">{{ matchedPairs }}/{{ currentLevel?.settings.pairs }}</span>
+                </div>
+              </div>
+              
+              <button *ngIf="memoryCards.length === 0" class="primary-btn" (click)="setupMemoryGame()">Start Game</button>
+            </div>
+            
+            <div *ngIf="memoryGameCompleted" class="game-complete">
+              <h3>Level Completed!</h3>
+              <p>Difficulty: {{ currentLevel?.name }}</p>
+              <p>Time: {{ memoryGameTime }} seconds</p>
+              <p>Moves: {{ moveCount }}</p>
+              <p>Score: {{ memoryScore }}</p>
+              <div class="game-controls">
+                <button class="primary-btn" (click)="setupMemoryGame()">Play Again</button>
+                <button *ngIf="currentLevel && gameLevels['flip_card'].indexOf(currentLevel) < gameLevels['flip_card'].length - 1" 
+                        class="secondary-btn" 
+                        (click)="selectLevel(gameLevels['flip_card'][gameLevels['flip_card'].indexOf(currentLevel) + 1])">
+                  Next Level
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Picture Flash Game -->
+      <div *ngIf="currentSubGame['memory'] === 1">
+        <div class="game-wrapper">
+          <div class="game-container">
+            <div *ngIf="!pictureFlashCompleted">
+              <div *ngIf="pictureShowing" class="picture-display">
+                <img [src]="currentPictureLevel.images[currentPictureIndex].url" alt="Memory picture">
+                <div class="timer">Time left: {{ pictureFlashTimeLeft }}s</div>
+              </div>
+              
+              <div *ngIf="!pictureShowing && currentQuestions.length > 0" class="question-section">
+                <div class="question-progress">
+                  Question {{ currentQuestionIndex + 1 }} of {{ currentQuestions.length }}
+                </div>
+                <div class="question">
+                  {{ currentQuestions[currentQuestionIndex].question }}
+                </div>
+                <div class="answer-options">
+                  <button *ngFor="let option of currentQuestions[currentQuestionIndex].options" 
+                          (click)="selectedAnswer = option"
+                          [class.selected]="selectedAnswer === option">
+                    {{ option }}
+                  </button>
+                </div>
+                
+                <button class="submit-btn" 
+                        [disabled]="!selectedAnswer"
+                        (click)="submitPictureAnswer()">
+                  Submit Answer
+                </button>
+                
+                <div *ngIf="answerSubmitted" class="feedback">
+                  <span *ngIf="selectedAnswer === currentQuestions[currentQuestionIndex].correctAnswer" class="correct">✓ Correct!</span>
+                  <span *ngIf="selectedAnswer !== currentQuestions[currentQuestionIndex].correctAnswer" class="incorrect">
+                    ✗ Incorrect! The correct answer was {{ currentQuestions[currentQuestionIndex].correctAnswer }}
+                  </span>
+                </div>
+              </div>
+              
+              <button *ngIf="!pictureShowing && currentQuestions.length === 0" class="primary-btn" (click)="startPictureFlashGame()">
+                Start Game
+              </button>
+            </div>
+            
+            <div *ngIf="pictureFlashCompleted" class="game-complete">
+              <h3>Game Completed!</h3>
+              <p>Level: {{ currentLevel?.name }}</p>
+              <p>Correct Answers: {{ pictureFlashCorrectAnswers }}/{{ currentQuestions.length }}</p>
+              <p>Score: {{ pictureFlashScore }}</p>
+              <div class="game-controls">
+                <button class="primary-btn" (click)="startPictureFlashGame()">Play Again</button>
+                <button *ngIf="currentLevel && gameLevels['picture_flash'].indexOf(currentLevel) < gameLevels['picture_flash'].length - 1" 
+                        class="secondary-btn" 
+                        (click)="selectLevel(gameLevels['picture_flash'][gameLevels['picture_flash'].indexOf(currentLevel) + 1])">
+                  Next Level
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Attention Games -->
+    <div *ngIf="activeTab === 'attention'">
+      <!-- Eagle Eye Game -->
+      <div *ngIf="currentSubGame['attention'] === 0">
+        <div class="game-wrapper">
+          <div class="game-container">
+            <div *ngIf="!eagleActive" class="start-screen">
+              <h3>Eagle Eye</h3>
+              <p>Click on all {{ targetBird }} birds as they appear</p>
+              <button class="primary-btn" (click)="startEagleGame()">Start</button>
+            </div>
+
+            <div *ngIf="eagleActive" class="eagle-game">
+              <div class="target-display">
+                <span class="target-bird">{{ targetBird }}</span>
+                <span class="target-count">(Find {{ eagleTargetCount }})</span>
+              </div>
+              
+              <div class="bird-grid">
+                <div *ngFor="let bird of birds; let i = index" 
+                    class="bird" 
+                    [class.target]="bird.isTarget && !bird.matched"
+                    [class.correct]="eagleCorrectSelection === i"
+                    [class.wrong]="eagleWrongSelection === i"
+                    [class.matched]="bird.matched"
+                    (click)="selectBird(i)">
+                  {{ bird.type }}
+                  <span *ngIf="bird.isTarget && !bird.matched" class="target-indicator">⭐</span>
+                </div>
+              </div>
+              
+              <div class="stats">
+                <div class="stat-item">
+                  <span class="stat-label">Time:</span>
+                  <span class="stat-value">{{ eagleTimeLeft }}s</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-label">Score:</span>
+                  <span class="stat-value">{{ eagleScore }}</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-label">Streak:</span>
+                  <span class="stat-value">{{ eagleStreak }} (Lvl {{ eagleLevel }})</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Color Match Game -->
+      <div *ngIf="currentSubGame['attention'] === 1">
+        <div class="game-wrapper">
+          <div class="game-container">
+            <div *ngIf="!colorMatchActive" class="start-screen">
+              <h3>Color Challenge</h3>
+              <p>Test your color perception and cognitive flexibility!</p>
+              <button class="primary-btn" (click)="startColorMatchGame()">Start Challenge</button>
+            </div>
+      
+            <div *ngIf="colorMatchActive" class="color-match-game">
+              <div class="game-header">
+                <div class="stats">
+                  <div class="stat-item">
+                    <span class="stat-label">Time:</span>
+                    <span class="stat-value">{{ colorMatchTimeLeft }}s</span>
+                  </div>
+                  <div class="stat-item">
+                    <span class="stat-label">Score:</span>
+                    <span class="stat-value">{{ colorMatchScore }}</span>
+                  </div>
+                  <div class="stat-item">
+                    <span class="stat-label">Level:</span>
+                    <span class="stat-value">{{ currentLevel?.difficulty }}</span>
+                  </div>
+                  <div class="stat-item streak">
+                    <span class="stat-label">Streak:</span>
+                    <span class="stat-value">{{ colorMatchStreak }}</span>
+                  </div>
+                </div>
+                <div class="mode-indicator">
+                  Mode: {{ currentMode | uppercase }}
+                </div>
+              </div>
+              
+              <div class="color-display" [style.color]="currentDisplayColor">
+                {{ currentDisplayText }}
+              </div>
+              
+              <div class="controls">
+                <!-- Word Mode Controls -->
+                <div *ngIf="currentMode === 'word'" class="word-mode-controls">
+                  <button class="word-btn" (click)="checkColorMatch(true)">
+                    WORD: {{ currentDisplayText }}
+                  </button>
+                  <button class="color-btn" (click)="checkColorMatch(false)">
+                    COLOR: {{ currentDisplayColor | uppercase }}
+                  </button>
+                </div>
+                
+                <!-- Both Mode Controls -->
+                <div *ngIf="currentMode === 'both'" class="both-mode-controls">
+                  <button class="match-btn" (click)="checkColorMatch(true)">
+                    MATCH
+                  </button>
+                  <button class="no-match-btn" (click)="checkColorMatch(false)">
+                    NO MATCH
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Problem Solving Games -->
+    <div *ngIf="activeTab === 'problem_solving'">
+      <!-- Pet Detective Game -->
+      <div *ngIf="currentSubGame['problem_solving'] === 0">
+        <div class="game-wrapper">
+          <div class="game-container">
+            <div *ngIf="!petDetectiveActive" class="start-screen">
+              <h3>Pet Detective</h3>
+              <p>Use the clues to identify the correct pet</p>
+              <button class="primary-btn" (click)="startPetDetectiveGame()">Start</button>
+            </div>
+
+            <div *ngIf="petDetectiveActive" class="pet-detective-game">
+              <div class="clues">
+                <h3>Clues:</h3>
+                <ul>
+                  <li *ngFor="let clue of petClues">{{ clue }}</li>
+                </ul>
+              </div>
+              
+              <div class="pet-options">
+                <ng-container *ngFor="let pet of possiblePets">
+                  <div class="pet-option" (click)="selectPet(pet)">
+                    {{ pet }}
+                  </div>
+                </ng-container>
+              </div>
+              
+              <div class="stats">
+                <span class="stat-label">Score:</span>
+                <span class="stat-value">{{ petDetectiveScore }}</span>
+              </div>
+              
+              <div *ngIf="petDetectiveScore === 100" class="found-message">
+                <p>Correct! It was {{ correctPet }}</p>
+                <button class="primary-btn" (click)="resetPetDetectiveGame()">Play Again</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Word Bubbles Game -->
+      <div *ngIf="currentSubGame['problem_solving'] === 1">
+        <div class="game-wrapper">
+          <div class="game-container">
+            <div *ngIf="!wordBubblesActive" class="start-screen">
+              <h3>Word Bubbles</h3>
+              <p>Create words using these letters: {{ wordBubblesLetters }}</p>
+              <button class="primary-btn" (click)="startWordBubblesGame()">Start</button>
+            </div>
+
+            <div *ngIf="wordBubblesActive" class="word-bubbles-game">
+              <div class="letters-display">
+                <ng-container *ngFor="let letter of wordBubblesLetters.split('')">
+                  <div class="letter-bubble">{{ letter }}</div>
+                </ng-container>
+              </div>
+              
+              <div class="word-input">
+                <input type="text" [(ngModel)]="userWordInput" placeholder="Type a word" (keyup.enter)="submitWord()">
+                <button (click)="submitWord()">Submit</button>
+              </div>
+              
+              <div class="found-words">
+                <h3>Found Words ({{ wordBubblesFound.length }}):</h3>
+                <div class="words-list">
+                  <span *ngFor="let word of wordBubblesFound" class="found-word">{{ word }}</span>
+                </div>
+              </div>
+              
+              <div class="stats">
+                <div class="stat-item">
+                  <span class="stat-label">Time:</span>
+                  <span class="stat-value">{{ wordBubblesTimeLeft }}s</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-label">Score:</span>
+                  <span class="stat-value">{{ wordBubblesScore }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Speed Games -->
+    <div *ngIf="activeTab === 'speed'">
+      <!-- Speed Match Game -->
+      <div *ngIf="currentSubGame['speed'] === 0">
+        <div class="game-wrapper">
+          <div class="game-container">
+            <div *ngIf="!speedMatchActive" class="start-screen">
+              <h3>Speed Match</h3>
+              <p>Does the current symbol match the previous one?</p>
+              <button class="primary-btn" (click)="startSpeedMatchGame()">Start</button>
+            </div>
+
+            <div *ngIf="speedMatchActive" class="speed-match-game">
+              <div class="symbol-display">
+                <div class="previous-symbol">{{ previousSpeedSymbol }}</div>
+                <div class="current-symbol">{{ currentSpeedSymbol }}</div>
+              </div>
+              
+              <div class="controls">
+                <button class="match-btn" (click)="checkSpeedMatch(true)">MATCH</button>
+                <button class="no-match-btn" (click)="checkSpeedMatch(false)">NO MATCH</button>
+              </div>
+              
+              <div class="stats">
+                <div class="stat-item">
+                  <span class="stat-label">Time:</span>
+                  <span class="stat-value">{{ speedMatchTimeLeft }}s</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-label">Score:</span>
+                  <span class="stat-value">{{ speedMatchScore }}</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-label">Rounds:</span>
+                  <span class="stat-value">{{ speedMatchRounds }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lost in Migration Game -->
+      <div *ngIf="currentSubGame['speed'] === 1">
+        <div class="game-wrapper">
+          <div class="game-container">
+            <div *ngIf="!migrationActive" class="start-screen">
+              <h3>Lost in Migration</h3>
+              <p>Click the center bird's direction</p>
+              <button class="primary-btn" (click)="startMigrationGame()">Start</button>
+            </div>
+
+            <div *ngIf="migrationActive" class="migration-game">
+              <div class="birds-row">
+                <ng-container *ngFor="let bird of migrationBirds; let i = index">
+                  <div class="bird-direction" 
+                       [class.target]="bird.isTarget"
+                       (click)="selectBirdDirection(i)">
+                    {{ bird.direction }}
+                  </div>
+                </ng-container>
+              </div>
+              
+              <div class="stats">
+                <div class="stat-item">
+                  <span class="stat-label">Time:</span>
+                  <span class="stat-value">{{ migrationTimeLeft }}s</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-label">Score:</span>
+                  <span class="stat-value">{{ migrationScore }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,1 +1,8 @@
 /* You can add global styles to this file, and also import other style files */
+/* styles.css */
+@import "~bootstrap-icons/font/bootstrap-icons";
+/* Mauvais */
+@import '~bootstrap/css/bootstrap';
+
+/* Bon */
+@import "bootstrap/dist/css/bootstrap.min.css";
