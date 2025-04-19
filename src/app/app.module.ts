@@ -22,7 +22,10 @@ import { AdminDashboardComponent } from './admin/admin-dashboard/admin-dashboard
 import { AdminSidebarComponent } from './admin/admin-sidebar/admin-sidebar.component';
 import Chart from 'chart.js/auto';
 import 'featherlight/release/featherlight.jquery.min.js';
-import 'zone.js';  // Nécessaire pour Angular
+import 'zone.js'; 
+import {
+  registerables
+} from 'chart.js';
 
 Chart.register(...registerables);
 
