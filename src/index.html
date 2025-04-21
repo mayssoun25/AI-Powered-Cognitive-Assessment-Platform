@@ -5,49 +5,167 @@
   <title>Cognivista</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <link rel="icon" type="image/x-icon" href="/assets/dash/images/favricon.ico">
   
-  <!-- CSS Files -->
+  <!-- Preconnect to external domains -->
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
+
+  <!-- CSS (optimized loading order) -->
+  <!-- Bootstrap CSS -->
   <link rel="stylesheet" href="assets/css/bootstrap.min.css">
+  
+  <!-- Font/Icons -->
+  <link rel="stylesheet" href="assets/css/font-awesome.min.css">
   <link rel="stylesheet" href="assets/plugins/fontawesome/css/all.min.css">
-  <link rel="stylesheet" href="assets/css/bootstrap-datetimepicker.min.css">
+  <link rel="stylesheet" href="assets/css/feathericon.min.css">
+  
+  <!-- Plugin styles -->
   <link rel="stylesheet" href="assets/plugins/select2/css/select2.min.css">
+  <link rel="stylesheet" href="assets/css/bootstrap-datetimepicker.min.css">
   <link rel="stylesheet" href="assets/plugins/bootstrap-tagsinput/css/bootstrap-tagsinput.css">
   <link rel="stylesheet" href="assets/plugins/dropzone/dropzone.min.css">
-  <link rel="stylesheet" href="assets/css/feathericon.min.css">
-    <link rel="stylesheet" href="assets/css/style.css">
-    <link rel="stylesheet" href="https://unpkg.com/feather-icons/dist/feather.css">
-<!-- Dans index.html -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.css">
-
-
-
+  <link rel="stylesheet" href="assets/plugins/datatables/datatables.min.css">
+  <link rel="stylesheet" href="assets/plugins/morris/morris.css">
+  
+  <!-- Chart.js CSS (if using chartjs-plugin-style) -->
+  
+  <!-- Main styles -->
+  <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
+  <base href="/">
   <app-root></app-root>
-  
-  <!-- JavaScript Files -->
+
+  <!-- Core JS Libraries -->
+  <!-- jQuery (use either local or CDN, not both) -->
   <script src="assets/js/jquery-3.2.1.min.js"></script>
+  
+  <!-- Bootstrap JS -->
   <script src="assets/js/popper.min.js"></script>
   <script src="assets/js/bootstrap.min.js"></script>
-  <script src="assets/js/moment.min.js"></script>
-  <script src="assets/js/jquery-3.2.1.min.js"></script>
-  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-<script src="node_modules/featherlight/release/featherlight.jquery.min.js"></script>
 
-  
-  <!-- Plugins -->
-  <script src="assets/plugins/select2/js/select2.min.js"></script>
+  <!-- Date/Time libraries -->
+  <script src="assets/js/moment.min.js"></script>
   <script src="assets/js/bootstrap-datetimepicker.min.js"></script>
+
+  <!-- UI Plugins -->
+  <script src="assets/plugins/select2/js/select2.min.js"></script>
+  <script src="assets/plugins/bootstrap-tagsinput/js/bootstrap-tagsinput.js"></script>
+  <script src="assets/plugins/dropzone/dropzone.min.js"></script>
+  <script src="assets/plugins/slimscroll/jquery.slimscroll.min.js"></script>
   <script src="assets/plugins/theia-sticky-sidebar/ResizeSensor.js"></script>
   <script src="assets/plugins/theia-sticky-sidebar/theia-sticky-sidebar.js"></script>
-  <script src="assets/plugins/slimscroll/jquery.slimscroll.min.js"></script>
-  <script src="assets/plugins/dropzone/dropzone.min.js"></script>
-  <script src="assets/plugins/bootstrap-tagsinput/js/bootstrap-tagsinput.js"></script>
+
+  <!-- DataTables -->
+  <script src="assets/plugins/datatables/jquery.dataTables.min.js"></script>
+  <script src="assets/plugins/datatables/datatables.min.js"></script>
+
+  <!-- Charting Libraries -->
+  <!-- Add Chart.js before Morris -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="assets/plugins/raphael/raphael.min.js"></script>
+  <script src="assets/plugins/morris/morris.min.js"></script>
   
-  <!-- Custom Scripts -->
+  <!-- Initialize Charts -->
+  <script>
+  document.addEventListener('DOMContentLoaded', function() {
+      // Cognitive Performance Radar Chart
+      const cognitiveChart = new Chart(
+          document.getElementById('cognitiveChart').getContext('2d'),
+          {
+              type: 'radar',
+              data: {
+                  labels: ['Memory', 'Problem Solving', 'Attention', 'Speed'],
+                  datasets: [{
+                      label: 'Average Scores',
+                      data: [85, 72, 78, 82],
+                      backgroundColor: 'rgba(54, 162, 235, 0.2)',
+                      borderColor: 'rgba(54, 162, 235, 1)',
+                      borderWidth: 2,
+                      pointBackgroundColor: 'rgba(54, 162, 235, 1)'
+                  }]
+              },
+              options: {
+                  scales: {
+                      r: {
+                          angleLines: { display: true },
+                          suggestedMin: 0,
+                          suggestedMax: 100
+                      }
+                  }
+              }
+          }
+      );
+
+      // User Progress Line Chart
+      const progressChart = new Chart(
+          document.getElementById('progressChart').getContext('2d'),
+          {
+              type: 'line',
+              data: {
+                  labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4', 'Week 5', 'Week 6'],
+                  datasets: [
+                      {
+                          label: 'Memory',
+                          data: [65, 72, 70, 78, 82, 85],
+                          borderColor: 'rgba(255, 99, 132, 1)',
+                          backgroundColor: 'transparent',
+                          tension: 0.1
+                      },
+                      {
+                          label: 'Problem Solving',
+                          data: [60, 65, 68, 70, 72, 75],
+                          borderColor: 'rgba(54, 162, 235, 1)',
+                          backgroundColor: 'transparent',
+                          tension: 0.1
+                      },
+                      {
+                          label: 'Attention',
+                          data: [70, 72, 75, 78, 80, 82],
+                          borderColor: 'rgba(255, 206, 86, 1)',
+                          backgroundColor: 'transparent',
+                          tension: 0.1
+                      },
+                      {
+                          label: 'Speed',
+                          data: [75, 78, 80, 82, 85, 88],
+                          borderColor: 'rgba(75, 192, 192, 1)',
+                          backgroundColor: 'transparent',
+                          tension: 0.1
+                      }
+                  ]
+              },
+              options: {
+                  responsive: true,
+                  scales: {
+                      y: {
+                          beginAtZero: true,
+                          max: 100
+                      }
+                  }
+              }
+          }
+      );
+  });
+  </script>
+
+  <!-- Morris Charts Initialization -->
+  <script src="assets/js/chart.morris.js"></script>
+
+  <!-- App Scripts -->
   <script src="assets/js/profile-settings.js"></script>
   <script src="assets/js/script.js"></script>
 
+  <!-- Ensure proper chart container sizing -->
+  <style>
+  .card-chart {
+      position: relative;
+      height: 300px;
+  }
+  canvas {
+      width: 100% !important;
+      height: 100% !important;
+  }
+  </style>
 </body>
-</html>  
+</html>

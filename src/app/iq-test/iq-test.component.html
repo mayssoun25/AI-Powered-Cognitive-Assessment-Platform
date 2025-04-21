@@ -65,7 +65,7 @@
       <!-- IQ Test Page -->
       <div *ngIf="showTest && !testCompleted" class="iq-test-page">
         <!-- Memorization Phase -->
-        <div *ngIf="memorizationPhase && currentTest" class="memorization-phase">
+        <div *ngIf="memorizationPhase && currentTest && showMemorizationContent" class="memorization-phase">
           <div class="memorization-content">
             <h2>Memorize This:</h2>
             
@@ -89,7 +89,7 @@
             </div>
             
             <!-- Question Phase -->
-            <div *ngIf="!showMemorizationContent" class="question-phase">
+            <div *ngIf="(!memorizationPhase || !showMemorizationContent) && currentTest" class="question-phase">
               <!-- Progress Bar -->
               <div class="progress-container">
                 <div class="progress-bar" [style.width]="(currentTestIndex + 1) / totalQuestions * 100 + '%'"></div>

@@ -1731,7 +1731,7 @@ button.bg-danger:hover {
 .logo {
     display: inline-block;
     margin-right: 30px;
-    width: 160px;
+    width: 500px;
 }
 .header-contact-img {
 	display: inline-block;
@@ -2242,14 +2242,7 @@ html.menu-opened body {
 	15. Home
 -----------------------*/
 
-.section-search { 
-	background: #f9f9f9 url(../img/search-bg.png) no-repeat bottom center;
-    min-height: 450px;
-    background-size: 100% auto;
-    position: relative;
-    background-blend-mode: Darken;
-    padding: 80px 0;
-}
+
 .section-header {
     margin-bottom: 60px;
 }
@@ -2288,51 +2281,7 @@ html.menu-opened body {
 	font-size: 20px;
 	margin-bottom: 0;
 }
-.search-box form {
-	display: -webkit-box;
-	display: -ms-flexbox;
-	display: flex;
-}	
-.search-box .form-control {
-    border: 1px solid #ccc;
-    box-shadow: inset 0 0px 0px rgba(0,0,0,.075);
-    border-radius: 5px;
-    padding-left: 35px;
-}
-.search-box .search-location {
-    -ms-flex: 0 0 240px;
-    flex: 0 0 240px;
-    margin-right: 12px;
-    position: relative;
-    width: 240px;
-}
-.search-location .form-control {
-	background: #fff url(../img/location.png) no-repeat 10px center;
-}
-.search-box .search-info {
-    -ms-flex: 0 0 490px;
-    flex: 0 0 490px;
-    margin-right: 12px;
-    position: relative;
-    width: 490px;
-}
-.search-info .form-control {
-	background: #fff url(../img/search.png) no-repeat 10px center;
-}
-.search-box .search-btn {
-    width: 46px;
-    -ms-flex: 0 0 46px;
-    flex: 0 0 46px;
-    height: 46px;
-}
-.search-box .search-btn span {
-	display: none;
-	font-weight: 500;
-}
-.search-box .form-text {
-    color: #757575;
-    font-size: 13px;
-}
+
 .section-specialities {
 	background-color: #fff;
 	padding: 80px 0;

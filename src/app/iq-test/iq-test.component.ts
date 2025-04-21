@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, ViewChild, ElementRef, AfterViewInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { HttpClient, HttpClientModule } from '@angular/common/http';
 import { Router } from '@angular/router';
@@ -38,7 +39,8 @@ interface IQTestCategory {
   templateUrl: './iq-test.component.html',
   styleUrls: ['./iq-test.component.css'],
 })
-export class IqTestComponent {
+export class IqTestComponent  {
+  
   showWelcome: boolean = true;
   showIntro: boolean = false;
   showTest: boolean = false;
@@ -565,12 +567,12 @@ export class IqTestComponent {
     this.isCorrect = null;
     this.showNextButton = false;
 
+    this.memorizationPhase = !!this.currentTest.memorizationContent;
+    
     if (this.currentTest.memorizationContent) {
       this.startMemorizationPhase();
-    } else {
-      this.memorizationPhase = false;
     }
-  }
+}
 
   startMemorizationPhase(): void {
     this.memorizationPhase = true;
@@ -683,4 +685,6 @@ export class IqTestComponent {
     console.log('Newsletter subscription submitted');
     alert('Thank you for subscribing to our newsletter!');
   }
+
+
 }

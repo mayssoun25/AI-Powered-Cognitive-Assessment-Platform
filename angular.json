@@ -16,36 +16,31 @@
             "outputPath": "dist/projetpfe",
             "index": "src/index.html",
             "main": "src/main.ts",
-            "polyfills": ["src/polyfills.ts"],
-
+            "polyfills": "src/polyfills.ts",
             "tsConfig": "tsconfig.app.json",
             "assets": [
+              "src/assets/dash/images/favicon.png",
               "src/assets",
-               "src/assets/dash"
+              "src/assets/dash"
             ],
             "styles": [
+              "node_modules/bootstrap/dist/css/bootstrap.min.css",
+              "node_modules/@fortawesome/fontawesome-free/css/all.min.css",
+              "node_modules/select2/dist/css/select2.min.css",
               "src/styles.css",
-                "src/assets/css/feathericon.min.css",
-                "node_modules/bootstrap/dist/css/bootstrap.min.css",
-                "node_modules/font-awesome/css/font-awesome.min.css",
-                "node_modules/featherlight/release/featherlight.min.css",
-                "node_modules/featherlight/release/featherlight.gallery.min.css",
-                "node_modules/bootstrap-icons/font/bootstrap-icons.css"
-
-
+              "src/assets/css/bootstrap-datetimepicker.min.css",
+              "src/assets/css/feathericon.min.css",
+              "src/assets/css/style.css"
             ],
             "scripts": [
-                "node_modules/jquery/dist/jquery.min.js",
-                "node_modules/bootstrap/dist/js/bootstrap.min.js",
-                "node_modules/popper.js/dist/umd/popper.min.js",
-                "node_modules/moment/min/moment.min.js",
-                "node_modules/chart.js/dist/Chart.min.js",
-                "node_modules/feather-icons/dist/feather.min.js",
-                "node_modules/featherlight/release/featherlight.min.js",
-                "node_modules/featherlight/release/featherlight.jquery.min.js",
-                "node_modules/select2/dist/js/select2.min.js"
-
-            ]
+              "node_modules/jquery/dist/jquery.min.js",
+              "node_modules/bootstrap/dist/js/bootstrap.bundle.min.js",
+              "node_modules/moment/min/moment.min.js",
+              "node_modules/jquery-slimscroll/jquery.slimscroll.min.js"
+            ],
+            "stylePreprocessorOptions": {
+              "includePaths": ["src/assets/scss"]
+            }
           },
           "configurations": {
             "production": {
@@ -55,6 +50,13 @@
                   "with": "src/environments/environment.prod.ts"
                 }
               ],
+              "optimization": true,
+              "outputHashing": "all",
+              "sourceMap": false,
+              "namedChunks": false,
+              "extractLicenses": true,
+              "vendorChunk": false,
+              "buildOptimizer": true,
               "budgets": [
                 {
                   "type": "initial",
@@ -66,8 +68,7 @@
                   "maximumWarning": "2kb",
                   "maximumError": "4kb"
                 }
-              ],
-              "outputHashing": "all"
+              ]
             },
             "development": {
               "buildOptimizer": false,
@@ -84,14 +85,16 @@
         "serve": {
           "builder": "@angular-devkit/build-angular:dev-server",
           "options": {
-            "browserTarget": "projetpfe:build"
+            "buildTarget": "projetpfe:build"
+            
           },
           "configurations": {
             "production": {
-              "browserTarget": "projetpfe:build:production"
+              "buildTarget": "projetpfe:build:production",
+              "ssl": true
             },
             "development": {
-              "browserTarget": "projetpfe:build:development"
+              "buildTarget": "projetpfe:build:development"
             }
           },
           "defaultConfiguration": "development"
@@ -99,7 +102,7 @@
         "extract-i18n": {
           "builder": "@angular-devkit/build-angular:extract-i18n",
           "options": {
-            "browserTarget": "projetpfe:build"
+            "buildTarget": "projetpfe:build"
           }
         },
         "test": {
@@ -111,20 +114,19 @@
             ],
             "tsConfig": "tsconfig.spec.json",
             "assets": [
-              "src/favicon.ico",
+              "src/assets/dash/images/favicon.png",
               "src/assets"
             ],
             "styles": [
               "src/styles.css"
-
-              
             ],
-            "scripts": [
-
-            ]
+            "scripts": []
           }
         }
       }
     }
+  },
+  "cli": {
+    "analytics": false
   }
 }

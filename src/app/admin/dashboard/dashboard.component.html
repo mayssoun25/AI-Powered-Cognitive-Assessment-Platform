@@ -1,0 +1,581 @@
+
+	
+		<!-- Main Wrapper -->
+        <div class="main-wrapper">
+		
+			<!-- Header -->
+            <div class="header">
+			
+				<!-- Logo -->
+                <div class="header-left">
+                    <a routerLink="admin/dashboard" class="logo">
+						<img src="assets/dash/images/cognivista.png" alt="Logo">
+					</a>
+					<a routerLink="admin/dashboard" class="logo logo-small">
+						<img src="assets/dash/images/C.png" alt="Logo" width="30" height="30">
+					</a>
+                </div>
+				<!-- /Logo -->
+				
+				<a href="javascript:void(0);" id="toggle_btn">
+					<i class="fe fe-text-align-left"></i>
+				</a>
+				
+				<div class="top-nav-search">
+					<form>
+						<input type="text" class="form-control" placeholder="Search here">
+						<button class="btn" type="submit"><i class="fa fa-search"></i></button>
+					</form>
+				</div>
+				
+				<!-- Mobile Menu Toggle -->
+				<a class="mobile_btn" id="mobile_btn">
+					<i class="fa fa-bars"></i>
+				</a>
+				<!-- /Mobile Menu Toggle -->
+				
+				<!-- Header Right Menu -->
+				<ul class="nav user-menu">
+
+					<!-- Notifications -->
+					<li class="nav-item dropdown noti-dropdown">
+						<a href="#" class="dropdown-toggle nav-link" data-toggle="dropdown">
+							<i class="fe fe-bell"></i> <span class="badge badge-pill">3</span>
+						</a>
+						<div class="dropdown-menu notifications">
+							<div class="topnav-dropdown-header">
+								<span class="notification-title">Notifications</span>
+								<a href="javascript:void(0)" class="clear-noti"> Clear All </a>
+							</div>
+							<div class="noti-content">
+								<ul class="notification-list">
+									<li class="notification-message">
+										<a href="#">
+											<div class="media">
+												<span class="avatar avatar-sm">
+													<img class="avatar-img rounded-circle" alt="User Image" src="assets/dash/images/male-silhouette.jpg">
+												</span>
+												<div class="media-body">
+													<p class="noti-details"><span class="noti-title">Dr. Ruby Perrin</span> Schedule <span class="noti-title">her appointment</span></p>
+													<p class="noti-time"><span class="notification-time">4 mins ago</span></p>
+												</div>
+											</div>
+										</a>
+									</li>
+									<li class="notification-message">
+										<a href="#">
+											<div class="media">
+												<span class="avatar avatar-sm">
+													<img class="avatar-img rounded-circle" alt="User Image" src="assets/dash/images/male-silhouette.jpg">
+												</span>
+												<div class="media-body">
+													<p class="noti-details"><span class="noti-title">Charlene Reed</span> has booked her appointment to <span class="noti-title">Dr. Ruby Perrin</span></p>
+													<p class="noti-time"><span class="notification-time">6 mins ago</span></p>
+												</div>
+											</div>
+										</a>
+									</li>
+									<li class="notification-message">
+										<a href="#">
+											<div class="media">
+												<span class="avatar avatar-sm">
+													<img class="avatar-img rounded-circle" alt="User Image" src="assets/dash/images/male-silhouette.jpg">
+												</span>
+												<div class="media-body">
+												<p class="noti-details"><span class="noti-title">Travis Trimble</span> sent a amount of $210 for his <span class="noti-title">appointment</span></p>
+												<p class="noti-time"><span class="notification-time">8 mins ago</span></p>
+												</div>
+											</div>
+										</a>
+									</li>
+									<li class="notification-message">
+										<a href="#">
+											<div class="media">
+												<span class="avatar avatar-sm">
+													<img class="avatar-img rounded-circle" alt="User Image" src="assets/dash/images/male-silhouette.jpg">
+												</span>
+												<div class="media-body">
+													<p class="noti-details"><span class="noti-title">Carl Kelly</span> send a message <span class="noti-title"> to his doctor</span></p>
+													<p class="noti-time"><span class="notification-time">12 mins ago</span></p>
+												</div>
+											</div>
+										</a>
+									</li>
+								</ul>
+							</div>
+							<div class="topnav-dropdown-footer">
+								<a href="#">View all Notifications</a>
+							</div>
+						</div>
+					</li>
+					<!-- /Notifications -->
+					
+					<!-- User Menu -->
+					<li class="nav-item dropdown has-arrow">
+						<a href="#" class="dropdown-toggle nav-link" data-toggle="dropdown">
+							<span class="user-img"><img class="rounded-circle" src="assets/dash/images/male-silhouette.jpg" width="31" alt="Ryan Taylor"></span>
+						</a>
+						<div class="dropdown-menu">
+							<div class="user-header">
+								<div class="avatar avatar-sm">
+									<img src="assets/dash/images/male-silhouette.jpg" alt="User Image" class="avatar-img rounded-circle">
+								</div>
+								<div class="user-text">
+									<h6>Ryan Taylor</h6>
+									<p class="text-muted mb-0">Administrator</p>
+								</div>
+							</div>
+							<a class="dropdown-item" routerLink="admin/profile">My Profile</a>
+							<a class="dropdown-item" routerLink="admin/settings">Settings</a>
+							<a class="dropdown-item" routerLink="admin/login2">Logout</a>
+						</div>
+					</li>
+					<!-- /User Menu -->
+					
+				</ul>
+				<!-- /Header Right Menu -->
+				
+            </div>
+			<!-- /Header -->
+			
+			<!-- Sidebar -->
+            <div class="sidebar" id="sidebar">
+                <div class="sidebar-inner slimscroll">
+					<div id="sidebar-menu" class="sidebar-menu">
+						<ul>
+							<li class="menu-title"> 
+								<span>Main</span>
+							</li>
+							<li class="active"> 
+								<a routerLink="admin/dashboard"><i class="fe fe-home"></i> <span>Dashboard</span></a>
+							</li>
+							<li> 
+								<a routerLink="admin/patient-list"><i class="fe fe-user"></i> <span>Patients</span></a>
+							</li>
+							<li> 
+								<a routerLink="admin/reviews"><i class="fe fe-star-o"></i> <span>Reviews</span></a>
+							</li>
+							<li> 
+								<a routerLink="admin/settings"><i class="fe fe-vector"></i> <span>Settings</span></a>
+							</li>
+							<li class="submenu">
+								<a href="#"><i class="fe fe-document"></i> <span> Reports</span> <span class="menu-arrow"></span></a>
+								<ul style="display: none;">
+									<li><a routerLink="admin/invoice-report">Invoice Reports</a></li>
+								</ul>
+							</li>
+							<li class="menu-title"> 
+								<span>Pages</span>
+							</li>
+							<li> 
+								<a routerLink="admin/profile"><i class="fe fe-user-plus"></i> <span>Profile</span></a>
+							</li>
+							<li class="submenu">
+								<a href="#"><i class="fe fe-document"></i> <span> Authentication </span> <span class="menu-arrow"></span></a>
+								<ul style="display: none;">
+									<li><a routerLink="admin/login2"> Login </a></li>
+									<li><a routerLink="admin/register"> Register </a></li>
+									<li><a routerLink="admin/forgot-password2"> Forgot Password </a></li>
+								</ul>
+							</li>
+							<li class="submenu">
+								<a href="#"><i class="fe fe-warning"></i> <span> Error Pages </span> <span class="menu-arrow"></span></a>
+								<ul style="display: none;">
+									<li><a routerLink="admin/error-404">404 Error </a></li>
+									<li><a routerLink="admin/error-500">500 Error </a></li>
+								</ul>
+							</li>
+				
+
+						</ul>
+					</div>
+                </div>
+            </div>
+			<!-- /Sidebar -->
+			
+			<!-- Page Wrapper -->
+  <!-- Page Wrapper -->
+  <div class="page-wrapper">
+	<div class="content container-fluid">
+		<!-- Page Header -->
+		<div class="page-header">
+			<div class="row">
+				<div class="col-sm-12">
+					<h3 class="page-title">Welcome to Cognitive Assessment Dashboard</h3>
+					<ul class="breadcrumb">
+						<li class="breadcrumb-item active">Dashboard</li>
+					</ul>
+				</div>
+			</div>
+		</div>
+		<!-- /Page Header -->
+
+		<div class="row">
+			<div class="col-xl-3 col-sm-6 col-12">
+				<div class="card">
+					<div class="card-body">
+						<div class="dash-widget-header">
+							<span class="dash-widget-icon text-primary border-primary">
+								<i class="fe fe-users"></i>
+							</span>
+							<div class="dash-count">
+								<h3>245</h3>
+							</div>
+						</div>
+						<div class="dash-widget-info">
+							<h6 class="text-muted">Total Users</h6>
+							<div class="progress progress-sm">
+								<div class="progress-bar bg-primary w-65"></div>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="col-xl-3 col-sm-6 col-12">
+				<div class="card">
+					<div class="card-body">
+						<div class="dash-widget-header">
+							<span class="dash-widget-icon text-success">
+								<i class="fe fe-activity"></i>
+							</span>
+							<div class="dash-count">
+								<h3>1,287</h3>
+							</div>
+						</div>
+						<div class="dash-widget-info">
+							<h6 class="text-muted">Tests Completed</h6>
+							<div class="progress progress-sm">
+								<div class="progress-bar bg-success w-75"></div>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="col-xl-3 col-sm-6 col-12">
+				<div class="card">
+					<div class="card-body">
+						<div class="dash-widget-header">
+							<span class="dash-widget-icon text-danger border-danger">
+								<i class="fe fe-award"></i>
+							</span>
+							<div class="dash-count">
+								<h3>563</h3>
+							</div>
+						</div>
+						<div class="dash-widget-info">
+							<h6 class="text-muted">Badges Awarded</h6>
+							<div class="progress progress-sm">
+								<div class="progress-bar bg-danger w-45"></div>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="col-xl-3 col-sm-6 col-12">
+				<div class="card">
+					<div class="card-body">
+						<div class="dash-widget-header">
+							<span class="dash-widget-icon text-warning border-warning">
+								<i class="fe fe-trending-up"></i>
+							</span>
+							<div class="dash-count">
+								<h3>78%</h3>
+							</div>
+						</div>
+						<div class="dash-widget-info">
+							<h6 class="text-muted">Average Improvement</h6>
+							<div class="progress progress-sm">
+								<div class="progress-bar bg-warning w-78"></div>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<div class="row">
+			<div class="col-md-6">
+				<div class="card card-chart">
+					<div class="card-header">
+						<h4 class="card-title">Revenue Chart</h4>
+					</div>
+					<div class="card-body">
+						<div id="morrisArea" style="height: 300px;"></div>
+					</div>
+				</div>
+			</div>
+			<div class="col-md-6">
+				<div class="card card-chart">
+					<div class="card-header">
+						<h4 class="card-title">User Activity</h4>
+					</div>
+					<div class="card-body">
+						<div id="morrisLine" style="height: 300px;"></div>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<div class="row">
+			<div class="col-md-12 col-lg-6">
+				<!-- Cognitive Performance Chart -->
+				<div class="card card-chart">
+					<div class="card-header">
+						<h4 class="card-title">Cognitive Performance by Category</h4>
+					</div>
+					<div class="card-body">
+						<canvas id="cognitiveChart" height="300"></canvas>
+					</div>
+				</div>
+				<!-- /Cognitive Performance Chart -->
+			</div>
+			<div class="col-md-12 col-lg-6">
+				<!-- User Progress Chart -->
+				<div class="card card-chart">
+					<div class="card-header">
+						<h4 class="card-title">User Progress Over Time</h4>
+					</div>
+					<div class="card-body">
+						<canvas id="progressChart" height="300"></canvas>
+					</div>
+				</div>
+				<!-- /User Progress Chart -->
+			</div>    
+		</div>
+
+		<div class="row">
+			<div class="col-md-6 d-flex">
+				<!-- Users List -->
+				<div class="card card-table flex-fill">
+					<div class="card-header">
+						<h4 class="card-title">Recent Users</h4>
+					</div>
+					<div class="card-body">
+						<div class="table-responsive">
+							<table class="table table-hover table-center mb-0">
+								<thead>
+									<tr>
+										<th>User Name</th>
+										<th>Email</th>
+										<th>Last Active</th>
+										<th>Badges</th>
+									</tr>
+								</thead>
+								<tbody>
+									<tr>
+										<td>
+											<h2 class="table-avatar">
+												<a rouerLink="admin/profile" class="avatar avatar-sm mr-2"><img class="avatar-img rounded-circle" src="assets/dash/images/male-silhouette.jpg" alt="User Image"></a>
+												<a rouerLink="admin/profile">Jean Dupont</a>
+											</h2>
+										</td>
+										<td>jean.dupontexample.com</td>
+										<td>Today, 10:45 AM</td>
+										<td>
+											<span class="badge badge-primary">Memory Master</span>
+											<span class="badge badge-success">Quick Thinker</span>
+										</td>
+									</tr>
+									<tr>
+										<td>
+											<h2 class="table-avatar">
+												<a rouerLink="admin/profile" class="avatar avatar-sm mr-2"><img class="avatar-img rounded-circle" src="assets/dash/images/male-silhouette.jpg" alt="User Image"></a>
+												<a rouerLink="admin/profile">Marie Lambert</a>
+											</h2>
+										</td>
+										<td>marie.lambertexample.com</td>
+										<td>Yesterday, 3:30 PM</td>
+										<td>
+											<span class="badge badge-warning">Problem Solver</span>
+										</td>
+									</tr>
+									<tr>
+										<td>
+											<h2 class="table-avatar">
+												<a rouerLink="admin/profile" class="avatar avatar-sm mr-2"><img class="avatar-img rounded-circle" src="assets/dash/images/male-silhouette.jpg" alt="User Image"></a>
+												<a rouerLink="admin/profile">Thomas Martin</a>
+											</h2>
+										</td>
+										<td>thomas.martinexample.com</td>
+										<td>Yesterday, 11:20 AM</td>
+										<td>
+											<span class="badge badge-primary">Memory Master</span>
+											<span class="badge badge-danger">Focus Expert</span>
+										</td>
+									</tr>
+									<tr>
+										<td>
+											<h2 class="table-avatar">
+												<a rouerLink="admin/profile" class="avatar avatar-sm mr-2"><img class="avatar-img rounded-circle" src="assets/dash/images/male-silhouette.jpg" alt="User Image"></a>
+												<a rouerLink="admin/profile">Sophie Bernard</a>
+											</h2>
+										</td>
+										<td>sophie.bernardexample.com</td>
+										<td>2 days ago</td>
+										<td>
+											<span class="badge badge-info">Language Wizard</span>
+										</td>
+									</tr>
+									<tr>
+										<td>
+											<h2 class="table-avatar">
+												<a rouerLink="admin/profile" class="avatar avatar-sm mr-2"><img class="avatar-img rounded-circle" src="assets/dash/images/male-silhouette.jpg" alt="User Image"></a>
+												<a rouerLink="admin/profile">Pierre Leroy</a>
+											</h2>
+										</td>
+										<td>pierre.leroyexample.com</td>
+										<td>3 days ago</td>
+										<td>
+											<span class="badge badge-success">Quick Thinker</span>
+											<span class="badge badge-warning">Problem Solver</span>
+										</td>
+									</tr>
+								</tbody>
+							</table>
+						</div>
+					</div>
+				</div>
+				<!-- /Users List -->
+			</div>
+			<div class="col-md-6 d-flex">
+				<!-- Exercise Statistics -->
+				<div class="card card-table flex-fill">
+					<div class="card-header">
+						<h4 class="card-title">Exercise Performance</h4>
+					</div>
+					<div class="card-body">
+						<div class="table-responsive">
+							<table class="table table-hover table-center mb-0">
+								<thead>
+									<tr>
+										<th>Exercise Type</th>
+										<th>Attempts</th>
+										<th>Avg Score</th>
+										<th>Improvement</th>
+									</tr>
+								</thead>
+								<tbody>
+									<tr>
+										<td>Memory Recall</td>
+										<td>1,245</td>
+										<td>78%</td>
+										<td>
+											<i class="fe fe-trending-up text-success"></i> 12%
+										</td>
+									</tr>
+									<tr>
+										<td>Problem Solving</td>
+										<td>987</td>
+										<td>65%</td>
+										<td>
+											<i class="fe fe-trending-up text-success"></i> 8%
+										</td>
+									</tr>
+									<tr>
+										<td>Attention Focus</td>
+										<td>1,532</td>
+										<td>72%</td>
+										<td>
+											<i class="fe fe-trending-up text-success"></i> 15%
+										</td>
+									</tr>
+									<tr>
+										<td>Language Skills</td>
+										<td>876</td>
+										<td>81%</td>
+										<td>
+											<i class="fe fe-trending-up text-success"></i> 5%
+										</td>
+									</tr>
+									<tr>
+										<td>Visual Spatial</td>
+										<td>654</td>
+										<td>68%</td>
+										<td>
+											<i class="fe fe-trending-up text-success"></i> 9%
+										</td>
+									</tr>
+								</tbody>
+							</table>
+						</div>
+					</div>
+				</div>
+				<!-- /Exercise Statistics -->
+			</div>
+		</div>
+
+		<div class="row">
+			<div class="col-md-12">
+				<!-- Badges Awarded -->
+				<div class="card card-table">
+					<div class="card-header">
+						<h4 class="card-title">Gamification Badges</h4>
+					</div>
+					<div class="card-body">
+						<div class="table-responsive">
+							<table class="table table-hover table-center mb-0">
+								<thead>
+									<tr>
+										<th>Badge</th>
+										<th>Description</th>
+										<th>Users Earned</th>
+										<th>Criteria</th>
+									</tr>
+								</thead>
+								<tbody>
+									<tr>
+										<td>
+											<span class="badge badge-primary">Memory Master</span>
+										</td>
+										<td>Exceptional memory performance</td>
+										<td>143</td>
+										<td>Score ≥90% on memory tests</td>
+									</tr>
+									<tr>
+										<td>
+											<span class="badge badge-success">Visual-Spatial Intelligence Master</span>
+										</td>
+										<td>Fast problem solving skills</td>
+										<td>98</td>
+										<td>Complete puzzles in top 10% speed</td>
+									</tr>
+									<tr>
+										<td>
+											<span class="badge badge-warning">Problem Solver</span>
+										</td>
+										<td>Excellent logical reasoning</td>
+										<td>87</td>
+										<td>Solve 50+ complex problems</td>
+									</tr>
+									<tr>
+										<td>
+											<span class="badge badge-danger">Focus Expert</span>
+										</td>
+										<td>Superior attention span</td>
+										<td>76</td>
+										<td>Maintain focus for 10+ minutes</td>
+									</tr>
+									<tr>
+										<td>
+											<span class="badge badge-info">Language Wizard</span>
+										</td>
+										<td>Outstanding verbal skills</td>
+										<td>112</td>
+										<td>Master 5+ language exercises</td>
+									</tr>
+								</tbody>
+							</table>
+						</div>
+					</div>
+				</div>
+				<!-- /Badges Awarded -->
+			</div>
+		</div>
+	</div>            
+</div>
+<!-- /Page Wrapper -->
+</div>
+<!-- /Main Wrapper -->
+
+
+		

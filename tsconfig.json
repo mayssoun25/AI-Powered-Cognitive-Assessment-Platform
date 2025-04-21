@@ -12,6 +12,7 @@
     "noFallthroughCasesInSwitch": true,
     "sourceMap": true,
     "declaration": false,
+    "types": ["jest", "node","jquery"],
     "downlevelIteration": true,
     "experimentalDecorators": true,
     "moduleResolution": "node",

@@ -1,11 +1,17 @@
 import { Component } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { FormsModule } from '@angular/forms';
+
 
 
 @Component({
   selector: 'app-profile-settings',
+  standalone: true,
   templateUrl: './profile-settings.component.html',
   styleUrls: ['./profile-settings.component.css'],
+  imports: [
+    FormsModule,
+  ]
 
   
 })
