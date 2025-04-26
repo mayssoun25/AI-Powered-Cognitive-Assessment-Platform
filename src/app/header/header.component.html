@@ -1,0 +1,96 @@
+<header class="header">
+  <nav class="navbar navbar-expand-lg header-nav">
+    <div class="navbar-header">
+      <a id="mobile_btn" href="javascript:void(0);">
+        <span class="bar-icon">
+          <span></span>
+          <span></span>
+          <span></span>
+        </span>
+      </a>
+      <a routerLink="/home-page" class="navbar-brand logo">
+      </a>
+    </div>
+    <div class="main-menu-wrapper">
+      <div class="menu-header">
+        <a routerLink="/home-page" class="menu-logo">
+        </a>
+        <a id="menu_close" class="menu-close" href="javascript:void(0);">
+          <i class="fas fa-times"></i>
+        </a>
+      </div>
+      <ul class="main-nav">
+        <li class="active">
+          <a routerLink="/home">Home</a>
+        </li>
+        <li class="has-submenu">
+          <a href="#">Cognitive Games <i class="fas fa-chevron-down"></i></a>
+          <ul class="submenu">
+            <li><a routerLink="/cognitive-games">Memory</a></li>
+            <li><a routerLink="/cognitive-games">Attention</a></li>
+            <li><a routerLink="/cognitive-games">Problem Solving</a></li>
+            <li><a routerLink="/cognitive-games">Speed</a></li>
+          </ul>
+        </li>
+        <li class="has-submenu">
+          <a href="#">IQ Test <i class="fas fa-chevron-down"></i></a>
+          <ul class="submenu">
+            <li><a routerLink="/search">Logical Reasoning</a></li>
+            <li><a routerLink="/doc_profil">Visual-Spatial Intelligence</a></li>
+            <li><a routerLink="/sting_p">Numerical Reasoning</a></li>
+            <li><a routerLink="/sting_p">Memory & Attention</a></li>
+          </ul>
+        </li>
+        <li>
+          <a routerLink="/dash">Dashboard</a>
+        </li>
+        <li>
+          <a routerLink="/report">Report & Insights</a>
+        </li>
+        <li class="login-link" *ngIf="!isLoggedIn">
+          <a routerLink="/signup">Login / Signup</a>
+        </li>
+      </ul>
+    </div>
+    <ul class="nav header-navbar-rht">
+      <ng-container *ngIf="isLoggedIn; else notLoggedIn">
+        <li class="nav-item dropdown has-arrow logged-item">
+          <a href="#" class="dropdown-toggle nav-link" data-toggle="dropdown" aria-expanded="false">
+            <span class="user-img position-relative">
+              <img class="rounded-circle" src="assets/dash/images/female-silhouette.jpg" width="31" alt="User">
+              <span class="status-indicator online"></span>
+            </span>
+            <span class="user-name d-none d-md-inline">{{userName}}</span>
+          </a>
+          <div class="dropdown-menu dropdown-menu-right animate slideIn">
+            <div class="user-header">
+              <div class="avatar avatar-lg">
+                <img src="assets/dash/images/female-silhouette.jpg" alt="User Image" class="avatar-img rounded-circle border border-3 border-primary">
+              </div>
+              <div class="user-text">
+                <h6>{{userName}}</h6>
+                <p class="text-muted mb-0">User ID: {{userId}}</p>
+                <small class="text-success"><i class="fas fa-circle"></i> Online</small>
+              </div>
+            </div>
+            <a class="dropdown-item" routerLink="/dash">
+              <i class="fas fa-columns mr-2"></i> Dashboard
+            </a>
+            <a class="dropdown-item" routerLink="/profile-settings">
+              <i class="fas fa-user-cog mr-2"></i> Profile Settings
+            </a>
+            <div class="dropdown-divider"></div>
+            <a class="dropdown-item" (click)="logout()">
+              <i class="fas fa-sign-out-alt mr-2"></i> Logout
+            </a>
+          </div>
+        </li>
+      </ng-container>
+      <ng-template #notLoggedIn>
+        <li class="nav-item">
+          <a class="nav-link header-login" routerLink="/login">login / Signup</a>
+        </li>
+      </ng-template>
+    </ul>
+  </nav>
+</header>

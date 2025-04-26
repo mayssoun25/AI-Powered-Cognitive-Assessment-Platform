@@ -4,7 +4,6 @@ import { LoginComponent } from './login/login.component';
 import { SignupComponent } from './signup/signup.component';
 import { IqTestComponent } from './iq-test/iq-test.component';
 import { PatientProfileComponent } from './user-profile/user-profile.component';
-import { ProfileSettingsComponent } from './profile-settings/profile-settings.component';
 import { CognitiveGamesComponent } from './cognitive-games/cognitive-games.component';
 import { ForgotPasswordComponent } from './forgot-password/forgot-password.component';
 import { ResetPasswordComponent } from './reset-password/reset-password.component';
@@ -30,7 +29,6 @@ export const routes: Routes = [
   {path:'signup',component:SignupComponent},
   {path:'iq-test',component:IqTestComponent},
   {path:'patient-profile',component:PatientProfileComponent},
-  { path: 'profile-settings', component: ProfileSettingsComponent },
   {path: 'cognitive-games', component: CognitiveGamesComponent },
   {path: 'forgot-password', component: ForgotPasswordComponent },
   {path: 'reset-password', component: ResetPasswordComponent },

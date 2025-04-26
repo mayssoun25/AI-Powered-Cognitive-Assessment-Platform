@@ -4,14 +4,18 @@ import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { ReactiveFormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
+import { HeaderComponent } from "../header/header.component";
+import { FooterComponent } from '../footer/footer.component';
 
 @Component({
   selector: 'app-forgot-password',
   templateUrl: './forgot-password.component.html',
   styleUrls: ['./forgot-password.component.css'],
   imports: [
-    ReactiveFormsModule,CommonModule
-  ]
+    ReactiveFormsModule, CommonModule,
+    HeaderComponent,
+    FooterComponent
+]
 })
 export class ForgotPasswordComponent {
   forgotForm = this.fb.group({

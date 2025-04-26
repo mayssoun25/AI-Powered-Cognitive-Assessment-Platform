@@ -5,6 +5,8 @@ import { HttpClient } from '@angular/common/http';
 import { environment } from '../../environments/environment';
 import { ReactiveFormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
+import { HeaderComponent } from '../header/header.component';
+import { FooterComponent } from '../footer/footer.component';
 
 
 interface SignupResponse {
@@ -36,7 +38,9 @@ interface SignupOptions {
   styleUrls: ['./signup.component.css'],
   encapsulation: ViewEncapsulation.None,
   imports: [
-    ReactiveFormsModule,CommonModule
+    ReactiveFormsModule,CommonModule,
+    HeaderComponent,
+    FooterComponent
   ]
 })
 export class SignupComponent {

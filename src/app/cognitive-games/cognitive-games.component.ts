@@ -1,6 +1,8 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { FooterComponent } from '../footer/footer.component';
+import { HeaderComponent } from '../header/header.component';
 
 // ==================== TYPE DEFINITIONS ====================
 type GameCategory = 'memory' | 'attention' | 'problem_solving' | 'speed';
@@ -58,7 +60,7 @@ interface GameLevel {
   templateUrl: './cognitive-games.component.html',
   styleUrls: ['./cognitive-games.component.css'],
   standalone: true,
-  imports: [CommonModule, FormsModule]
+  imports: [CommonModule, FormsModule, HeaderComponent, FooterComponent]
 })
 export class CognitiveGamesComponent implements OnInit, OnDestroy {
   // ==================== VIEW MANAGEMENT ====================

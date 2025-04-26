@@ -394,7 +394,7 @@ body {
 
 /* Page Wrapper */
 .page-wrapper {
-  margin-left: var(--sidebar-width);
+  margin-left: var(--sidebar-width); /* Keep this to account for the initial sidebar width */
   margin-top: 70px;
   padding: 20px;
   transition: all 0.3s;
@@ -635,7 +635,8 @@ body {
   padding: 0;
 }
 
-#morrisArea, #morrisLine {
+#morrisArea,
+#morrisLine {
   height: 250px;
 }
 
@@ -644,31 +645,31 @@ body {
   .header-left {
     width: auto;
   }
-  
+
   #mobile_btn {
     display: block;
   }
-  
+
   .top-nav-search {
     display: none;
   }
-  
+
   .sidebar {
     left: -270px;
   }
-  
+
   .page-wrapper {
     margin-left: 0;
   }
-  
+
   .sidebar.active {
     left: 0;
   }
-  
+
   .logo-small {
     display: block;
   }
-  
+
   .logo-large {
     display: none;
   }
@@ -679,7 +680,7 @@ body {
     flex-direction: column;
     align-items: flex-start;
   }
-  
+
   .dash-widget-icon {
     margin-bottom: 10px;
   }

@@ -1,56 +1,31 @@
 import { NgModule } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
-
 import { AppRoutingModule } from './app-routing.module';
-import { LoginComponent } from './login/login.component';
 import { ReactiveFormsModule } from '@angular/forms';
 import { HttpClientModule } from '@angular/common/http';
-import { SignupComponent } from './signup/signup.component';
-import { IqTestComponent } from './iq-test/iq-test.component';
-import { PatientProfileComponent } from './user-profile/user-profile.component';
 import { FormsModule } from '@angular/forms';
-import { ProfileSettingsComponent } from './profile-settings/profile-settings.component';
-import { CognitiveGamesComponent } from './cognitive-games/cognitive-games.component';
-import { ResetPasswordComponent } from './reset-password/reset-password.component';
-import { ForgotPasswordComponent } from './forgot-password/forgot-password.component';
-import { HomePageComponent } from './home-page/home-page.component';
-import { ProfileSettings2Component } from './profile-settings2/profile-settings2.component';
-import { ProfessionalProfileComponent } from './professional-profile/professional-profile.component';
-import { RouterModule } from '@angular/router';
-import { AppComponent } from './app.component';
-import { CommonModule } from '@angular/common';
+import { JwtHelperService, JWT_OPTIONS } from '@auth0/angular-jwt';
 
 
 
 
 @NgModule({
-declarations: [
-],
+  providers: [
+    { provide: JWT_OPTIONS, useValue: JWT_OPTIONS },
+    JwtHelperService
+  ],
+  declarations: [
 
-  
-imports: [
-  BrowserModule,
-  AppRoutingModule,
-  ReactiveFormsModule,
-  HttpClientModule,
-  CommonModule,  HttpClientModule,
-  
-  FormsModule,
-  ResetPasswordComponent,
-  CognitiveGamesComponent,
-  AppComponent,
-  LoginComponent,
-  ProfileSettingsComponent,
-  ForgotPasswordComponent,
-  HomePageComponent,
-  ProfileSettings2Component,
-  ProfessionalProfileComponent,
-  PatientProfileComponent,
-  SignupComponent,
-  IqTestComponent,
-  RouterModule,
-],
-bootstrap: []
+    // other components
+  ],
+  imports: [
+    BrowserModule,
+    AppRoutingModule,
+    ReactiveFormsModule,
+    HttpClientModule,
+    FormsModule,
+    // other modules
+  ],
+ 
 })
-
 export class AppModule { }

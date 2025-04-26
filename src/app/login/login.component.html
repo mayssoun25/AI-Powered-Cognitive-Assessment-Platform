@@ -1,3 +1,5 @@
+<app-header></app-header>
+
 <div class="wrapper">
   <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
     <h2>Login</h2>
@@ -7,39 +9,61 @@
         type="text" 
         formControlName="email"
         required
+        autocomplete="username"
         [class.invalid]="email?.invalid && (email?.dirty || email?.touched)"
       >
-      <label>Enter your email</label>
+      <label [class.active]="email?.value">Enter your email</label>
       <div *ngIf="email?.invalid && (email?.dirty || email?.touched)" class="error-message">
         <div *ngIf="email?.errors?.['required']">Email is required</div>
         <div *ngIf="email?.errors?.['email']">Please enter a valid email</div>
       </div>
     </div>
     
-    <div class="input-field">
+    <div class="input-field password-container">
       <input 
-        type="password" 
+        [type]="showPassword ? 'text' : 'password'" 
         formControlName="password"
         required
+        autocomplete="current-password"
         [class.invalid]="password?.invalid && (password?.dirty || password?.touched)"
       >
-      <label>Enter your password</label>
+      <label [class.active]="password?.value">Enter your password</label>
+      <button 
+        type="button" 
+        class="toggle-password"
+        (click)="togglePasswordVisibility()"
+        tabindex="-1"
+      >
+        <i class="fas" [class.fa-eye]="!showPassword" [class.fa-eye-slash]="showPassword"></i>
+      </button>
       <div *ngIf="password?.invalid && (password?.dirty || password?.touched)" class="error-message">
         <div *ngIf="password?.errors?.['required']">Password is required</div>
-        <div *ngIf="password?.errors?.['minLength']">Password must be at least 8 characters</div>
+        <div *ngIf="password?.errors?.['minlength']">Password must be at least 8 characters</div>
       </div>
     </div>
     
-    <div class="forget">
-      <a routerLink="/forgot-password">Forgot password?</a>
+    <div class="remember-forgot">
+      <label class="remember-me">
+        <input type="checkbox" formControlName="rememberMe">
+        <span>Remember me</span>
+      </label>
+      <a routerLink="/forgot-password" class="forgot-password">Forgot password?</a>
     </div>
     
-    <button type="submit" [disabled]="isLoading || loginForm.invalid">
-      {{ isLoading ? 'Logging in...' : 'Log In' }}
+    <button 
+      type="submit" 
+      class="login-button"
+      [disabled]="isLoading || loginForm.invalid"
+      [class.loading]="isLoading"
+    >
+      <span *ngIf="!isLoading">Log In</span>
+      <span *ngIf="isLoading">
+        <i class="fas fa-spinner fa-spin"></i> Processing...
+      </span>
     </button>
     
-    <div *ngIf="errorMessage" class="error-message">
-      {{ errorMessage }}
+    <div *ngIf="errorMessage" class="error-message server-error">
+      <i class="fas fa-exclamation-circle"></i> {{ errorMessage }}
     </div>
     
     <div class="register">
@@ -47,3 +71,5 @@
     </div>
   </form>
 </div>
+
+<app-footer></app-footer>

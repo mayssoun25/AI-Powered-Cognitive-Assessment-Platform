@@ -1,10 +1,10 @@
 import os
 import re
-import uuid
+import secrets
 import logging
 from datetime import datetime, timedelta
 from dotenv import load_dotenv
-from flask import Flask, request, jsonify, render_template
+from flask import Flask, request, jsonify
 from flask_pymongo import PyMongo
 from bson.objectid import ObjectId
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -14,6 +14,10 @@ from flask_jwt_extended import (
     jwt_required, get_jwt_identity
 )
 from utils import send_reset_email
+from config import Config
+import socket
+from socket import SO_REUSEADDR, SOL_SOCKET
+from models.game import GameRecord
 
 # Load environment variables
 load_dotenv()
@@ -22,9 +26,10 @@ load_dotenv()
 app = Flask(__name__)
 
 # Configuration
+app.config.from_object(Config)
 app.config["MONGO_URI"] = os.getenv('MONGO_URI', 'mongodb://localhost:27017/projetpfe')
 app.config["JWT_SECRET_KEY"] = os.getenv('JWT_SECRET_KEY', 'your-very-secure-secret-key')
-app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(hours=1)
+app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(hours=24)
 
 # Initialize extensions
 CORS(app, resources={
@@ -34,8 +39,34 @@ CORS(app, resources={
         "allow_headers": ["Content-Type"]
     }
 })
+
+# Initialize MongoDB first
 mongo = PyMongo(app)
 jwt = JWTManager(app)
+
+# Now initialize GameRecord with mongo.db
+game_model = GameRecord(mongo.db)
+
+@app.route('/')
+def home():
+    return jsonify({
+        "message": "Welcome to the API",
+        "endpoints": {
+            "login": "/api/login (POST)",
+            "signup": "/api/signup (POST)",
+            "protected": "/api/protected (GET, requires JWT)"
+        }
+    })
+
+# Add favicon route to prevent 404 errors
+@app.route('/favicon.ico')
+def favicon():
+    return '', 204
+
+# Validation patterns
+EMAIL_REGEX = re.compile(r'^[a-zA-Z0-9.+_-]+@[a-zA-Z0-9._-]+\.[a-zA-Z]+$')
+PHONE_REGEX = re.compile(r'^\+?[\d\s-]{10,}$')
+NAME_REGEX = re.compile(r'^[a-zA-Z\s]*$')
 
 # Constants
 SPECIALIZATIONS = [
@@ -51,38 +82,24 @@ GENDERS = ['male', 'female', 'other']
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
-app.logger = logging.getLogger(__name__)
+logger = logging.getLogger(__name__)
 
-# Helper functions
-def validate_login_request(data):
-    """Validate the structure and types of login request data"""
-    if not isinstance(data, dict):
-        return False
-    if 'email' not in data or 'password' not in data:
-        return False
-    if not isinstance(data['email'], str) or not isinstance(data['password'], str):
-        return False
-    if not data['email'].strip() or not data['password'].strip():
-        return False
-    return True
+# Password reset token storage
+reset_tokens = {}
 
-# Routes
-@app.route('/projetpfe', methods=['GET'])
-def get_projetpfe():
-    return jsonify({
-        'message': 'Welcome to ProjetPFE API',
-        'endpoints': {
-            'signup': '/api/signup',
-            'login': '/api/login',
-            'signup_options': '/api/signup/options',
-            'protected': '/api/protected',
-            'forgot_password': '/forgot-password',
-            'reset_password': '/reset-password'
-        }
-    })
+def validate_birthday(birthday):
+    """Validate birthday format (YYYY-MM-DD) and that user is at least 13 years old"""
+    try:
+        birth_date = datetime.strptime(birthday, '%Y-%m-%d')
+        today = datetime.now()
+        age = today.year - birth_date.year - ((today.month, today.day) < (birth_date.month, birth_date.day))
+        return age >= 13
+    except ValueError:
+        return False
 
 @app.route('/api/signup', methods=['POST'])
 def signup():
+    """User registration endpoint"""
     try:
         data = request.get_json()
         
@@ -95,69 +112,77 @@ def signup():
                 'missing': missing_fields
             }), 400
 
-        first_name = data['firstName'].strip()
-        last_name = data['lastName'].strip()
-        email = data['email'].strip().lower()
-        password = data['password']
-        phone = data['phone'].strip()
-        specialization = data['specialization']
-        birthday = data['birthday'].strip()
-        gender = data['gender']
+        # Validate field formats
+        validations = [
+            ('firstName', data['firstName'], NAME_REGEX, 'Invalid first name format'),
+            ('lastName', data['lastName'], NAME_REGEX, 'Invalid last name format'),
+            ('email', data['email'], EMAIL_REGEX, 'Invalid email format'),
+            ('phone', data['phone'], PHONE_REGEX, 'Invalid phone number format'),
+        ]
+        
+        for field, value, pattern, error_msg in validations:
+            if not pattern.match(value):
+                return jsonify({'error': error_msg}), 400
+        
+        # Validate birthday
+        if not validate_birthday(data['birthday']):
+            return jsonify({
+                'error': 'Invalid birthday or you must be at least 13 years old'
+            }), 400
+        
+        # Validate specialization and gender
+        if data['specialization'] not in SPECIALIZATIONS:
+            return jsonify({'error': 'Invalid specialization'}), 400
+        if data['gender'].lower() not in GENDERS:
+            return jsonify({'error': 'Invalid gender value'}), 400
 
-        if not re.match(r'^[^@]+@[^@]+\.[^@]+$', email):
-            return jsonify({'error': 'Invalid email format'}), 400
-
-        if mongo.db.users.find_one({'email': email}):
+        # Check if email already exists
+        if mongo.db.users.find_one({'email': data['email']}):
             return jsonify({'error': 'Email already registered'}), 409
 
-        if specialization not in SPECIALIZATIONS:
-            return jsonify({'error': 'Invalid specialization'}), 400
-        if gender not in GENDERS:
-            return jsonify({'error': 'Invalid gender selection'}), 400
-        if not re.match(r'^\+?[\d\s-]{10,}$', phone):
-            return jsonify({'error': 'Invalid phone number format'}), 400
+        # Hash password
+        hashed_password = generate_password_hash(data['password'])
 
-        try:
-            birthday_date = datetime.strptime(birthday, '%Y-%m-%d')
-            if birthday_date > datetime.now():
-                return jsonify({'error': 'Birthday cannot be in the future'}), 400
-        except ValueError:
-            return jsonify({'error': 'Invalid birthday format. Use YYYY-MM-DD'}), 400
-
-        hashed_password = generate_password_hash(password)
-
+        # Create user document
         user = {
-            'firstName': first_name,
-            'lastName': last_name,
-            'email': email,
+            'firstName': data['firstName'].strip(),
+            'lastName': data['lastName'].strip(),
+            'email': data['email'].strip().lower(),
             'password': hashed_password,
-            'phone': phone,
-            'specialization': specialization,
-            'birthday': birthday_date,
-            'gender': gender,
+            'phone': data['phone'].strip(),
+            'specialization': data['specialization'],
+            'birthday': datetime.strptime(data['birthday'], '%Y-%m-%d'),
+            'gender': data['gender'].lower(),
             'createdAt': datetime.utcnow(),
             'updatedAt': datetime.utcnow(),
             'accountStatus': 'active',
             'reset_token': None
         }
 
+        # Insert user
         result = mongo.db.users.insert_one(user)
         user['_id'] = str(result.inserted_id)
         
+        # Generate JWT token
+        access_token = create_access_token(identity=user['_id'])
+        
+        # Prepare response
         response_data = {
             'message': 'User registered successfully',
             'user': {
+                'id': user['_id'],
                 'firstName': user['firstName'],
                 'lastName': user['lastName'],
                 'email': user['email'],
                 'specialization': user['specialization']
-            }
+            },
+            'access_token': access_token
         }
         
         return jsonify(response_data), 201
 
     except Exception as e:
-        app.logger.error(f"Signup error: {str(e)}")
+        logger.error(f"Signup error: {str(e)}")
         return jsonify({
             'error': 'An unexpected error occurred',
             'details': str(e) if app.debug else None
@@ -165,44 +190,24 @@ def signup():
 
 @app.route('/api/login', methods=['POST'])
 def login():
+    """User login endpoint"""
     try:
         data = request.get_json()
         
-        if not data:
-            return jsonify({"error": "No data provided"}), 400
-            
-        if not validate_login_request(data):
-            return jsonify({
-                "error": "Invalid request format",
-                "details": "Requires email and password strings"
-            }), 400
+        if not data or 'email' not in data or 'password' not in data:
+            return jsonify({"error": "Email and password are required"}), 400
 
         email = data['email'].strip().lower()
         password = data['password']
-
-        if not mongo.db:
-            app.logger.error("Database connection failed")
-            return jsonify({"error": "Database connection failed"}), 500
 
         user = mongo.db.users.find_one({"email": email})
         if not user:
             return jsonify({"error": "Invalid email or password"}), 401
 
-        if not isinstance(user.get('password'), str):
-            app.logger.error(f"Invalid password hash for user {email}")
-            return jsonify({"error": "Invalid user data"}), 500
-
         if not check_password_hash(user['password'], password):
             return jsonify({"error": "Invalid email or password"}), 401
 
-        try:
-            access_token = create_access_token(identity=str(user['_id']))
-        except Exception as token_error:
-            app.logger.error(f"Token creation failed: {str(token_error)}")
-            return jsonify({
-                "error": "Token creation failed",
-                "details": str(token_error) if app.debug else None
-            }), 500
+        access_token = create_access_token(identity=str(user['_id']))
 
         user_data = {
             "id": str(user['_id']),
@@ -212,7 +217,6 @@ def login():
             "specialization": user.get('specialization')
         }
 
-        app.logger.info(f"User {email} logged in successfully")
         return jsonify({
             "message": "Login successful",
             "access_token": access_token,
@@ -220,12 +224,93 @@ def login():
         }), 200
 
     except Exception as e:
-        app.logger.error(f"Login error: {str(e)}")
-        return jsonify({"error": str(e)}), 500
-    
+        logger.error(f"Login error: {str(e)}")
+        return jsonify({"error": "An unexpected error occurred"}), 500
+
+@app.route('/api/forgot-password', methods=['POST'])
+def forgot_password():
+    """Request password reset"""
+    try:
+        data = request.get_json()
+        email = data.get('email')
+        
+        if not email:
+            return jsonify({"error": "Email is required"}), 400
+        
+        user = mongo.db.users.find_one({"email": email})
+        if not user:
+            # For security, don't reveal if email doesn't exist
+            logger.info(f"Password reset requested for non-existent email: {email}")
+            return jsonify({"message": "If this email exists, a reset link has been sent"}), 200
+        
+        # Generate secure token
+        token = secrets.token_urlsafe(32)
+        
+        # Store token with expiration (1 hour)
+        reset_tokens[token] = {
+            'user_id': str(user['_id']),
+            'expires': datetime.utcnow() + timedelta(hours=1)
+        }
+        
+        # Debugging - print token to console
+        logger.info(f"Password reset token for {email}: {token}")
+        
+        # Send email
+        success, message = send_reset_email(email, token)
+        if not success:
+            logger.error(f"Failed to send reset email: {message}")
+            return jsonify({"error": "Failed to send reset email"}), 500
+        
+        return jsonify({"message": "Password reset link sent"}), 200
+
+    except Exception as e:
+        logger.error(f"Forgot password error: {str(e)}")
+        return jsonify({"error": "An unexpected error occurred"}), 500
+
+@app.route('/api/reset-password', methods=['POST'])
+def reset_password():
+    """Process password reset"""
+    try:
+        data = request.get_json()
+        token = data.get('token')
+        new_password = data.get('new_password')
+        
+        if not token or not new_password:
+            return jsonify({"error": "Token and new password are required"}), 400
+        
+        # Verify token exists and isn't expired
+        token_data = reset_tokens.get(token)
+        if not token_data:
+            logger.warning(f"Invalid reset token attempt: {token}")
+            return jsonify({"error": "Invalid or expired token"}), 400
+        
+        if datetime.utcnow() > token_data['expires']:
+            del reset_tokens[token]
+            logger.warning(f"Expired reset token attempt: {token}")
+            return jsonify({"error": "Token has expired"}), 400
+        
+        # Update password
+        hashed_password = generate_password_hash(new_password)
+        mongo.db.users.update_one(
+            {"_id": ObjectId(token_data['user_id'])},
+            {"$set": {"password": hashed_password}}
+        )
+        
+        # Delete used token
+        del reset_tokens[token]
+        
+        logger.info(f"Password reset successful for user: {token_data['user_id']}")
+        return jsonify({"message": "Password updated successfully"}), 200
+
+    except Exception as e:
+        logger.error(f"Reset password error: {str(e)}")
+ 
+        return jsonify({"error": "An unexpected error occurred"}), 500
+
 @app.route('/api/protected', methods=['GET'])
 @jwt_required()
 def protected():
+    """Example protected endpoint"""
     try:
         current_user_id = get_jwt_identity()
         user = mongo.db.users.find_one({"_id": ObjectId(current_user_id)})
@@ -241,60 +326,229 @@ def protected():
             }
         }), 200
     except Exception as e:
-        app.logger.error(f"Protected endpoint error: {str(e)}")
+        logger.error(f"Protected endpoint error: {str(e)}")
         return jsonify({"error": "Server error"}), 500
 
 @app.route('/api/signup/options', methods=['GET'])
 def get_signup_options():
+    """Get available options for signup form"""
     return jsonify({
         'specializations': SPECIALIZATIONS,
         'genders': GENDERS
     }), 200
 
-@app.route('/forgot-password', methods=['POST'])
-def forgot_password():
-    data = request.get_json()
-    email = data.get('email')
-    user = mongo.db.users.find_one({"email": email})
-
-    if not user:
-        return jsonify({"message": "Email not found"}), 404
-
-    token = str(uuid.uuid4())
-    mongo.db.users.update_one(
-        {"_id": user["_id"]},
-        {"$set": {"reset_token": token}}
-    )
-
-    send_reset_email(email, token)
-    return jsonify({"message": "Password reset link has been sent to your email"}), 200
-
-@app.route('/reset-password', methods=['GET', 'POST'])
-def reset_password():
-    token = request.args.get('token')
-    user = mongo.db.users.find_one({"reset_token": token})
-
-    if not user:
-        return "Invalid or expired reset link", 400
-
-    if request.method == 'POST':
-        new_password = request.form['password']
-        hashed_password = generate_password_hash(new_password)
-
-        mongo.db.users.update_one(
-            {"_id": user["_id"]},
-            {
-                "$set": {"password": hashed_password},
-                "$unset": {"reset_token": ""}
+@app.route('/api/games/record', methods=['POST'])
+@jwt_required()
+def record_game():
+    """Record a game play session with enhanced data structure"""
+    try:
+        current_user = get_jwt_identity()
+        data = request.get_json()
+        
+        if not data:
+            return jsonify({"error": "No data provided"}), 400
+            
+        # Define required fields based on game category
+        required_fields = ['game_type', 'score']
+        
+        # Additional fields for specific game types
+        if data.get('game_type') in ['flip_card', 'picture_flash', 'eagle_eye', 'color_match',
+                                    'pet_detective', 'word_bubbles', 'speed_match', 'lost_in_migration']:
+            required_fields.extend(['category', 'difficulty', 'time_spent'])
+        elif data.get('game_type') in ['logical', 'visual', 'numerical', 'memory']:
+            required_fields.extend(['difficulty', 'question_count', 'correct_answers'])
+        
+        missing_fields = [field for field in required_fields if field not in data]
+        
+        if missing_fields:
+            return jsonify({
+                "error": "Missing required fields",
+                "missing": missing_fields
+            }), 400
+        
+        # Validate and convert score
+        try:
+            data['score'] = float(data['score'])
+        except ValueError:
+            return jsonify({"error": "Score must be a number"}), 400
+            
+        # Add additional metadata
+        data['user_id'] = current_user
+        data['timestamp'] = datetime.utcnow()
+        
+        # For cognitive games
+        if data['game_type'] in ['flip_card', 'picture_flash', 'eagle_eye', 'color_match',
+                                'pet_detective', 'word_bubbles', 'speed_match', 'lost_in_migration']:
+            data['category'] = data.get('category', 'cognitive')
+            data['metadata'] = {
+                'difficulty': data.get('difficulty', 1),
+                'level': data.get('level', 'easy'),
+                'time_spent': data.get('time_spent', 0),
+                'moves': data.get('moves', 0),
+                'streak': data.get('streak', 0)
             }
-        )
-        return "Password has been reset successfully"
+            
+        # For IQ test games
+        elif data['game_type'] in ['logical', 'visual', 'numerical', 'memory']:
+            data['category'] = 'iq_test'
+            data['metadata'] = {
+                'difficulty': data.get('difficulty', 'easy'),
+                'question_count': data.get('question_count', 0),
+                'correct_answers': data.get('correct_answers', 0),
+                'percentage': data.get('percentage', 0)
+            }
+        
+        # Insert the record
+        record_id = mongo.db.game_records.insert_one(data).inserted_id
+        
+        return jsonify({
+            "status": "success",
+            "message": "Game recorded",
+            "record_id": str(record_id),
+            "game_type": data['game_type'],
+            "category": data.get('category', 'unknown'),
+            "score": data['score'],
+            "timestamp": data['timestamp'].isoformat()
+        }), 201
+        
+    except Exception as e:
+        logger.error(f"Game record error: {str(e)}", exc_info=True)
+        return jsonify({
+            "status": "error",
+            "error": "Failed to record game",
+            "details": str(e) if app.debug else None
+        }), 500
 
-    return render_template('reset_password.html')
 
+@app.route('/api/games/history/<game_type>', methods=['GET'])
+@jwt_required()
+def get_game_history(game_type):
+    """Get user's game history with enhanced filtering"""
+    try:
+        current_user = get_jwt_identity()
+        
+        # Pagination
+        limit = min(int(request.args.get('limit', 10)), 50)
+        page = max(int(request.args.get('page', 1)), 1)
+        skip = (page - 1) * limit
+        
+        # Additional filters
+        difficulty = request.args.get('difficulty')
+        time_range = request.args.get('time_range')  # e.g., '7d', '30d', 'all'
+        
+        # Base query
+        query = {
+            "user_id": current_user,
+            "game_type": game_type
+        }
+        
+        # Add difficulty filter if provided
+        if difficulty:
+            if game_type in ['flip_card', 'picture_flash', 'eagle_eye', 'color_match',
+                           'pet_detective', 'word_bubbles', 'speed_match', 'lost_in_migration']:
+                query['metadata.difficulty'] = int(difficulty)
+            else:
+                query['metadata.difficulty'] = difficulty.lower()
+        
+        # Add time range filter if provided
+        if time_range and time_range != 'all':
+            try:
+                days = int(time_range[:-1])
+                time_filter = datetime.utcnow() - timedelta(days=days)
+                query['timestamp'] = {'$gte': time_filter}
+            except:
+                pass
+        
+        # Get records with projection to exclude sensitive fields
+        records = list(mongo.db.game_records.find(
+            query,
+            {"_id": 0, "user_id": 0}
+        ).sort("timestamp", -1).skip(skip).limit(limit))
+        
+        # Convert datetime and add additional processing
+        for record in records:
+            record['timestamp'] = record['timestamp'].isoformat()
+            
+            # Calculate performance rating for cognitive games
+            if record.get('category') == 'cognitive':
+                base_score = record['score']
+                difficulty_factor = record['metadata'].get('difficulty', 1)
+                record['performance'] = min(100, base_score / (10 * difficulty_factor))
+                
+            # Add percentage for IQ tests
+            elif record.get('category') == 'iq_test':
+                record['percentage'] = record['metadata'].get('percentage', 0)
+        
+        return jsonify({
+            "status": "success",
+            "game_type": game_type,
+            "category": records[0].get('category', 'unknown') if records else 'unknown',
+            "count": len(records),
+            "total": mongo.db.game_records.count_documents(query),
+            "page": page,
+            "results": records
+        }), 200
+        
+    except Exception as e:
+        logger.error(f"History fetch error: {str(e)}")
+        return jsonify({
+            "status": "error",
+            "error": "Failed to get history",
+            "details": str(e) if app.debug else None
+        }), 500
 if __name__ == '__main__':
+    # Create indexes
     with app.app_context():
-        mongo.db.users.create_index("email", unique=True)
-        app.logger.info("Database indexes created")
+        try:
+            mongo.db.users.create_index("email", unique=True)
+            logger.info("Database indexes created")
+        except Exception as e:
+            logger.error(f"Error creating indexes: {str(e)}")
+
+        mongo.db.game_records.create_index([("user_id", 1)])
+        mongo.db.game_records.create_index([("game_type", 1)])
+        mongo.db.game_records.create_index([("timestamp", -1)])
     
-    app.run(host='0.0.0.0', port=5000, debug=True)
+    # Windows-specific configuration
+    if os.name == 'nt':
+        from werkzeug.serving import WSGIRequestHandler
+        WSGIRequestHandler.protocol_version = "HTTP/1.1"
+        
+        # Disable reloader as it often causes socket issues on Windows
+        use_reloader = False
+    else:
+        use_reloader = True
+
+    try:
+        # First try running with default Flask server
+        app.run(
+            host='0.0.0.0',
+            port=5000,
+            debug=True,
+            threaded=True,
+            use_reloader=use_reloader
+        )
+    except OSError as e:
+        logger.error(f"Error starting server: {str(e)}")
+        
+        # If default port fails, try alternative port
+        try:
+            app.run(
+                host='0.0.0.0',
+                port=5001,
+                debug=True,
+                threaded=True,
+                use_reloader=use_reloader
+            )
+        except Exception as e:
+            logger.error(f"Failed to start server: {str(e)}")
+            
+            # Final fallback to Waitress
+            try:
+                from waitress import serve
+                logger.info("Starting production server with Waitress")
+                serve(app, host="0.0.0.0", port=5000)
+            except ImportError:
+                logger.error("Waitress not available. Please install with: pip install waitress")
+            except Exception as e:
+                logger.error(f"Critical server error: {str(e)}")

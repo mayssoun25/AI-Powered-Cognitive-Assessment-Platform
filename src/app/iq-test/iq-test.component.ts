@@ -4,6 +4,9 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient, HttpClientModule } from '@angular/common/http';
 import { Router } from '@angular/router';
+import { HeaderComponent } from '../header/header.component';
+import { FooterComponent } from '../footer/footer.component';
+
 
 type Difficulty = 'easy' | 'medium' | 'hard' | 'very hard';
 
@@ -35,7 +38,7 @@ interface IQTestCategory {
 @Component({
   selector: 'app-iq-test',
   standalone: true,
-  imports: [CommonModule, FormsModule, HttpClientModule],
+  imports: [CommonModule, FormsModule, HttpClientModule, HeaderComponent, FooterComponent],
   templateUrl: './iq-test.component.html',
   styleUrls: ['./iq-test.component.css'],
 })

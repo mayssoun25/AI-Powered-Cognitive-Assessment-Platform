@@ -1,6 +1,7 @@
 import { Component, Input } from '@angular/core';
 import { Pipe, PipeTransform } from '@angular/core';
-
+import { HeaderComponent } from "../header/header.component";
+import { FooterComponent } from '../footer/footer.component';
 
 interface Patient {
   name: string;
@@ -15,7 +16,8 @@ interface Patient {
 @Component({
   selector: 'app-patient-profile',
   templateUrl: './user-profile.component.html',
-  styleUrls: ['./user-profile.component.css']
+  styleUrls: ['./user-profile.component.css'],
+  imports: [HeaderComponent, FooterComponent]
 })
 
 

@@ -1,46 +1,20 @@
-<!-- Main Wrapper -->
+
+
 <div class="main-wrapper">
+  <app-header></app-header>
+
+
     
-    <!-- Hero Banner -->
     <section class="section section-search hero-banner">
       <div class="container-fluid">
         <div class="banner-wrapper">
           <div class="banner-header">
             <h1>Boost your mind <br>with a personalized,<br> interactive journey!</h1>
-            <button class="button" routerLink="/signup">
-                <div class="dots_border"></div>
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  class="sparkle"
-                >
-                  <path
-                    class="path"
-                    stroke-linejoin="round"
-                    stroke-linecap="round"
-                    stroke="black"
-                    fill="black"
-                    d="M14.187 8.096L15 5.25L15.813 8.096C16.0231 8.83114 16.4171 9.50062 16.9577 10.0413C17.4984 10.5819 18.1679 10.9759 18.903 11.186L21.75 12L18.904 12.813C18.1689 13.0231 17.4994 13.4171 16.9587 13.9577C16.4181 14.4984 16.0241 15.1679 15.814 15.903L15 18.75L14.187 15.904C13.9769 15.1689 13.5829 14.4994 13.0423 13.9587C12.5016 13.4181 11.8321 13.0241 11.097 12.814L8.25 12L11.096 11.187C11.8311 10.9769 12.5006 10.5829 13.0413 10.0423C13.5819 9.50162 13.9759 8.83214 14.186 8.097L14.187 8.096Z"
-                  ></path>
-                  <path
-                    class="path"
-                    stroke-linejoin="round"
-                    stroke-linecap="round"
-                    stroke="black"
-                    fill="black"
-                    d="M6 14.25L5.741 15.285C5.59267 15.8785 5.28579 16.4206 4.85319 16.8532C4.42059 17.2858 3.87853 17.5927 3.285 17.741L2.25 18L3.285 18.259C3.87853 18.4073 4.42059 18.7142 4.85319 19.1468C5.28579 19.5794 5.59267 20.1215 5.741 20.715L6 21.75L6.259 20.715C6.40725 20.1216 6.71398 19.5796 7.14639 19.147C7.5788 18.7144 8.12065 18.4075 8.714 18.259L9.75 18L8.714 17.741C8.12065 17.5925 7.5788 17.2856 7.14639 16.853C6.71398 16.4204 6.40725 15.8784 6.259 15.285L6 14.25Z"
-                  ></path>
-                  <path
-                    class="path"
-                    stroke-linejoin="round"
-                    stroke-linecap="round"
-                    stroke="black"
-                    fill="black"
-                    d="M6.5 4L6.303 4.5915C6.24777 4.75718 6.15472 4.90774 6.03123 5.03123C5.90774 5.15472 5.75718 5.24777 5.5915 5.303L5 5.5L5.5915 5.697C5.75718 5.75223 5.90774 5.84528 6.03123 5.96877C6.15472 6.09226 6.24777 6.24282 6.303 6.4085L6.5 7L6.697 6.4085C6.75223 6.24282 6.84528 6.09226 6.96877 5.96877C7.09226 5.84528 7.24282 5.75223 7.4085 5.697L8 5.5L7.4085 5.303C7.24282 5.24777 7.09226 5.15472 6.96877 5.03123C6.84528 4.90774 6.75223 4.75718 6.697 4.5915L6.5 4Z"
-                  ></path>
-                </svg>
-                <span class="text_button">Register Now</span>
+
+              <button class="pushable" routerLink="/signup">
+                <span class="shadow"></span>
+                <span class="edge"></span>
+                <span class="front"> Register Now </span>
               </button>
 
           </div>
@@ -48,9 +22,7 @@
         </div>
       </div>
     </section>
-    <!-- /Hero Banner -->
       
-    <!-- Features Section -->
     <section class="section section-specialities features-section">
       <div class="container-fluid">
         <div class="section-header text-center">
@@ -60,29 +32,39 @@
         <div class="row justify-content-center">
           <div class="col-md-10">
             <div class="features-slider slider">
-              <!-- Feature 1 -->
+
               <div class="speicality-item text-center feature-item">
                 <span class="spans">🧠</span>
                 <h3>Personalized Cognitive Exercises</h3>
                 <p>Tailored exercises based on your cognitive strengths and areas for improvement</p>
-                <button class="btn btn-view" routerLink="/cognitive-games">Learn More</button>
+                <button class="pushable" routerLink="/cognitive-games">
+                  <span class="shadow"></span>
+                  <span class="edge"></span>
+                  <span class="front"> View </span>
+                </button>
               </div>
               
-              <!-- Feature 2 -->
               <div class="speicality-item text-center feature-item">
                 <span class="spans">📊</span>
                 <h3>Real-Time Performance Analysis</h3>
                 <p>Track your progress in real time and see detailed insights into your mental performance</p>
-                <button  class="btn btn-view" routerLink="/patient-dashboard">Learn More</button>
+                <button class="pushable" routerLink="/patient-dashboard">
+                  <span class="shadow"></span>
+                  <span class="edge"></span>
+                  <span class="front"> View </span>
+                </button>
               </div>
               
-              <!-- Feature 3 -->
               <div class="speicality-item text-center feature-item">
 
                 <span class="spans">🤖</span>
                 <h3>AI-Powered Recommendations</h3>
                 <p>Our AI adapts to your progress and suggests new exercises to help you reach your goals faster</p>
-                <button  class="btn btn-view" routerLink="/patient-dashboard">Learn More</button>
+                <button class="pushable" routerLink="/patient-dashboard">
+                  <span class="shadow"></span>
+                  <span class="edge"></span>
+                  <span class="front"> View </span>
+                </button>
               </div>
             </div>
           </div>
@@ -90,8 +72,8 @@
       </div>   
     </section>   
     
-<!-- How It Works Section -->
-<section class="section section-features how-it-works">
+
+    <section class="section section-features how-it-works">
   <div class="container-fluid">
       <div class="section-header text-center">
           <h2>How It Works</h2>
@@ -100,8 +82,8 @@
       <div class="row">
           <div class="col-lg-6">
               <div class="steps">
-                  <!-- Row 1 -->
-                  <div class="step">
+
+                <div class="step">
                       <div class="step-icon">1</div>
                       <div class="step-content">
                           <h4>Sign Up & Get Started</h4>
@@ -116,7 +98,6 @@
                       </div>
                   </div>
                   
-                  <!-- Row 2 -->
                   <div class="step">
                       <div class="step-icon">3</div>
                       <div class="step-content">
@@ -132,9 +113,12 @@
                       </div>
                   </div>
                   
-                  <!-- Button spanning full width -->
                   <div class="text-center mt-4">
-                      <a href="signup.html" class="btn btn-primary btn-lg">Start Your Journey</a>
+                      <button class="pushable" routerLink="/signup">
+                        <span class="shadow"></span>
+                        <span class="edge"></span>
+                        <span class="front"> Start Your Journey </span>
+                      </button>
                   </div>
               </div>
           </div>
@@ -143,7 +127,6 @@
   </div>
 </section>
     
-    <!-- Core Features Section -->
     <section class="section section-specialities">
       <div class="container-fluid">
         <div class="section-header text-center">
@@ -152,10 +135,8 @@
         </div>
         <div class="row justify-content-center">
           <div class="col-md-9">
-            <!-- Slider -->
             <div class="core-features-slider slider">
             
-              <!-- Slider Item -->
               <div class="core-features-item text-center">
                 <div class="AI-img">
                   <img src="assets/dash/images/AI.png" class="img-fluid" alt="AI">
@@ -163,9 +144,7 @@
                 </div>
                 <p>Adaptive cognitive training</p>
               </div>	
-              <!-- /Slider Item -->
               
-              <!-- Slider Item -->
               <div class="core-features text-center">
                 <div class="charts-img">
                   <img src="assets/dash/images/charts.png" class="img-fluid" alt="charts">
@@ -173,10 +152,7 @@
                 </div>
                 <p>Comprehensive cognitive metrics</p>	
               </div>							
-              <!-- /Slider Item -->
               
-              <!-- Slider Item -->
-              <!-- Corrected Slider Item -->
               <div class="core-features text-center">
                 <div class="scientists-img">
                     <img src="assets/dash/images/scientists.png" class="img-fluid" alt="scientists">
@@ -184,9 +160,7 @@
                 </div>	
                 <p>Scientific methodology</p>	
               </div>						
-              <!-- /Slider Item -->
               
-              <!-- Slider Item -->
               <div class="core-features text-center">
                 <div class="dash-img">
                   <img src="assets/dash/images/dash.png" class="img-fluid" alt="dashboard">
@@ -194,16 +168,13 @@
                 </div>	
                 <p>User dashboard & Insights</p>	
               </div>							
-              <!-- /Slider Item -->
             </div>
-            <!-- /Slider -->
             
           </div>
         </div>
       </div>   
     </section>	
     
-    <!-- Target Audience Section -->
     <section class="section section-doctor target-audience">
       <div class="container-fluid">
         <div class="section-header text-center">
@@ -267,103 +238,16 @@
           </div>
         </div>
         <div class="text-center mt-4">
-          <a href="cognitivegames.html" class="btn btn-primary btn-lg">Get Started</a>
+          <button class="pushable" routerLink="/signup">
+            <span class="shadow"></span>
+            <span class="edge"></span>
+            <span class="front"> Get Started </span>
+          </button>
         </div>
       </div>
     </section>
     
-    <!-- Footer -->
-    <footer class="footer">
-      
-      <!-- Footer Top -->
-      <div class="footer-top">
-        <div class="container-fluid">
-          <div class="row">
-            <div class="col-lg-3 col-md-6">
-            
-              <!-- Footer Widget -->
-              <div class="footer-widget footer-about">
-                <div class="footer-logo">
-                  <img src="/assets/dash/images/footer-logo.png" alt="logo">
-                </div>
-                <div class="footer-about-content">
-                  <p>Enhancing cognitive health through scientifically validated training programs and personalized exercises.</p>
-                </div>
-              </div>
-              <!-- /Footer Widget -->
-              
-            </div>
-            
-            <div class="col-lg-3 col-md-6">
-            
-              <!-- Footer Widget -->
-              <div class="footer-widget footer-menu">
-                <h2 class="footer-title">For Patients</h2>
-                <ul>
-                  <li><a href="cognitive-assessment.html"><i class="fas fa-angle-double-right"></i> Cognitive Assessment</a></li>
-                  <li><a href="signup.html"><i class="fas fa-angle-double-right"></i> Sign Up</a></li>
-                  <li><a href="login.html"><i class="fas fa-angle-double-right"></i> Login</a></li>
-                  <li><a href="dashboard.html"><i class="fas fa-angle-double-right"></i> Dashboard</a></li>
-                  <li><a href="progress-tracking.html"><i class="fas fa-angle-double-right"></i> Progress Tracking</a></li>
-                </ul>
-              </div>
-              <!-- /Footer Widget -->
-              
-            </div>
-            
-            <div class="col-lg-3 col-md-6">
-            
-              <!-- Footer Widget -->
-              <div class="footer-widget footer-menu">
-                <h2 class="footer-title">Our Services</h2>
-                <ul>
-                  <li><a href="brain-training.html"><i class="fas fa-angle-double-right"></i> Brain Training</a></li>
-                  <li><a href="memory-enhancement.html"><i class="fas fa-angle-double-right"></i> Memory Enhancement</a></li>
-                  <li><a href="cognitive-therapy.html"><i class="fas fa-angle-double-right"></i> Cognitive Therapy</a></li>
-                  <li><a href="mental-agility.html"><i class="fas fa-angle-double-right"></i> Mental Agility</a></li>
-                  <li><a href="focus-training.html"><i class="fas fa-angle-double-right"></i> Focus Training</a></li>
-                </ul>
-              </div>
-              <!-- /Footer Widget -->
-              
-            </div>
-            
-            <div class="col-lg-3 col-md-6">
-            
+    <app-footer></app-footer>
 
-              
-            </div>
-            
-          </div>
-        </div>
-      </div>
-      <!-- /Footer Top -->
-      
-      <!-- Footer Bottom -->
-      <div class="footer-bottom">
-        <div class="container-fluid">
-        
-          <!-- Copyright -->
-          <div class="copyright">
-            <div class="row">
-              <div class="col-md-6 col-lg-6">
-                <div class="copyright-text">
-                  <p class="mb-0">&copy; 2025 Cognivista. All rights reserved.</p>
-                </div>
-              </div>
-              <div class="col-md-6 col-lg-6">
-              
-                
-              </div>
-            </div>
-          </div>
-          <!-- /Copyright -->
-          
-        </div>
-      </div>
-      <!-- /Footer Bottom -->
-      
-    </footer>
-    <!-- /Footer -->
      
   </div>
