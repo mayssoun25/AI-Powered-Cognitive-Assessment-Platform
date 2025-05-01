@@ -410,14 +410,17 @@ export class TestPageComponent {
     this.isCorrect = null;
     this.showNextButton = false;
 
-    this.memorizationPhase = this.currentTest?.memorizationContent ? true : false;
-    
-    if (this.currentTest && this.currentTest.memorizationContent) {
+    this.memorizationPhase = !!this.currentTest?.memorizationContent;
+    this.showMemorizationContent = !!this.currentTest?.memorizationContent;
+
+    if (this.currentTest?.memorizationContent) {
       this.startMemorizationPhase();
     }
   }
 
   startMemorizationPhase(): void {
+    console.log('Starting memorization phase with content:', this.currentTest?.memorizationContent);
+
     this.memorizationPhase = true;
     this.showMemorizationContent = true;
     this.memorizationTimer = setTimeout(() => {

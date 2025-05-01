@@ -4,8 +4,12 @@
       <div class="memorization-content">
         <h2>Memorize This:</h2>
         <div class="memorization-display">
-          <div class="text-content">
-            <p>{{ currentTest.memorizationContent }}</p>
+          <div class="text-content" *ngIf="currentTest.memorizationContent">
+            <!-- Added *ngIf and pre element for better formatting -->
+            <pre style="font-family: inherit; white-space: pre-wrap;">{{ currentTest.memorizationContent }}</pre>
+          </div>
+          <div class="text-content" *ngIf="!currentTest.memorizationContent">
+            <p>No content to memorize</p>
           </div>
           <div class="memorization-controls">
             <button (click)="skipMemorization()" class="nav-button skip-button">
