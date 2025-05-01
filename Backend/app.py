@@ -18,6 +18,10 @@ from config import Config
 import socket
 from socket import SO_REUSEADDR, SOL_SOCKET
 from models.game import GameRecord
+from flask import send_from_directory
+from bson import json_util
+import json
+
 
 # Load environment variables
 load_dotenv()
@@ -61,7 +65,7 @@ def home():
 # Add favicon route to prevent 404 errors
 @app.route('/favicon.ico')
 def favicon():
-    return '', 204
+    return send_from_directory('static', 'favicon.ico')
 
 # Validation patterns
 EMAIL_REGEX = re.compile(r'^[a-zA-Z0-9.+_-]+@[a-zA-Z0-9._-]+\.[a-zA-Z]+$')
@@ -78,7 +82,7 @@ SPECIALIZATIONS = [
     'Patient'
 ]
 
-GENDERS = ['male', 'female', 'other']
+GENDERS = ['male', 'female']
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -304,7 +308,6 @@ def reset_password():
 
     except Exception as e:
         logger.error(f"Reset password error: {str(e)}")
- 
         return jsonify({"error": "An unexpected error occurred"}), 500
 
 @app.route('/api/protected', methods=['GET'])
@@ -355,8 +358,6 @@ def record_game():
         if data.get('game_type') in ['flip_card', 'picture_flash', 'eagle_eye', 'color_match',
                                     'pet_detective', 'word_bubbles', 'speed_match', 'lost_in_migration']:
             required_fields.extend(['category', 'difficulty', 'time_spent'])
-        elif data.get('game_type') in ['logical', 'visual', 'numerical', 'memory']:
-            required_fields.extend(['difficulty', 'question_count', 'correct_answers'])
         
         missing_fields = [field for field in required_fields if field not in data]
         
@@ -386,16 +387,6 @@ def record_game():
                 'time_spent': data.get('time_spent', 0),
                 'moves': data.get('moves', 0),
                 'streak': data.get('streak', 0)
-            }
-            
-        # For IQ test games
-        elif data['game_type'] in ['logical', 'visual', 'numerical', 'memory']:
-            data['category'] = 'iq_test'
-            data['metadata'] = {
-                'difficulty': data.get('difficulty', 'easy'),
-                'question_count': data.get('question_count', 0),
-                'correct_answers': data.get('correct_answers', 0),
-                'percentage': data.get('percentage', 0)
             }
         
         # Insert the record
@@ -447,8 +438,6 @@ def get_game_history(game_type):
             if game_type in ['flip_card', 'picture_flash', 'eagle_eye', 'color_match',
                            'pet_detective', 'word_bubbles', 'speed_match', 'lost_in_migration']:
                 query['metadata.difficulty'] = int(difficulty)
-            else:
-                query['metadata.difficulty'] = difficulty.lower()
         
         # Add time range filter if provided
         if time_range and time_range != 'all':
@@ -474,10 +463,6 @@ def get_game_history(game_type):
                 base_score = record['score']
                 difficulty_factor = record['metadata'].get('difficulty', 1)
                 record['performance'] = min(100, base_score / (10 * difficulty_factor))
-                
-            # Add percentage for IQ tests
-            elif record.get('category') == 'iq_test':
-                record['percentage'] = record['metadata'].get('percentage', 0)
         
         return jsonify({
             "status": "success",
@@ -496,10 +481,78 @@ def get_game_history(game_type):
             "error": "Failed to get history",
             "details": str(e) if app.debug else None
         }), 500
+
+
+
+@app.route('/api/users/<user_id>', methods=['GET'])
+@jwt_required()
+def get_user_by_id(user_id):
+    """Get user data by ID (protected route)"""
+    try:
+        # Verify the requesting user has permission (optional)
+        current_user_id = get_jwt_identity()
+        
+        # Validate the user_id format
+        if not ObjectId.is_valid(user_id):
+            return jsonify({"error": "Invalid user ID format"}), 400
+
+        # Find the user in the database
+        user = mongo.db.users.find_one({"_id": ObjectId(user_id)})
+        
+        if not user:
+            return jsonify({"error": "User not found"}), 404
+
+        # Prepare the response data (excluding sensitive information)
+        user_data = {
+            "id": str(user['_id']),
+            "firstName": user.get('firstName'),
+            "lastName": user.get('lastName'),
+            "email": user.get('email'),
+            "phone": user.get('phone'),
+            "specialization": user.get('specialization'),
+            "gender": user.get('gender'),
+            "accountStatus": user.get('accountStatus', 'active'),
+            "createdAt": user.get('createdAt').isoformat() if user.get('createdAt') else None
+        }
+
+        # Optionally include birthday if needed
+        if user.get('birthday'):
+            user_data['birthday'] = user['birthday'].strftime('%Y-%m-%d')
+
+        return jsonify(user_data), 200
+
+    except Exception as e:
+        logger.error(f"Error fetching user data: {str(e)}")
+        return jsonify({
+            "error": "An unexpected error occurred",
+            "details": str(e) if app.debug else None
+        }), 500
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 if __name__ == '__main__':
+    
     # Create indexes
     with app.app_context():
         try:
+            mongo.db.users.create_index("email", unique=True)
+            logger.info("Database indexes created")
             mongo.db.users.create_index("email", unique=True)
             logger.info("Database indexes created")
         except Exception as e:
@@ -508,6 +561,7 @@ if __name__ == '__main__':
         mongo.db.game_records.create_index([("user_id", 1)])
         mongo.db.game_records.create_index([("game_type", 1)])
         mongo.db.game_records.create_index([("timestamp", -1)])
+        
     
     # Windows-specific configuration
     if os.name == 'nt':

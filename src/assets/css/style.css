@@ -120,7 +120,7 @@ a {
     color: #2E3842;
 }
 a:hover {
-	color: #09dca4;
+	color: #3ba4e0;
 }
 a:hover,
 a:active,
@@ -252,7 +252,7 @@ table.table td h2 a {
 	color: #272b41;
 }
 table.table td h2 a:hover {
-	color: #09dca4;
+	color: #3ba4e0;
 }
 table.table td h2 span {
 	color: #888;
@@ -338,23 +338,23 @@ table.table td h2 span {
 }
 .bg-primary,
 .badge-primary {
-	background-color: #09e5ab !important;
+	background-color: #3ba4e0 !important;
 }
 a.bg-primary:focus, 
 a.bg-primary:hover, 
 button.bg-primary:focus, 
 button.bg-primary:hover {
-    background-color: #09dca4 !important;
+    background-color: #3ba4e0 !important;
 }
 .bg-success,
 .badge-success {
-	background-color: #00e65b !important;
+	background-color: #74bce6 !important;
 }
 a.bg-success:focus, 
 a.bg-success:hover, 
 button.bg-success:focus, 
 button.bg-success:hover {
-    background-color: #00cc52 !important;
+    background-color: #74bce6 !important;
 }
 .bg-info,
 .badge-info {
@@ -395,11 +395,11 @@ button.bg-danger:hover {
 }
 .text-primary,
 .dropdown-menu > li > a.text-primary {
-	color: #09e5ab !important;
+	color: #3ba4e0 !important;
 }
 .text-success,
 .dropdown-menu > li > a.text-success {
-	color: #00cc52 !important;
+	color: #74bce6 !important;
 }
 .text-danger,
 .dropdown-menu > li > a.text-danger {
@@ -421,16 +421,16 @@ button.bg-danger:hover {
     color: #757575 !important;
 }
 .btn-primary {
-	background-color: #09e5ab;
-	border: 1px solid #09e5ab;
+	background-color: #3ba4e0;
+	border: 1px solid #3ba4e0;
 }
 .btn-primary:hover,
 .btn-primary:focus,
 .btn-primary.active,
 .btn-primary:active,
 .open > .dropdown-toggle.btn-primary {
-	background-color: #09dca4;
-	border: 1px solid #09dca4;
+	background-color: #3ba4e0;
+	border: 1px solid #3ba4e0;
 }
 .btn-primary.active.focus,
 .btn-primary.active:focus,
@@ -441,14 +441,14 @@ button.bg-danger:hover {
 .open > .dropdown-toggle.btn-primary.focus,
 .open > .dropdown-toggle.btn-primary:focus,
 .open > .dropdown-toggle.btn-primary:hover {
-	background-color: #09dca4;
-	border: 1px solid #09dca4;
+	background-color: #3ba4e0;
+	border: 1px solid #3ba4e0;
 }
 .btn-primary.active:not(:disabled):not(.disabled),
 .btn-primary:active:not(:disabled):not(.disabled),
 .show > .btn-primary.dropdown-toggle {
-	background-color: #09dca4;
-	border-color: #09dca4;
+	background-color: #3ba4e0;
+	border-color: #3ba4e0;
 	color: #fff;
 }
 .btn-primary.active:focus:not(:disabled):not(.disabled), 
@@ -457,8 +457,8 @@ button.bg-danger:hover {
 	box-shadow: unset;
 }
 .btn-primary.disabled, .btn-primary:disabled {
-    background-color: #09e5ab;
-    border-color: #09e5ab;
+    background-color: #3ba4e0;
+    border-color: #3ba4e0;
     color: #fff;
 }
 .btn-secondary.active:focus:not(:disabled):not(.disabled), 
@@ -467,16 +467,16 @@ button.bg-danger:hover {
 	box-shadow: unset;
 }
 .btn-success {
-	background-color: #00e65b;
-	border: 1px solid #00e65b
+	background-color: #74bce6;
+	border: 1px solid #74bce6;
 }
 .btn-success:hover,
 .btn-success:focus,
 .btn-success.active,
 .btn-success:active,
 .open > .dropdown-toggle.btn-success {
-	background-color: #00cc52;
-	border: 1px solid #00cc52;
+	background-color: #74bce6;
+	border: 1px solid #74bce6;
 	color: #fff;
 }
 .btn-success.active.focus,
@@ -488,14 +488,14 @@ button.bg-danger:hover {
 .open > .dropdown-toggle.btn-success.focus,
 .open > .dropdown-toggle.btn-success:focus,
 .open > .dropdown-toggle.btn-success:hover {
-	background-color: #00cc52;
-	border: 1px solid #00cc52
+	background-color: #74bce6;
+	border: 1px solid #74bce6;
 }
 .btn-success.active:not(:disabled):not(.disabled),
 .btn-success:active:not(:disabled):not(.disabled),
 .show > .btn-success.dropdown-toggle {
-	background-color: #00cc52;
-	border-color: #00cc52;
+	background-color: #74bce6;
+	border-color: #74bce6;
 	color: #fff;
 }
 .btn-success.active:focus:not(:disabled):not(.disabled), 
@@ -504,8 +504,8 @@ button.bg-danger:hover {
 	box-shadow: unset;
 }
 .btn-success.disabled, .btn-success:disabled {
-    background-color: #00e65b;
-    border-color: #00e65b;
+    background-color: #74bce6;
+    border-color: #74bce6;
     color: #fff;
 }
 .btn-info {
@@ -642,12 +642,12 @@ button.bg-danger:hover {
     box-shadow: unset;
 }
 .btn-outline-primary {
-	color: #09e5ab;
-	border-color: #09e5ab;
+	color: #3ba4e0;
+	border-color: #3ba4e0;
 }
 .btn-outline-primary:hover {
-	background-color: #09e5ab;
-	border-color: #09e5ab;
+	background-color: #3ba4e0;
+	border-color: #3ba4e0;
 }
 .btn-outline-primary:focus, 
 .btn-outline-primary.focus {
@@ -655,14 +655,14 @@ button.bg-danger:hover {
 }
 .btn-outline-primary.disabled, 
 .btn-outline-primary:disabled {
-	color: #09e5ab;
+	color: #3ba4e0;
 	background-color: transparent;
 }
 .btn-outline-primary:not(:disabled):not(.disabled):active, 
 .btn-outline-primary:not(:disabled):not(.disabled).active,
 .show > .btn-outline-primary.dropdown-toggle {
-	background-color: #09e5ab;
-	border-color: #09e5ab;
+	background-color: #3ba4e0;
+	border-color: #3ba4e0;
 }
 .btn-outline-primary:not(:disabled):not(.disabled):active:focus, 
 .btn-outline-primary:not(:disabled):not(.disabled).active:focus,
@@ -670,25 +670,25 @@ button.bg-danger:hover {
 	box-shadow: none;
 }
 .btn-outline-success {
-	color: #00e65b;
-	border-color: #00e65b;
+	color: #74bce6;
+	border-color: #74bce6;
 }
 .btn-outline-success:hover {
-	background-color: #00e65b;
-	border-color: #00e65b;
+	background-color: #74bce6;
+	border-color: #74bce6;
 }
 .btn-outline-success:focus, .btn-outline-success.focus {
 	box-shadow: none;
 }
 .btn-outline-success.disabled, .btn-outline-success:disabled {
-	color: #00e65b;
+	color: #74bce6;
 	background-color: transparent;
 }
 .btn-outline-success:not(:disabled):not(.disabled):active, 
 .btn-outline-success:not(:disabled):not(.disabled).active,
 .show > .btn-outline-success.dropdown-toggle {
-	background-color: #00e65b;
-	border-color: #00e65b;
+	background-color: #74bce6;
+	border-color: #74bce6;
 }
 .btn-outline-success:not(:disabled):not(.disabled):active:focus, 
 .btn-outline-success:not(:disabled):not(.disabled).active:focus,
@@ -878,7 +878,7 @@ button.bg-danger:hover {
 }
 .bg-success-light {
 	background-color: rgba(15, 183, 107,0.12) !important;
-	color: #26af48 !important;
+	color: #74bce6 !important;
 }
 .bg-purple-light {
 	background-color: rgba(197, 128, 255,0.12) !important;
@@ -953,7 +953,7 @@ button.bg-danger:hover {
 	border: 2px solid #fff;
 }
 .avatar-online::before {
-	background-color: #00e65b;
+	background-color: #74bce6;
 }
 .avatar-offline::before {
 	background-color: #ff0100;
@@ -1694,7 +1694,7 @@ button.bg-danger:hover {
 	padding: 0;
 }
 .main-nav > li.active > a {
-	color: #09dca4;
+	color: #3ba4e0;
 }
 .main-nav > li .submenu li a {
     display: block;
@@ -1809,23 +1809,23 @@ button.bg-danger:hover {
 	border-radius: 0 0 5px 5px;
 }
 .header-navbar-rht li a.header-login:hover {
-    background-color: #09e5ab;
-    border-color: #09e5ab;
+    background-color: #3ba4e0;
+    border-color: #3ba4e0;
     color: #fff;
 }
 .header-navbar-rht li .dropdown-menu a:hover {
-    color: #09dca4;
+    color: #3ba4e0;
 	letter-spacing: 0.5px;
 	padding-left: 20px;
 	background-color: #fff;
 }
 .header-navbar-rht li a.header-login {
-    border: 2px solid #09e5ab;
+    border: 2px solid #3ba4e0;
     border-radius: 4px;
     padding: 10px 15px !important;
     text-align: center;
     font-size: 15px;
-    color: #09e5ab;
+    color: #3ba4e0;
     text-transform: uppercase;
     font-weight: 500;
 }
@@ -2079,7 +2079,7 @@ html.menu-opened body {
 	font-size: 15px;
 }
 .footer .footer-bottom .copyright-text p a {
-	color: #09e5ab;
+	color: #3ba4e0;
 	-webkit-transition: all 0.4s ease 0s;
 	-o-transition: all 0.4s ease 0s;
 	transition: all 0.4s ease 0s;
@@ -2114,7 +2114,7 @@ html.menu-opened body {
 	transition: all 0.4s ease 0s;
 }
 .footer .social-icon ul li a:hover {
-	color: #09e5ab;
+	color: #3ba4e0;
 }
 .policy-menu {
     font-size: 14px;
@@ -2133,7 +2133,7 @@ html.menu-opened body {
     color: #fff;
 }
 .policy-menu li a:hover, .policy-menu li a:focus {
-	color: #09e5ab;
+	color: #3ba4e0;
 }
 .policy-menu li::after {
 	color: #fff;
@@ -2173,7 +2173,7 @@ html.menu-opened body {
     margin-bottom: 3px;
 }
 .login-header h3 a {
-    color: #0de0fe;
+    color: #3ba4e0;
     float: right;
     font-size: 15px;
     margin-top: 2px;
@@ -2184,7 +2184,7 @@ html.menu-opened body {
     font-size: 13px;
 }
 .login-right .dont-have a {
-	color: #09dca4;
+	color: #3ba4e0;
 }
 .login-btn {
     font-size: 18px;
@@ -2344,11 +2344,11 @@ html.menu-opened body {
     -moz-osx-font-smoothing: grayscale;
 }
 .slick-dots li.slick-active button {
-    background-color: #0de0fe;
+    background-color: #3ba4e0;
 }
 .slick-dots li.slick-active button:before {
     opacity: 1;
-    color: #0de0fe;
+    color: #3ba4e0;
 }
 .slick-slide {
 	outline: none !important;
@@ -2401,7 +2401,7 @@ html.menu-opened body {
 }
 .speicality-img span i {
     font-size: 15px;
-	color:#0de0fe;
+	color:#3ba4e0;
 }
 .speicality-item p {
     font-size: 16px;
@@ -2641,341 +2641,7 @@ html.menu-opened body {
 }
 
 /*-----------------
-	16. Search
------------------------*/
 
-.breadcrumb-bar {
-    background-color: #15558d;
-    padding: 15px 0;
-}
-.breadcrumb-bar .breadcrumb-title {
-    color: #fff;
-    font-size: 22px;
-    font-weight: 700;
-    margin: 5px 0 0;
-}
-.page-breadcrumb ol {
-    background-color: transparent;
-    font-size: 12px;
-    margin-bottom: 0;
-    padding: 0;
-}
-.page-breadcrumb ol li a {
-    color: #fff;
-}
-.page-breadcrumb ol li.active {
-    color: #fff;
-}
-.page-breadcrumb .breadcrumb-item + .breadcrumb-item:before {
-	color: #fff;
-	font-size: 10px;
-}
-.sort-by {
-    float: right;
-}
-.sort-title {
-    color: #fff;
-    font-size: 14px;
-    margin-right: 10px;
-}
-.sortby-fliter {
-	display: inline-block;
-	width: 120px;
-}
-.cal-icon {
-	position: relative;
-	width: 100%;
-}
-.cal-icon:after {
-	color: #979797;
-    content: '\f073';
-	display: block;
-    font-family: "Font Awesome 5 Free";
-    font-size: 16px;
-    font-weight: 400;
-    margin: auto;
-    position: absolute;
-    right: 15px;
-    top: 10px;
-}.custom_check {
-	color: #666;
-	display: inline-block;
-	position: relative;
-	font-size: 14px;
-	font-size: .9375rem;
-	padding-left: 30px;
-	margin-bottom: 10px;
-	cursor: pointer;
-	-webkit-user-select: none;
-	-moz-user-select: none;
-	-ms-user-select: none;
-	user-select: none
-}
-.custom_check input {
-	position: absolute;
-	opacity: 0;
-	cursor: pointer
-}
-.custom_check input:checked ~ .checkmark {
-	background-color: #fff;
-}
-.custom_check .checkmark {
-	position: absolute;
-	top: 0;
-	left: 0;
-	height: 20px;
-	width: 20px;
-	border: 1px solid #dcdcdc;
-	background-color: #fff;
-	border-radius: 3px;
-	-moz-transition: all 0.3s ease-in-out;
-	-o-transition: all 0.3s ease-in-out;
-	-webkit-transition: all 0.3s ease-in-out;
-	-ms-transition: all 0.3s ease-in-out;
-	transition: all 0.3s ease-in-out
-}
-.custom_check .checkmark::after {
-    content: "\f00c";
-    font-family: "Font Awesome 5 Free";
-    font-weight: 900;
-    position: absolute;
-    display: none;
-    left: 4px;
-    top: 0;
-    color: #0de0fe;
-    font-size: 11px;
-}
-.custom_check input:checked ~ .checkmark:after {
-	display: block
-}
-.custom_radio {
-	color: #555;
-	display: inline-block;
-	position: relative;
-	font-size: 14px;
-	font-size: 0.9375rem;
-	padding-left: 30px;
-	margin-bottom: 10px;
-	cursor: pointer;
-	-webkit-user-select: none;
-	-moz-user-select: none;
-	-ms-user-select: none;
-	user-select: none
-}
-.radio_input .custom_radio + .custom_radio {
-	margin-left: 15px;
-}
-.custom_radio input {
-	position: absolute;
-	opacity: 0
-}
-.custom_radio input:checked ~ .checkmark:after {
-	opacity: 1
-}
-.custom_radio .checkmark {
-	position: absolute;
-	top: 0;
-	left: 0;
-	height: 20px;
-	width: 20px;
-	background-color: #fff;
-	border: 1px solid #ccc;
-	border-radius: 50%
-}
-.custom_radio .checkmark:after {
-	display: block;
-	content: "";
-	position: absolute;
-	opacity: 0;
-	top: 3px;
-	left: 3px;
-	width: 12px;
-	height: 12px;
-	border-radius: 50%;
-	background: #ff9b44;
-	-moz-transition: all 0.3s ease-in-out;
-	-o-transition: all 0.3s ease-in-out;
-	-webkit-transition: all 0.3s ease-in-out;
-	-ms-transition: all 0.3s ease-in-out;
-	transition: all 0.3s ease-in-out
-}
-
-.filter-widget {
-	margin-bottom: 20px;
-}
-.filter-widget h4 {
-	font-size: 1rem;
-	margin-bottom: 15px;
-}
-.filter-widget .custom_check {
-	line-height: 18px;
-}
-.btn-search .btn {
-    background-color: #0de0fe;
-    border: 1px solid #0de0fe;
-    color: #fff;
-    height: 46px;
-	font-weight:500;
-	font-size:16px;
-}
-.doctor-widget {
-	display: -webkit-box;
-	display: -ms-flexbox;
-	display: flex;
-}
-.doc-info-left {
-	display: -webkit-box;
-	display: -ms-flexbox;
-	display: flex;
-}
-.doc-info-right {
-    margin-left: auto;
-    -ms-flex: 0 0 200px;
-    flex: 0 0 200px;
-    max-width: 200px;
-}
-.doctor-img {
-    -ms-flex: 0 0 150px;
-    flex: 0 0 150px;
-    margin-right: 20px;
-    width: 150px;
-}
-.doctor-img img {
-	border-radius: 5px;
-}
-.doc-department {
-    color: #20c0f3;
-    font-size: 14px;
-    margin-bottom: 8px;
-}
-.doc-department img {
-    width: 19px;
-    display: inline-block;
-    margin-right: 10px;
-}
-.doc-location {
-    color: #757575;
-	font-size: 14px;
-    margin-bottom: 25px;
-}
-.doc-location a {
-    color: #09e5ab;
-    font-weight: 500;
-}
-.doctor-widget .doc-name {
-    font-size: 20px;
-    font-weight: 500;
-    margin-bottom: 3px;
-}
-.doc-speciality {
-    font-size: 14px;
-    color: #757575;
-    margin-bottom: 15px;
-}
-.doctor-widget .rating i {
-	font-size: 14px;
-}
-.doctor-widget .average-rating {
-	font-size: 14px;
-	font-weight: 500;
-}
-.clinic-details {
-	margin-bottom: 15px;
-}
-.clinic-details h5 {
-    font-weight: normal;
-    color: #757575;
-    margin-bottom: 25px;
-}
-.clinic-details ul {
-	list-style: none;
-	margin: 0;
-	padding: 0;
-}
-.clinic-details ul li {
-	display: inline-block;
-	padding-right: 5px;
-}
-.clinic-details ul li:last-child {
-	padding-right: 0;
-}
-.clinic-details ul li a {
-	display: inline-block;
-}
-.clinic-details ul li a img {
-	border-radius: 5px;
-	width: 40px;
-}
-.clinic-services {
-    color: #272b41;
-	display: -webkit-box;
-	display: -ms-flexbox;
-	display: flex;
-    font-size: 13px;
-    -ms-flex-wrap: wrap;
-    flex-wrap: wrap;
-}
-.clinic-services span {
-    border: 1px solid #ccc;
-    border-radius: 4px;
-    display: inline-block;
-    font-size: 12px;
-    padding: 3px 10px;
-}
-.clinic-services span + span {
-    margin-left: 5px;
-}
-.clini-infos {
-    margin-bottom: 15px;
-}
-.clini-infos ul {
-	font-size: 14px;
-	list-style: none;
-	margin: 0;
-	padding: 0;
-}
-.clini-infos ul li {
-    display: block;
-    line-height: 30px;
-    color: #4E4852;
-}
-.clini-infos ul li i {
-    font-size: 15px;
-    min-width: 30px;
-}
-.clinic-booking a + a {
-	margin-top: 15px;
-}
-.clinic-booking a {
-    background-color: #fff;
-    border: 2px solid #20c0f3;
-    border-radius: 4px;
-    color: #20c0f3;
-    display: block;
-    font-size: 14px;
-    font-weight: 500;
-    letter-spacing: 1px;
-    padding: 10px 20px;
-    text-align: center;
-    text-transform: uppercase;
-    width: 100%;
-}
-.clinic-booking a.view-pro-btn:hover, .clinic-booking a.view-pro-btn:focus {
-	background: #20c0f3; 
-	color: #fff;
-}
-.clinic-booking a.apt-btn {
-    background-color: #20c0f3;
-    color: #fff;
-}
-.clinic-booking a.apt-btn:hover, .clinic-booking a.apt-btn:focus {
-	background-color: #0db9f2;
-	border-color: #0db9f2;
-	color: #fff;
-}
-.load-more {
-	margin-bottom: 30px;
-}
 
 /*-----------------
 	17. Doctor Profile
@@ -2987,7 +2653,7 @@ html.menu-opened body {
 	margin-bottom: 25px;
 }
 .clinic-direction a {
-    color: #09e5ab;
+    color: #3ba4e0;
     font-weight: 500;
 }
 .doctor-action {
@@ -3007,13 +2673,13 @@ html.menu-opened body {
 	color: #fff;
 }
 .msg-btn:hover, .msg-btn:focus {
-	background-color: #09e5ab;
-	border-color: #09e5ab;
+	background-color: #3ba4e0;
+	border-color: #3ba4e0;
 	color: #fff;
 }
 .call-btn:hover, .call-btn:focus {
-	background-color: #09e5ab;
-	border-color: #09e5ab;
+	background-color: #3ba4e0;
+	border-color: #3ba4e0;
 	color: #fff;
 }
 .user-tabs .nav-tabs > li > a {
@@ -3699,7 +3365,7 @@ html.menu-opened body {
     color: #fff;
     width: 60px;
     height: 60px;
-    border: 2px solid #09e5ab;
+    border: 2px solid #3ba4e0;
     border-radius: 50%;
 	display: -webkit-inline-box;
 	display: -ms-inline-flexbox;
@@ -3709,7 +3375,7 @@ html.menu-opened body {
 	-ms-flex-pack: center;
     font-size: 30px;
     margin-bottom: 30px;
-    background-color: #09e5ab;
+    background-color: #3ba4e0;
 }
 .success-cont h3 {
     font-size: 24px;

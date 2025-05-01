@@ -18,7 +18,7 @@ import { ErrorResponse } from './auth.model';
     CommonModule,
     FormsModule,
     ReactiveFormsModule,
-    //HeaderComponent,
+    HeaderComponent,
     FooterComponent
   ] 
 })

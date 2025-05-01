@@ -1,0 +1,94 @@
+/* results-page.css */
+.results-page {
+    width: 100%;
+    margin: 3rem auto;
+    text-align: center;
+    background-color: white;
+    border-radius: 1.5rem;
+    box-shadow: 0 1.5rem 3rem rgba(0, 0, 0, 0.2);
+    padding: 4rem;
+    position: relative;
+    overflow: hidden;
+  }
+  
+  .results-container h1 {
+    font-size: 2.8rem;
+    margin-bottom: 3rem;
+    color: var(--dark);
+    position: relative;
+    font-weight: 700;
+  }
+  
+  .results-container h1::after {
+    content: '';
+    position: absolute;
+    bottom: -15px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 150px;
+    height: 4px;
+    background: linear-gradient(90deg, var(--primary), var(--secondary));
+    border-radius: 2px;
+  }
+  
+  .score-display {
+    margin-bottom: 4rem;
+    animation: fadeIn 1s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+  
+  .score-value {
+    font-size: 5rem;
+    font-weight: 800;
+    color: var(--dark);
+    margin-bottom: 0.5rem;
+    line-height: 1;
+    text-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+  }
+  
+  .score-percent {
+    font-size: 2rem;
+    color: #6c757d;
+    font-weight: 600;
+  }
+  
+  .score-message {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: var(--dark);
+    margin-top: 1.5rem;
+  }
+  
+  .results-details {
+    text-align: left;
+    background-color: #f8f9fa;
+    padding: 3rem;
+    border-radius: 1rem;
+    margin-bottom: 3rem;
+    box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.08);
+    border: 1px solid #e9ecef;
+  }
+  
+  .results-actions {
+    display: flex;
+    justify-content: center;
+    gap: 2rem;
+    flex-wrap: wrap;
+    margin-top: 3rem;
+  }
+  
+  /* Score Classes */
+  .excellent {
+    color: var(--secondary);
+  }
+  
+  .good {
+    color: var(--warning);
+  }
+  
+  .average {
+    color: orange;
+  }
+  
+  .poor {
+    color: var(--danger);
+  }

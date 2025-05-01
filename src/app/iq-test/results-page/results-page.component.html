@@ -1,0 +1,26 @@
+<div class="results-page">
+    <div class="results-container">
+      <h1>Test Completed!</h1>
+      <div class="score-display" [ngClass]="getScoreClass()">
+        <span class="score-value">{{score}}</span>
+        <span class="score-percent">%</span>
+      </div>
+      <p class="score-message">{{getScoreMessage()}}</p>
+      
+      <div class="results-details">
+        <h3>Test Summary</h3>
+        <p><strong>Test Type:</strong> {{getTestTypeName(testType)}}</p>
+        <p><strong>Questions:</strong> {{totalQuestions}}</p>
+        <p><strong>Correct Answers:</strong> {{(score / 100 * totalQuestions) | number:'1.0-0'}}/{{totalQuestions}}</p>
+      </div>
+      
+      <div class="results-actions">
+        <button (click)="retryTest.emit()" class="action-button retry-button">
+          Retry This Test
+        </button>
+        <button (click)="newTest.emit()" class="action-button new-test-button">
+          Try Another Test
+        </button>
+      </div>
+    </div>
+  </div>

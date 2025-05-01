@@ -1,13 +1,13 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, tap } from 'rxjs';
+import { Observable, tap ,of } from 'rxjs';
 import { User,AuthResponse, ErrorResponse  } from './auth.model';
 
 @Injectable({
   providedIn: 'root'
 })
 export class AuthService {
-  private apiUrl = 'http://192.168.100.9:5000/api/login';
+  private apiUrl = 'http://127.0.0.1:5000/api/login';
 
   constructor(private http: HttpClient) {}
 
@@ -31,8 +31,27 @@ export class AuthService {
     return user ? JSON.parse(user) : null;
   }
 
-  logout(): void {
+  logout(): Observable<any> {
     localStorage.removeItem('access_token');
     localStorage.removeItem('user');
+    return of({}); // Return an empty Observable
+
   }
+  isAuthenticated(): boolean {
+    // Implement your actual authentication check logic
+    return !!localStorage.getItem('auth_token');
+  }
+
+  // Add this to your auth service
+private redirectUrl: string = '/';
+
+setRedirectUrl(url: string): void {
+  this.redirectUrl = url;
+}
+
+getRedirectUrl(): string {
+  return this.redirectUrl;
+}
+  
+ 
 }

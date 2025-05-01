@@ -1,266 +1,36 @@
 <app-header></app-header>
 
 <div class="all">
-
-    <!-- Main Content -->
-    <div class="main-content">
-      <!-- Welcome Intro Page -->
-      <div *ngIf="showWelcome" class="welcome-intro">
-        <h1>Welcome to Our IQ Test!👋</h1>
-        <p>
-          Our IQ test is designed to measure your intelligence across multiple domains, including logical reasoning, visual-spatial intelligence, numerical reasoning, and memory & attention. 
-          Take the test to discover your strengths and weaknesses and get personalized insights.💪🧠
-        </p>
-        <button class="pushable" (click)="goToTestTypes()">
-          <span class="shadow"></span>
-          <span class="edge"></span>
-          <span class="front"> Start Now </span>
-        </button>
-      </div>
+  <div class="main-content">
+    <!-- Welcome Page -->
+    <app-welcome 
+      *ngIf="currentView === 'welcome'"
+      (startTest)="goToTestTypes()">
+    </app-welcome>
   
-      <!-- IQ Test Type Selection Page -->
-      <div *ngIf="showIntro" class="iq-test-types">
-        <h1>Test Your IQ📋✔️</h1>
-        <div class="test-sections">
-          <div class="test-card">
-            <span><img src="assets/dash/images/logic.png" alt="Logical Reasoning"></span>
-            <h2>Logical Reasoning</h2>
-            <p>Solve puzzles and identify patterns.</p>
-            <button class="pushable" (click)="startTest('logical')">
-              <span class="shadow"></span>
-              <span class="edge"></span>
-              <span class="front"> Start Test </span>
-            </button> 
-          </div>
-          <div class="test-card">
-            <span><img src="assets/dash/images/visual.png" alt="Visual-Spatial Intelligence"></span>
-            <h2>Visual-Spatial Intelligence</h2>
-            <p>Recognize shapes and mirror images.</p>
-            <button class="pushable" (click)="startTest('visual')">
-              <span class="shadow"></span>
-              <span class="edge"></span>
-              <span class="front"> Start Test </span>
-            </button> 
-          </div>
-          <div class="test-card">
-            <span><img src="assets/dash/images/numerical.png" alt="Numerical Reasoning"></span>
-            <h2>Numerical Reasoning</h2>
-            <p>Solve mathematical problems quickly.</p>
-            <button class="pushable" (click)="startTest('numerical')">
-              <span class="shadow"></span>
-              <span class="edge"></span>
-              <span class="front"> Start Test </span>
-            </button> 
-          </div>
-          <div class="test-card">
-            <span><img src="assets/dash/images/memory.png" alt="Memory & Attention"></span>
-            <h2>Memory & Attention</h2>
-            <p>Memorize sequences and recall words.</p>
-            <button class="pushable" (click)="startTest('memory')">
-              <span class="shadow"></span>
-              <span class="edge"></span>
-              <span class="front"> Start Test </span>
-            </button> 
-          </div>
-        </div>
-      </div>
+    <app-test-selection 
+      *ngIf="currentView === 'test-selection'"
+      (testSelected)="startTest($event)"
+      (back)="backToWelcome()">
+    </app-test-selection>
+    
+    <!-- Test Page -->
+    <app-test-page 
+      *ngIf="currentView === 'test'"
+      [testType]="currentTestType"
+      (testCompleted)="onTestCompleted($event)"
+      (cancelTest)="selectNewTest()">
+    </app-test-page>
   
-      <!-- IQ Test Page -->
-      <div *ngIf="showTest && !testCompleted" class="iq-test-page">
-        <!-- Memorization Phase -->
-        <div *ngIf="memorizationPhase && currentTest && showMemorizationContent" class="memorization-phase">
-          <div class="memorization-content">
-            <h2>Memorize This:</h2>
-            
-            <div *ngIf="showMemorizationContent" class="memorization-display">
-              <!-- For text content -->
-              <div *ngIf="!currentTest.image" class="text-content">
-                <p>{{ currentTest.memorizationContent }}</p>
-              </div>
-              
-              <!-- For visual content -->
-              <div *ngIf="currentTest.image" class="visual-content">
-                <img [src]="currentTest.image" [alt]="'Memory content to remember'">
-              </div>
-  
-              <!-- Skip Button -->
-              <div class="memorization-controls">
-                <button (click)="skipMemorization()" class="nav-button skip-button">
-                  I'm Ready
-                </button>
-              </div>
-            </div>
-            
-            <!-- Question Phase -->
-            <div *ngIf="(!memorizationPhase || !showMemorizationContent) && currentTest" class="question-phase">
-              <!-- Progress Bar -->
-              <div class="progress-container">
-                <div class="progress-bar" [style.width]="(currentTestIndex + 1) / totalQuestions * 100 + '%'"></div>
-                <span class="progress-text">Question {{currentTestIndex + 1}} of {{totalQuestions}}</span>
-                <span class="difficulty-badge" [ngClass]="getDifficultyClass()">{{getDifficultyLevel(currentTest.difficulty)}}</span>
-              </div>
-  
-              <p class="question-text">{{ currentTest.question }}</p>
-              
-              <!-- Options -->
-              <div class="options-grid">
-                <div *ngFor="let option of currentTest.options; let i = index" 
-                     class="option-card"
-                     [class.selected]="selectedOption === option"
-                     (click)="selectAnswer(option)">
-                  <input type="radio" 
-                         name="iq-option" 
-                         [value]="option" 
-                         [(ngModel)]="selectedOption" 
-                         [id]="'option-'+i"
-                         [disabled]="isCorrect !== null">
-                  <label [for]="'option-'+i">{{ option }}</label>
-                </div>
-              </div>
-  
-              <!-- Navigation Buttons -->
-              <section class="navigation-buttons">
-                <button (click)="previousTest()" 
-                        [disabled]="currentTestIndex === 0"
-                        class="nav-button prev-button">
-                  Previous
-                </button>
-                
-                <button (click)="submitAnswer()" 
-                        [disabled]="!selectedOption || isCorrect !== null"
-                        class="nav-button submit-button">
-                  {{isCorrect === null ? 'Submit' : 'Submitted'}}
-                </button>
-                
-                <button (click)="nextTest()" 
-                        *ngIf="showNextButton"
-                        class="nav-button next-button">
-                  {{currentTestIndex < totalQuestions - 1 ? 'Next' : 'Finish'}}
-                </button>
-              </section>
-  
-              <!-- Feedback Section -->
-              <section *ngIf="isCorrect !== null && currentTest" class="feedback-section">
-                <div *ngIf="isCorrect" class="feedback-correct">
-                  <span class="feedback-icon">✓</span>
-                  <p>Correct! Well done!</p>
-                </div>
-                <div *ngIf="!isCorrect" class="feedback-incorrect">
-                  <span class="feedback-icon">✗</span>
-                  <p>Incorrect. The correct answer is: <strong>{{ currentTest.correctAnswer }}</strong></p>
-                </div>
-              </section>
-            </div>
-            
-            <div class="memorization-timer" *ngIf="showMemorizationContent">
-              <p>You have {{ memorizationTime / 1000 }} seconds to memorize this...</p>
-              <div class="timer-bar" [style.width]="'100%'"></div>
-            </div>
-          </div>
-        </div>
-  
-        <!-- Regular Question Phase -->
-        <div *ngIf="!memorizationPhase && currentTest && !currentTest.memorizationContent">
-          <!-- Progress Bar -->
-          <div class="progress-container">
-            <div class="progress-bar" [style.width]="(currentTestIndex + 1) / totalQuestions * 100 + '%'"></div>
-            <span class="progress-text">Question {{currentTestIndex + 1}} of {{totalQuestions}}</span>
-            <span class="difficulty-badge" [ngClass]="getDifficultyClass()">{{getDifficultyLevel(currentTest.difficulty)}}</span>
-          </div>
-  
-          <!-- Test Content -->
-          <section class="test-content">
-            <h1>{{getTestTypeName(currentTestType)}}</h1>
-            
-            <!-- Visual Question Image -->
-            <div *ngIf="currentTest.image" class="visual-question">
-              <img [src]="currentTest.image" [alt]="currentTest.question">
-            </div>
-            
-            <p class="question-text">{{ currentTest.question }}</p>
-  
-            <!-- Options -->
-            <div class="options-grid">
-              <div *ngFor="let option of currentTest.options; let i = index" 
-                   class="option-card"
-                   [class.selected]="selectedOption === option"
-                   (click)="selectAnswer(option)">
-                <input type="radio" 
-                       name="iq-option" 
-                       [value]="option" 
-                       [(ngModel)]="selectedOption" 
-                       [id]="'option-'+i"
-                       [disabled]="isCorrect !== null">
-                <label [for]="'option-'+i">{{ option }}</label>
-              </div>
-            </div>
-          </section>
-  
-          <!-- Navigation Buttons -->
-          <section class="navigation-buttons">
-            <button (click)="previousTest()" 
-                    [disabled]="currentTestIndex === 0"
-                    class="nav-button prev-button">
-              Previous
-            </button>
-            
-            <button (click)="submitAnswer()" 
-                    [disabled]="!selectedOption || isCorrect !== null"
-                    class="nav-button submit-button">
-              {{isCorrect === null ? 'Submit' : 'Submitted'}}
-            </button>
-            
-            <button (click)="nextTest()" 
-                    *ngIf="showNextButton"
-                    class="nav-button next-button">
-              {{currentTestIndex < totalQuestions - 1 ? 'Next' : 'Finish'}}
-            </button>
-          </section>
-  
-          <!-- Feedback Section -->
-          <section *ngIf="isCorrect !== null && currentTest" class="feedback-section">
-            <div *ngIf="isCorrect" class="feedback-correct">
-              <span class="feedback-icon">✓</span>
-              <p>Correct! Well done!</p>
-            </div>
-            <div *ngIf="!isCorrect" class="feedback-incorrect">
-              <span class="feedback-icon">✗</span>
-              <p>Incorrect. The correct answer is: <strong>{{ currentTest.correctAnswer }}</strong></p>
-            </div>
-          </section>
-        </div>
-      </div>
-  
-      <!-- Test Results Page -->
-      <div *ngIf="testCompleted" class="results-page">
-        <div class="results-container">
-          <h1>Test Completed!</h1>
-          <div class="score-display">
-            <div class="score-circle" [ngClass]="getScoreClass()">
-              <span class="score-value">{{score}}</span>
-              <span class="score-percent">%</span>
-            </div>
-            <p class="score-message">{{getScoreMessage()}}</p>
-          </div>
-          
-          <div class="results-details">
-            <h3>Test Summary</h3>
-            <p><strong>Test Type:</strong> {{getTestTypeName(currentTestType)}}</p>
-            <p><strong>Questions:</strong> {{totalQuestions}}</p>
-            <p><strong>Correct Answers:</strong> {{(score / 100 * totalQuestions) | number:'1.0-0'}}/{{totalQuestions}}</p>
-            <p><strong>Difficulty Levels Completed:</strong> Level 1 (Easy) → Level 2 (Medium) → Level 3 (Hard) → Level 4 (Very Hard)</p>
-          </div>
-          
-          <div class="results-actions">
-            <button (click)="restartTest()" class="action-button retry-button">
-              Retry This Test
-            </button>
-            <button (click)="selectNewTest()" class="action-button new-test-button">
-              Try Another Test
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
+    <!-- Results Page -->
+    <app-results
+      *ngIf="currentView === 'results'"
+      [score]="score"
+      [testType]="currentTestType"
+      (retryTest)="restartTest()"
+      (newTest)="selectNewTest()">
+    </app-results>
   </div>
-  <app-footer></app-footer>
+</div>
+
+<app-footer></app-footer>

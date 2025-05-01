@@ -1,0 +1,21 @@
+<div class="iq-test-types">
+    <h1>Test Your IQ📋✔️</h1>
+    <div class="test-sections">
+      <div class="test-card" *ngFor="let type of testTypes">
+        <span><img [src]="'assets/dash/images/' + type + '.png'" [alt]="type"></span>
+        <h2>{{getTestTypeName(type)}}</h2>
+        <p>{{getTestDescription(type)}}</p>
+        <button class="pushable" (click)="testSelected.emit(type)">
+          <span class="shadow"></span>
+          <span class="edge"></span>
+          <span class="front"> Start Test </span>
+        </button> 
+      </div>
+    </div>
+    <button class="pushable secondary" (click)="back.emit()">
+      <span class="shadow"></span>
+      <span class="edge"></span>
+      <span class="front">Back</span>
+    </button>
+
+  </div>

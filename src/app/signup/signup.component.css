@@ -1,203 +1,273 @@
-@import url("https://fonts.googleapis.com/css2?family=Open+Sans:wght@200;300;400;500;600;700&display=swap");
+/* Enhanced Ultra-Compact Styles */
+:root {
+  --primary-color: #4361ee;
+  --primary-light: #ebefff;
+  --primary-dark: #3a56d4;
+  --light-color: #f8f9fa;
+  --dark-color: #212529;
+  --success-color: #4bb543;
+  --success-light: #e6f7e5;
+  --error-color: #ff3333;
+  --error-light: #ffebeb;
+  --border-radius: 4px;
+  --box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  --transition: all 0.15s ease;
+}
 
 * {
+  box-sizing: border-box;
   margin: 0;
   padding: 0;
-  box-sizing: border-box;
-  font-family: "Open Sans", sans-serif;
 }
 
 body {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 100vh;
-  padding: 20px;
-  background: url("/assets/dash/images/mental-health.jpg") no-repeat center center fixed;
-  background-size: cover;
-}
-
-body::before {
-  content: "";
-  position: fixed;
-  width: 100%;
-  height: 100%;
-  background-color: rgba(0, 0, 0, 0.5);
-  top: 0;
-  left: 0;
-  z-index: 0;
+  font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: #f5f7ff;
+  color: var(--dark-color);
+  line-height: 1.35;
+  font-size: 13px;
 }
 
 .wrapper {
+  display: flex;
+  justify-content: center;
+  padding: 0.5rem;
+  min-height: calc(100vh - 80px);
+}
+
+/* Enhanced Micro Form Container */
+form {
+  background: white;
+  padding: 1rem;
+  border-radius: var(--border-radius);
+  box-shadow: var(--box-shadow);
   width: 100%;
   max-width: 450px;
-  border-radius: 8px;
-  padding: 30px;
+  border: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+form h2 {
   text-align: center;
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  background-color: rgba(255, 255, 255, 0.1);
+  margin-bottom: 0.8rem;
+  color: var(--primary-color);
+  font-size: 1.3rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 
-h2 {
-  font-size: 1.8rem;
-  margin-bottom: 20px;
-  color: #fff;
-}
-
-/* Name fields container */
+/* Enhanced Input Fields Container */
 .name-fields-container {
   display: flex;
-  gap: 15px;
-  width: 100%;
+  gap: 0.6rem;
+  margin-bottom: 0.6rem;
 }
 
-/* Input field styling */
+.name-fields-container .input-field {
+  flex: 1;
+}
+
+/* Enhanced Input Field Styles */
 .input-field {
   position: relative;
-  margin-bottom: 20px;
-  text-align: left;
-  width: 100%;
-}
-
-.input-field input,
-.input-field select {
-  width: 100%;
-  height: 40px;
-  background: transparent;
-  border: none;
-  border-bottom: 2px solid rgba(255, 255, 255, 0.7);
-  outline: none;
-  font-size: 16px;
-  color: #fff;
-  padding-top: 10px;
+  margin-bottom: 0.8rem;
 }
 
 .input-field label {
   position: absolute;
   top: 50%;
-  left: 0;
+  left: 0.6rem;
   transform: translateY(-50%);
-  color: rgba(255, 255, 255, 0.7);
-  font-size: 16px;
-  pointer-events: none;
-  transition: all 0.3s ease;
-}
-
-.input-field input:focus ~ label,
-.input-field input:not(:placeholder-shown) ~ label,
-.input-field select:focus ~ label,
-.input-field select:not([value=""]) ~ label {
+  color: #6c757d;
   font-size: 0.8rem;
-  top: 0;
-  transform: translateY(0);
-  color: rgba(255, 255, 255, 0.9);
+  pointer-events: none;
+  transition: var(--transition);
+  background: white;
+  padding: 0 0.2rem;
+  z-index: 1;
 }
 
-/* Radio button group */
+.input-field input,
+.input-field select {
+  width: 100%;
+  padding: 0.6rem;
+  font-size: 0.8rem;
+  border: 1px solid #e0e3e8;
+  border-radius: var(--border-radius);
+  outline: none;
+  background: white;
+  transition: var(--transition);
+}
+
+.input-field input:focus,
+.input-field select:focus {
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 2px var(--primary-light);
+}
+
+.input-field input:focus + label,
+.input-field input:not(:placeholder-shown) + label,
+.input-field select:focus + label,
+.input-field select:not([value=""]) + label {
+  top: 0;
+  transform: translateY(-50%) scale(0.8);
+  color: var(--primary-color);
+  font-weight: 500;
+}
+
+/* Enhanced Radio Buttons */
 .radio-group {
-  margin: 20px 0;
-  color: #fff;
-  text-align: left;
+  margin-bottom: 0.8rem;
 }
 
 .radio-options {
   display: flex;
-  flex-wrap: wrap;
-  gap: 15px;
-  margin-top: 10px;
+  gap: 0.8rem;
+  margin-top: 0.2rem;
 }
 
 .radio-options label {
   display: flex;
   align-items: center;
-  gap: 8px;
   cursor: pointer;
+  font-size: 0.8rem;
+  transition: var(--transition);
+  padding: 0.2rem 0;
+}
+
+.radio-options label:hover {
+  color: var(--primary-color);
 }
 
 .radio-options input[type="radio"] {
-  accent-color: #fff;
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
+  margin-right: 0.3rem;
+  border: 1px solid #ced4da;
+  transition: var(--transition);
 }
 
-/* Date picker icon */
-input[type="date"]::-webkit-calendar-picker-indicator {
-  filter: invert(1);
-  opacity: 0.7;
-  cursor: pointer;
+.radio-options input[type="radio"]:checked {
+  border-color: var(--primary-color);
 }
 
-/* Error messages */
-.error-message,
-.error-text {
-  color: #ff6b6b;
-  font-size: 0.8rem;
-  margin-top: 5px;
-  text-align: left;
-}
-
-.error-message {
-  margin-bottom: 15px;
-  text-align: center;
-  background-color: rgba(255, 0, 0, 0.1);
-  padding: 8px;
-  border-radius: 4px;
-}
-
-/* Button styling */
-button {
-  background: #fff;
-  color: #000;
-  font-weight: 600;
-  border: none;
-  padding: 12px;
-  cursor: pointer;
-  border-radius: 4px;
-  font-size: 16px;
+/* Enhanced Submit Button */
+button[type="submit"] {
   width: 100%;
-  margin-top: 10px;
-  transition: all 0.3s ease;
+  padding: 0.6rem;
+  font-size: 0.8rem;
+  margin-top: 0.2rem;
+  background-color: var(--primary-color);
+  color: white;
+  border: none;
+  border-radius: var(--border-radius);
+  font-weight: 500;
+  cursor: pointer;
+  transition: var(--transition);
+  position: relative;
+  overflow: hidden;
 }
 
-button:hover {
-  background: rgba(255, 255, 255, 0.8);
+button[type="submit"]:hover {
+  background-color: var(--primary-dark);
 }
 
-button:disabled {
-  opacity: 0.7;
+button[type="submit"]:active {
+  transform: scale(0.98);
+}
+
+button[type="submit"]:disabled {
+  background-color: #e0e0e0;
   cursor: not-allowed;
 }
 
-/* Register link */
+/* Enhanced Link */
 .register {
-  margin-top: 20px;
-  color: #fff;
+  margin-top: 0.8rem;
+  font-size: 0.8rem;
+  text-align: center;
+  color: #6c757d;
 }
 
 .register a {
-  color: #fff;
+  color: var(--primary-color);
   text-decoration: none;
-  font-weight: 600;
+  font-weight: 500;
+  transition: var(--transition);
+  position: relative;
 }
 
 .register a:hover {
+  color: var(--primary-dark);
   text-decoration: underline;
 }
 
-/* Responsive adjustments */
-@media (max-width: 500px) {
-  .wrapper {
-    padding: 25px 20px;
+/* Enhanced Messages */
+.success-message,
+.error-message {
+  padding: 0.6rem;
+  margin-bottom: 0.8rem;
+  font-size: 0.8rem;
+  border-radius: var(--border-radius);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.success-message {
+  background-color: var(--success-light);
+  color: var(--success-color);
+  border-left: 3px solid var(--success-color);
+}
+
+.error-message {
+  background-color: var(--error-light);
+  color: var(--error-color);
+  border-left: 3px solid var(--error-color);
+}
+
+/* Enhanced Error Text */
+.error-text {
+  font-size: 0.7rem;
+  margin-top: 0.2rem;
+  color: var(--error-color);
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.error-text::before {
+  content: "⚠";
+  font-size: 0.8rem;
+}
+
+.error-text ul {
+  margin-top: 0.2rem;
+  padding-left: 0.8rem;
+  list-style-type: none;
+}
+
+.error-text li {
+  position: relative;
+  padding-left: 1rem;
+}
+
+.error-text li::before {
+  content: "•";
+  position: absolute;
+  left: 0;
+  color: var(--error-color);
+}
+
+/* Responsive Design */
+@media (min-width: 480px) {
+  body {
+    font-size: 14px;
   }
-  
-  .name-fields-container {
-    flex-direction: column;
-    gap: 0;
+  form {
+    padding: 1.2rem;
   }
-  
-  h2 {
-    font-size: 1.6rem;
+  .input-field input,
+  .input-field select {
+    padding: 0.7rem;
   }
 }

@@ -21,7 +21,8 @@ import { PatientListComponent } from './admin/patient-list/patient-list.componen
 import { ProfileComponent } from './admin/profile/profile.component';
 import { RegisterComponent } from './admin/register/register.component';
 import { ReviewsComponent } from './admin/reviews/reviews.component';
-import { SettingsComponent } from './admin/settings/settings.component';
+import { UserScoresHistoryComponent } from './user-scores-history/user-scores-history.component';
+
 
 export const routes: Routes = [
 
@@ -47,13 +48,27 @@ export const routes: Routes = [
   { path: 'admin/profile', component: ProfileComponent },
   { path: 'admin/register', component: RegisterComponent },
   { path: 'admin/reviews', component: ReviewsComponent },
-  { path: 'admin/settings', component: SettingsComponent },
-  {path: '**', redirectTo: ''} 
+  { path: 'user-scores-history', component: UserScoresHistoryComponent },
+  {path: '**', redirectTo: ''} ,
 
+  { 
+    path: 'iq-test', 
+    component: IqTestComponent,
+    children: [
+      { path: '', redirectTo: 'welcome', pathMatch: 'full' },
+      { path: 'welcome', component: IqTestComponent, data: { view: 'welcome' } },
+      { path: 'test-selection', component: IqTestComponent, data: { view: 'test-selection' } },
+      { path: 'test/:type', component: IqTestComponent, data: { view: 'test' } },
+      { path: 'results', component: IqTestComponent, data: { view: 'results' } }
+    ]
+  },
 ];
 
 @NgModule({
-  imports: [RouterModule.forRoot(routes, { onSameUrlNavigation: 'reload' })],
+  imports: [RouterModule.forRoot(routes, { 
+    onSameUrlNavigation: 'reload',
+    scrollPositionRestoration: 'enabled'
+  })],
   exports: [RouterModule]
 })
 export class AppRoutingModule { }

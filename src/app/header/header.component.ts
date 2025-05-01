@@ -2,7 +2,8 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { JwtHelperService, JWT_OPTIONS } from '@auth0/angular-jwt';
-import { AuthService } from '../auth.service';
+import { AuthService } from '../login/auth.service';
+import { Observable, of } from 'rxjs'; // Add these imports
 
 @Component({
   selector: 'app-header',
@@ -11,7 +12,6 @@ import { AuthService } from '../auth.service';
   styleUrls: ['./header.component.css'],
   imports: [CommonModule, RouterModule],
   providers: [
-    // Provide JWT configuration and service
     { provide: JWT_OPTIONS, useValue: JWT_OPTIONS },
     JwtHelperService,
     AuthService
@@ -33,7 +33,8 @@ export class HeaderComponent implements OnInit {
   }
 
   checkLoginStatus(): void {
-    this.isLoggedIn = this.authService.isLoggedIn();
+    // Make sure your AuthService has this method
+    this.isLoggedIn = this.authService.isAuthenticated(); // Changed from isLoggedIn to isAuthenticated
     if (this.isLoggedIn) {
       this.loadUserData();
     }
@@ -53,11 +54,14 @@ export class HeaderComponent implements OnInit {
   }
 
   logout(): void {
-    this.authService.logout().subscribe({
+    // First check if logout returns an Observable
+    const logoutResult: Observable<any> = this.authService.logout();
+    
+    logoutResult.subscribe({
       next: () => {
         this.handleLogout();
       },
-      error: (err) => {
+      error: (err: Error) => { // Properly typed error parameter
         console.error('Logout error:', err);
         this.handleLogout(); // Force logout even if server fails
       }
