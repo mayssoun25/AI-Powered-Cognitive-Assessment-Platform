@@ -1,13 +1,14 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, tap ,of } from 'rxjs';
-import { User,AuthResponse, ErrorResponse  } from './auth.model';
+import { Observable, tap, of } from 'rxjs';
+import { User, AuthResponse, ErrorResponse } from './auth.model';
 
 @Injectable({
   providedIn: 'root'
 })
 export class AuthService {
   private apiUrl = 'http://127.0.0.1:5000/api/login';
+  private redirectUrl: string = '/';
 
   constructor(private http: HttpClient) {}
 
@@ -17,6 +18,10 @@ export class AuthService {
         if ('access_token' in response) {
           localStorage.setItem('access_token', response.access_token);
           localStorage.setItem('user', JSON.stringify(response.user));
+          console.log('Login successful - stored data:', { 
+            token: response.access_token,
+            user: response.user 
+          });
         }
       })
     );
@@ -32,26 +37,28 @@ export class AuthService {
   }
 
   logout(): Observable<any> {
+    console.log('Logging out - clearing storage');
     localStorage.removeItem('access_token');
     localStorage.removeItem('user');
-    return of({}); // Return an empty Observable
-
+    return of({});
   }
+
   isAuthenticated(): boolean {
-    // Implement your actual authentication check logic
-    return !!localStorage.getItem('auth_token');
+    return !!this.getToken();
   }
 
-  // Add this to your auth service
-private redirectUrl: string = '/';
+  setRedirectUrl(url: string): void {
+    this.redirectUrl = url;
+  }
 
-setRedirectUrl(url: string): void {
-  this.redirectUrl = url;
-}
+  getRedirectUrl(): string {
+    return this.redirectUrl;
+  }
 
-getRedirectUrl(): string {
-  return this.redirectUrl;
-}
-  
- 
+  verifyStorage(): void {
+    console.log('Storage Verification:', {
+      token: this.getToken(),
+      user: this.getUser()
+    });
+  }
 }

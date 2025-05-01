@@ -14,13 +14,13 @@ import { ErrorResponse } from './auth.model';
   standalone: true,
   templateUrl: './login.component.html',
   styleUrls: ['./login.component.css'],
-  imports : [
+  imports: [
     CommonModule,
     FormsModule,
     ReactiveFormsModule,
     HeaderComponent,
     FooterComponent
-  ] 
+  ]
 })
 export class LoginComponent implements AfterViewInit {
   loginForm: FormGroup;
@@ -42,6 +42,7 @@ export class LoginComponent implements AfterViewInit {
 
   ngAfterViewInit(): void {
     this.initializeFormAnimations();
+    this.authService.verifyStorage(); // Verify storage on init
   }
 
   private initializeFormAnimations(): void {
@@ -65,6 +66,7 @@ export class LoginComponent implements AfterViewInit {
       label.classList.remove('active');
     }
   }
+
   onSubmit(): void {
     if (this.loginForm.invalid) {
       this.markFormGroupTouched(this.loginForm);
@@ -73,19 +75,19 @@ export class LoginComponent implements AfterViewInit {
 
     this.isLoading = true;
     this.errorMessage = null;
-
     const { email, password, rememberMe } = this.loginForm.value;
 
     this.authService.login(email, password).subscribe({
       next: (response) => {
         this.isLoading = false;
         if ('access_token' in response) {
-          alert(`Login successful! Welcome ${response.user.firstName}`);
+          console.log('Login response:', response);
+          this.authService.verifyStorage(); // Verify storage after login
           
           if (rememberMe) {
             localStorage.setItem('rememberMe', 'true');
           }
-          this.router.navigate(['/home']);
+          this.router.navigate([this.authService.getRedirectUrl()]);
         } else {
           this.errorMessage = 'Unexpected response from server';
         }
@@ -93,6 +95,7 @@ export class LoginComponent implements AfterViewInit {
       error: (error: ErrorResponse) => {
         this.isLoading = false;
         this.errorMessage = error.error || 'Login failed. Please check your credentials.';
+        console.error('Login error:', error);
       }
     });
   }

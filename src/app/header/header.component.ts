@@ -3,7 +3,16 @@ import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { JwtHelperService, JWT_OPTIONS } from '@auth0/angular-jwt';
 import { AuthService } from '../login/auth.service';
-import { Observable, of } from 'rxjs'; // Add these imports
+import { Observable } from 'rxjs';
+
+interface User {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  specialization: string;
+  avatar?: string;
+}
 
 @Component({
   selector: 'app-header',
@@ -19,8 +28,11 @@ import { Observable, of } from 'rxjs'; // Add these imports
 })
 export class HeaderComponent implements OnInit {
   isLoggedIn = false;
-  userName = 'User';
+  userFirstName = '';
+  userLastName = '';
+  userEmail = '';
   userId = '';
+  userAvatar = 'assets/dash/images/female-silhouette.jpg';
 
   constructor(
     private authService: AuthService,
@@ -32,45 +44,81 @@ export class HeaderComponent implements OnInit {
     this.checkLoginStatus();
   }
 
+  get displayName(): string {
+    if (this.userFirstName && this.userLastName) {
+      return `${this.userFirstName} ${this.userLastName}`;
+    }
+    if (this.userFirstName) {
+      return this.userFirstName;
+    }
+    if (this.userLastName) {
+      return this.userLastName;
+    }
+    return this.userEmail || 'User';
+  }
+
   checkLoginStatus(): void {
-    // Make sure your AuthService has this method
-    this.isLoggedIn = this.authService.isAuthenticated(); // Changed from isLoggedIn to isAuthenticated
+    this.isLoggedIn = this.authService.isAuthenticated();
     if (this.isLoggedIn) {
       this.loadUserData();
     }
   }
 
   loadUserData(): void {
-    const token = localStorage.getItem('auth_token');
-    if (token) {
+    const userData = localStorage.getItem('user');
+    const token = localStorage.getItem('access_token');
+
+    if (userData) {
       try {
-        const decoded = this.jwtHelper.decodeToken(token);
-        this.userName = decoded.name || decoded.email || 'User';
-        this.userId = decoded.sub || decoded.user_id || '';
+        const user: User = JSON.parse(userData);
+        this.userFirstName = user.firstName || '';
+        this.userLastName = user.lastName || '';
+        this.userEmail = user.email || '';
+        this.userId = user.id || '';
+        this.userAvatar = user.avatar || 'assets/dash/images/female-silhouette.jpg';
       } catch (error) {
-        console.error('Error decoding token:', error);
+        console.error('Error parsing user data:', error);
+        if (token) {
+          this.loadUserFromToken(token);
+        }
       }
+    } else if (token) {
+      this.loadUserFromToken(token);
+    }
+  }
+
+  private loadUserFromToken(token: string | null): void {
+    if (!token) return;
+    
+    try {
+      const decoded = this.jwtHelper.decodeToken(token);
+      this.userFirstName = decoded.given_name || decoded.firstName || '';
+      this.userLastName = decoded.family_name || decoded.lastName || '';
+      this.userEmail = decoded.email || '';
+      this.userId = decoded.sub || decoded.userId || '';
+    } catch (error) {
+      console.error('Error decoding token:', error);
     }
   }
 
   logout(): void {
-    // First check if logout returns an Observable
-    const logoutResult: Observable<any> = this.authService.logout();
-    
-    logoutResult.subscribe({
-      next: () => {
-        this.handleLogout();
-      },
-      error: (err: Error) => { // Properly typed error parameter
+    this.authService.logout().subscribe({
+      next: () => this.handleLogout(),
+      error: (err) => {
         console.error('Logout error:', err);
-        this.handleLogout(); // Force logout even if server fails
+        this.handleLogout();
       }
     });
   }
 
   private handleLogout(): void {
-    localStorage.removeItem('auth_token');
+    localStorage.removeItem('access_token');
+    localStorage.removeItem('user');
     this.isLoggedIn = false;
+    this.userFirstName = '';
+    this.userLastName = '';
+    this.userEmail = '';
+    this.userId = '';
     this.router.navigate(['/login']);
   }
 }
