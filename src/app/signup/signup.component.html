@@ -69,17 +69,34 @@
       </div>
     </div>
     
-    <!-- Specialization -->
-    <div class="input-field">
-      <select formControlName="specialization" required>
-        <option value="" disabled selected>Select Specialization</option>
-        <option *ngFor="let spec of specializations" [value]="spec">{{spec}}</option>
-      </select>
-      <div *ngIf="signupForm.get('specialization')?.errors?.['required'] && signupForm.get('specialization')?.touched" 
-           class="error-text">
-        Specialization is required
-      </div>
-    </div>
+<!-- specialization dropdown -->
+<div class="input-field">
+  <select formControlName="specialization" class="form-control" required>
+    <option value="" disabled selected>Select Specialization</option>
+    <optgroup label="Professionals">
+      <ng-container *ngFor="let spec of specializations">
+        <option [value]="spec.name"
+                [disabled]="spec.name === ''"
+                *ngIf="spec.type === 'professional'">
+          {{ spec.name }}
+        </option>
+      </ng-container>
+    </optgroup>
+    <optgroup label="Patients">
+      <ng-container *ngFor="let spec of specializations">
+        <option [value]="spec.name"
+                [disabled]="spec.name === ''"
+                *ngIf="spec.type === 'patient'">
+          {{ spec.name }}
+        </option>
+      </ng-container>
+    </optgroup>
+  </select>
+  <div *ngIf="signupForm.get('specialization')?.errors?.['required'] && signupForm.get('specialization')?.touched" 
+       class="error-text">
+    Specialization is required
+  </div>
+</div>
     
     <!-- Birthday -->
     <div class="input-field">

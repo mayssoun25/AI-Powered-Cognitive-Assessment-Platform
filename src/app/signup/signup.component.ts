@@ -1,18 +1,19 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { ViewEncapsulation } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../environments/environment';
-import { ReactiveFormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
+import { ReactiveFormsModule } from '@angular/forms';
 import { HeaderComponent } from '../header/header.component';
 import { FooterComponent } from '../footer/footer.component';
-import { Router } from '@angular/router';
 
 interface SignupResponse {
   message: string;
   user: User;
   access_token: string;
+  redirect_to: string;
+  is_professional: boolean;
 }
 
 interface User {
@@ -23,8 +24,13 @@ interface User {
   specialization: string;
 }
 
+interface Specialization {
+  name: string;
+  type: 'professional' | 'patient';
+}
+
 interface SignupOptions {
-  specializations: string[];
+  specializations: Specialization[];
   genders: string[];
 }
 
@@ -32,24 +38,23 @@ interface SignupOptions {
   selector: 'app-signup',
   templateUrl: './signup.component.html',
   styleUrls: ['./signup.component.css'],
-  encapsulation: ViewEncapsulation.None,
+  standalone: true,
   imports: [
-    ReactiveFormsModule, CommonModule,
+    CommonModule,
+    ReactiveFormsModule,
     HeaderComponent,
     FooterComponent
-  ],
-  standalone: true
+  ]
 })
-export class SignupComponent {
+export class SignupComponent implements OnInit {
   signupForm: FormGroup;
   isLoading = false;
   errorMessage: string | null = null;
   successMessage: string | null = null;
-
-  specializations: string[] = [];
+  specializations: Specialization[] = [];
   genders: { value: string; display: string }[] = [];
-
   private apiUrl = environment.apiUrl;
+spec: any;
 
   constructor(
     private fb: FormBuilder,
@@ -61,7 +66,7 @@ export class SignupComponent {
       lastName: ['', [Validators.required, Validators.pattern(/^[a-zA-Z\s]*$/)]],
       email: ['', [Validators.required, Validators.email]],
       phone: ['', [Validators.required, Validators.pattern(/^\+?[\d\s-]{10,}$/)]],
-      specialization: ['', Validators.required],
+      specialization: [null, Validators.required], // Changed from empty string to null
       birthday: ['', [Validators.required, this.validateBirthday]],
       gender: ['', Validators.required],
       password: ['', [
@@ -70,29 +75,41 @@ export class SignupComponent {
       ]],
       confirmPassword: ['', Validators.required]
     }, { validator: this.passwordMatchValidator });
+  }
 
+  ngOnInit(): void {
     this.fetchSignupOptions();
   }
 
-  private fetchSignupOptions() {
+  private fetchSignupOptions(): void {
     this.http.get<SignupOptions>(`${this.apiUrl}/api/signup/options`).subscribe({
       next: (options) => {
-        this.specializations = options.specializations;
-        this.genders = options.genders.map(gender => ({
-          value: gender,
-          display: this.capitalizeFirstLetter(gender)
+        this.specializations = options.specializations.map(spec => ({
+          name: spec.name.trim(),
+          type: spec.type.toLowerCase() as 'professional' | 'patient'
         }));
+
+        this.genders = options.genders
+          .filter(g => g && g.trim() !== '')
+          .map(gender => ({
+            value: gender.toLowerCase(),
+            display: this.capitalizeFirstLetter(gender)
+          }));
+
+        // Set default specialization if none selected
+        if (this.specializations.length > 0 && !this.signupForm.value.specialization) {
+          this.signupForm.patchValue({
+            specialization: this.specializations[0].name
+          });
+        }
       },
       error: (err) => {
         console.error('Failed to fetch signup options', err);
-        // Fallback to defaults if API fails
         this.specializations = [
-          'Psychologist',
-          'Psychiatrist',
-          'Therapist',
-          'Counselor',
-          'Researcher',
-          'Other'
+          { name: 'Psychiatrist', type: 'professional' },
+          { name: 'Psychologist', type: 'professional' },
+          { name: 'Therapist', type: 'professional' },
+          { name: 'Patient', type: 'patient' }
         ];
         this.genders = [
           { value: 'male', display: 'Male' },
@@ -103,44 +120,15 @@ export class SignupComponent {
     });
   }
 
-  private passwordMatchValidator(fg: FormGroup) {
-    const password = fg.get('password')?.value;
-    const confirmPassword = fg.get('confirmPassword')?.value;
-    return password === confirmPassword ? null : { mismatch: true };
-  }
-
-  private validateBirthday(control: any): { [key: string]: any } | null {
-    if (!control.value) return null;
-    
-    const birthday = new Date(control.value);
-    const today = new Date();
-    
-    if (birthday > today) {
-      return { futureDate: true };
-    }
-    
-    return null;
-  }
-
-  private capitalizeFirstLetter(string: string): string {
-    return string.charAt(0).toUpperCase() + string.slice(1);
-  }
-
-  onSubmit() {
+  onSubmit(): void {
     if (this.signupForm.valid) {
       this.isLoading = true;
       this.errorMessage = null;
       this.successMessage = null;
 
       const formData = {
-        firstName: this.signupForm.value.firstName,
-        lastName: this.signupForm.value.lastName,
-        email: this.signupForm.value.email,
-        phone: this.signupForm.value.phone,
-        specialization: this.signupForm.value.specialization,
-        birthday: new Date(this.signupForm.value.birthday).toISOString().split('T')[0],
-        gender: this.signupForm.value.gender,
-        password: this.signupForm.value.password
+        ...this.signupForm.value,
+        birthday: new Date(this.signupForm.value.birthday).toISOString().split('T')[0]
       };
 
       this.http.post<SignupResponse>(`${this.apiUrl}/api/signup`, formData).subscribe({
@@ -150,22 +138,14 @@ export class SignupComponent {
           localStorage.setItem('access_token', response.access_token);
           localStorage.setItem('currentUser', JSON.stringify(response.user));
           
-          // Redirect after 2 seconds
           setTimeout(() => {
-            this.router.navigate(['/dashboard']);
+            this.router.navigate([response.redirect_to || 
+              (response.is_professional ? '/professional-profile' : '/profile-settings2')]);
           }, 2000);
         },
         error: (error) => {
           this.isLoading = false;
-          if (error.error?.message) {
-            this.errorMessage = error.error.message;
-          } else if (error.error?.error) {
-            this.errorMessage = error.error.error;
-          } else if (error.status === 0) {
-            this.errorMessage = 'Unable to connect to the server. Please check your internet connection.';
-          } else {
-            this.errorMessage = 'An unexpected error occurred. Please try again.';
-          }
+          this.handleError(error);
         }
       });
     } else {
@@ -174,10 +154,42 @@ export class SignupComponent {
     }
   }
 
-  private markFormGroupTouched(formGroup: FormGroup) {
+  private handleError(error: any): void {
+    if (error.error?.message) {
+      this.errorMessage = error.error.message;
+    } else if (error.error?.error) {
+      this.errorMessage = error.error.error;
+    } else if (error.status === 0) {
+      this.errorMessage = 'Unable to connect to the server. Please check your internet connection.';
+    } else {
+      this.errorMessage = 'An unexpected error occurred. Please try again.';
+    }
+  }
+
+  private passwordMatchValidator(fg: FormGroup): void {
+    const password = fg.get('password')?.value;
+    const confirmPassword = fg.get('confirmPassword')?.value;
+    if (password !== confirmPassword) {
+      fg.get('confirmPassword')?.setErrors({ mismatch: true });
+    } else {
+      fg.get('confirmPassword')?.setErrors(null);
+    }
+  }
+
+  private validateBirthday(control: any): { [key: string]: any } | null {
+    if (!control.value) return null;
+    const birthday = new Date(control.value);
+    const today = new Date();
+    return birthday > today ? { futureDate: true } : null;
+  }
+
+  private capitalizeFirstLetter(string: string): string {
+    return string.charAt(0).toUpperCase() + string.slice(1).toLowerCase();
+  }
+
+  private markFormGroupTouched(formGroup: FormGroup): void {
     Object.values(formGroup.controls).forEach(control => {
       control.markAsTouched();
-
       if (control instanceof FormGroup) {
         this.markFormGroupTouched(control);
       }

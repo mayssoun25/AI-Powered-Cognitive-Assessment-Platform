@@ -104,7 +104,7 @@ def validate_birthday(birthday):
 
 @app.route('/api/signup', methods=['POST'])
 def signup():
-    """User registration endpoint"""
+    """User registration endpoint with dynamic specialization validation"""
     try:
         data = request.get_json()
         
@@ -136,8 +136,13 @@ def signup():
             }), 400
         
         # Validate specialization and gender
-        if data['specialization'] not in SPECIALIZATIONS:
-            return jsonify({'error': 'Invalid specialization'}), 400
+        if 'specialization' not in data:
+            return jsonify({"error": "Specialization is required"}), 400
+            
+        specialization = mongo.db.specializations.find_one({"name": data['specialization']})
+        if not specialization:
+            return jsonify({"error": "Invalid specialization"}), 400
+        
         if data['gender'].lower() not in GENDERS:
             return jsonify({'error': 'Invalid gender value'}), 400
 
@@ -170,6 +175,10 @@ def signup():
         
         # Generate JWT token
         access_token = create_access_token(identity=user['_id'])
+
+        # Determine redirect path based on specialization type
+        is_patient = specialization['type'] == 'patient'
+        redirect_path = '/profile-settings2' if is_patient else '/professional-profile'
         
         # Prepare response
         response_data = {
@@ -181,7 +190,9 @@ def signup():
                 'email': user['email'],
                 'specialization': user['specialization']
             },
-            'access_token': access_token
+            'access_token': access_token,
+            "redirect_to": redirect_path,
+            "is_professional": not is_patient
         }
         
         return jsonify(response_data), 201
@@ -530,7 +541,67 @@ def get_user_by_id(user_id):
         }), 500
 
 
+def init_specializations():
+    if 'specializations' not in mongo.db.list_collection_names():
+        mongo.db.create_collection('specializations')
+        
+        # Insert default specializations
+        default_specializations = [
+            {'name': 'Health Professional', 'type': 'professional'},
+            {'name': 'Psychiatrist', 'type': 'professional'},
+            {'name': 'Psychologist', 'type': 'professional'},
+            {'name': 'Researcher', 'type': 'professional'},
+            {'name': 'Therapist', 'type': 'professional'},
+            {'name': 'Patient', 'type': 'patient'}
+        ]
+        mongo.db.specializations.insert_many(default_specializations)
 
+# Call this during app initialization
+init_specializations()
+
+@app.route('/api/specializations', methods=['GET'])
+def get_specializations():
+    """Get all available specializations"""
+    try:
+        specs = list(mongo.db.specializations.find({}, {'_id': 0}))
+        return jsonify(specs), 200
+    except Exception as e:
+        logger.error(f"Error getting specializations: {str(e)}")
+        return jsonify({"error": "Failed to get specializations"}), 500
+
+@app.route('/api/specializations', methods=['POST'])
+@jwt_required()
+def add_specialization():
+    """Add a new specialization (admin only)"""
+    try:
+        current_user_id = get_jwt_identity()
+        user = mongo.db.users.find_one({"_id": ObjectId(current_user_id)})
+        
+        # Check if user is admin (you need to add admin role to your user model)
+        if not user or not user.get('is_admin', False):
+            return jsonify({"error": "Unauthorized"}), 403
+            
+        data = request.get_json()
+        if not data or 'name' not in data or 'type' not in data:
+            return jsonify({"error": "Name and type are required"}), 400
+            
+        # Check if specialization already exists
+        if mongo.db.specializations.find_one({"name": data['name']}):
+            return jsonify({"error": "Specialization already exists"}), 409
+            
+        new_spec = {
+            "name": data['name'],
+            "type": data['type'],  # 'professional' or 'patient'
+            "createdAt": datetime.utcnow(),
+            "createdBy": current_user_id
+        }
+        
+        mongo.db.specializations.insert_one(new_spec)
+        return jsonify({"message": "Specialization added successfully"}), 201
+        
+    except Exception as e:
+        logger.error(f"Error adding specialization: {str(e)}")
+        return jsonify({"error": "Failed to add specialization"}), 500
 
 
 

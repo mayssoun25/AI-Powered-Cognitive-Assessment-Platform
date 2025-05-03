@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { Router } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { Observable, tap, of } from 'rxjs';
 import { User, AuthResponse, ErrorResponse } from './auth.model';
@@ -9,6 +10,7 @@ import { User, AuthResponse, ErrorResponse } from './auth.model';
 export class AuthService {
   private apiUrl = 'http://127.0.0.1:5000/api/login';
   private redirectUrl: string = '/';
+  router: any;
 
   constructor(private http: HttpClient) {}
 
@@ -26,6 +28,26 @@ export class AuthService {
       })
     );
   }
+  
+    // Add this method to check user type
+    redirectBasedOnUserType(): void {
+      const user = localStorage.getItem('currentUser') ? JSON.parse(localStorage.getItem('currentUser')!) : null;
+      if (!user) {
+        this.router.navigate(['/login']);
+        return;
+      }
+  
+      const isPatient = user.specialization?.toLowerCase() === 'patient';
+      const redirectPath = isPatient ? '/profile-settings2' : '/professional-profile';
+      this.router.navigate([redirectPath]);
+    }
+  
+    // Add this method to check current user type
+    isPatientUser(): boolean {
+      const user = localStorage.getItem('currentUser') ? JSON.parse(localStorage.getItem('currentUser')!) : null;
+      return user?.specialization?.toLowerCase() === 'patient';
+    }
+
 
   getToken(): string | null {
     return localStorage.getItem('access_token');

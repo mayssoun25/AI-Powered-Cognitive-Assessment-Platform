@@ -1,29 +1,32 @@
 import { enableProdMode } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
-import { AppComponent } from './app/app.component'; // Adjust the path if necessary
+import { AppComponent } from './app/app.component';
 import { provideHttpClient } from '@angular/common/http';
-import { ApplicationConfig, importProvidersFrom } from '@angular/core';
 import { provideRouter } from '@angular/router';
-import { routes } from './app/app-routing.module'; 
 import { environment } from './environments/environment';
-import { HttpClientModule } from '@angular/common/http';
 import { JwtHelperService, JwtModule } from '@auth0/angular-jwt';
-
+import { importProvidersFrom } from '@angular/core';
+import { appRoutes } from './app/app-routing.module'; // Import the exported routes
 
 // Enable production mode if needed
 if (environment.production) {
   enableProdMode();
 }
 
+export function tokenGetter() {
+  return localStorage.getItem('auth_token');
+}
+
 bootstrapApplication(AppComponent, {
   providers: [
     provideHttpClient(),
-    provideRouter(routes),
+    provideRouter(appRoutes), // Use the imported routes
     importProvidersFrom(
-      HttpClientModule,
       JwtModule.forRoot({
         config: {
-          tokenGetter: () => localStorage.getItem('auth_token')
+          tokenGetter: tokenGetter,
+          allowedDomains: [environment.apiDomain], // Add your API domain
+          disallowedRoutes: [`${environment.apiUrl}/auth/login`] // Add any excluded routes
         }
       })
     ),
