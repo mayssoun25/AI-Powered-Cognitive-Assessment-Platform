@@ -603,8 +603,54 @@ def add_specialization():
         logger.error(f"Error adding specialization: {str(e)}")
         return jsonify({"error": "Failed to add specialization"}), 500
 
+# In your app.py backend file
 
+@app.route('/api/users/<user_id>', methods=['PUT'])  # Explicitly allow PUT method
+@jwt_required()  # If using JWT authentication
+def update_user(user_id):
+    try:
+        current_user_id = get_jwt_identity()
+        
+        # Verify the user is updating their own profile
+        if current_user_id != user_id:
+            return jsonify({"error": "Unauthorized"}), 403
 
+        data = request.get_json()
+        
+        # Validate required fields
+        if not data:
+            return jsonify({"error": "No data provided"}), 400
+
+        # Create update object with only allowed fields
+        allowed_fields = ['firstName', 'lastName', 'phone', 'birthday', 'gender']
+        updates = {k: v for k, v in data.items() if k in allowed_fields}
+        
+        # Add updatedAt timestamp
+        updates['updatedAt'] = datetime.utcnow()
+
+        # Perform the update
+        result = mongo.db.users.update_one(
+            {"_id": ObjectId(user_id)},
+            {"$set": updates}
+        )
+
+        if result.modified_count == 0:
+            return jsonify({"message": "No changes made"}), 200
+
+        # Return the updated user
+        updated_user = mongo.db.users.find_one({"_id": ObjectId(user_id)})
+        updated_user['_id'] = str(updated_user['_id'])  # Convert ObjectId to string
+        
+        return jsonify({
+            "message": "User updated successfully",
+            "user": updated_user
+        }), 200
+
+    except Exception as e:
+        return jsonify({
+            "error": "An error occurred",
+            "details": str(e)
+        }), 500
 
 
 

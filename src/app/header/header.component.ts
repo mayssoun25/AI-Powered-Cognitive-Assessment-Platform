@@ -23,7 +23,7 @@ interface User {
   providers: [
     { provide: JWT_OPTIONS, useValue: JWT_OPTIONS },
     JwtHelperService,
-    AuthService
+    { provide: AuthService, useClass: AuthService }
   ]
 })
 export class HeaderComponent implements OnInit {
