@@ -28,3 +28,7 @@ class Config:
     # JWT Configuration
     JWT_SECRET_KEY = os.getenv('JWT_SECRET_KEY', 'dev-jwt-secret-key')
     JWT_ACCESS_TOKEN_EXPIRES = int(os.getenv('JWT_ACCESS_TOKEN_EXPIRES', 3600))  # 1 hour
+
+class Config:
+    MONGO_URI = os.getenv('MONGO_URI', 'mongodb://localhost:27017/iqtest')
+    SECRET_KEY = os.getenv('SECRET_KEY', 'your-secret-key-here')

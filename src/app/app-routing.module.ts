@@ -51,6 +51,7 @@ export const appRoutes: Routes = [
     path: 'profile-settings2', 
     component: ProfileSettings2Component,
     data: { profileType: 'patient' }
+
   },
   { 
     path: 'professional-profile', 

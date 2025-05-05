@@ -1,12 +1,18 @@
 import { Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Observable, tap, of, BehaviorSubject } from 'rxjs';
+import { Observable, tap, of, BehaviorSubject, catchError, throwError } from 'rxjs';
 import { User, AuthResponse, ErrorResponse, UserUpdateResponse } from './auth.model';
+
+
+
+type UpdateResponse = UserUpdateResponse | ErrorResponse;
 
 @Injectable({
   providedIn: 'root'
 })
+
+
 export class AuthService {
   getUser() {
     throw new Error('Method not implemented.');
@@ -43,21 +49,28 @@ export class AuthService {
     );
   }
 
-  updateUser(userId: string, userData: Partial<User>): Observable<UserUpdateResponse | ErrorResponse> {
-    const headers = new HttpHeaders(this.getAuthHeaders());
-    
-    return this.http.put<UserUpdateResponse | ErrorResponse>(
-      `${this.apiUrl}/users/${userId}`, 
-      userData,
-      { headers }
-    ).pipe(
-      tap(response => {
-        if ('user' in response) {
-          this.setCurrentUser(response.user); // Use the new method
-        }
-      })
-    );
-  }
+// In your auth.service.ts
+updateUser(userId: string, userData: any): Observable<UserUpdateResponse> {
+  const headers = new HttpHeaders({
+    'Authorization': `Bearer ${this.getToken()}`
+  });
+
+  return this.http.put<UserUpdateResponse>(
+    `${this.apiUrl}/users/${userId}`,
+    userData,
+    { headers }
+  ).pipe(
+    catchError(error => {
+      // Convert HTTP errors to ErrorResponse
+      const errorResponse: ErrorResponse = {
+        error: error.error?.error || 'Update failed',
+        details: error.error?.details,
+        // Removed 'type' as it is not part of ErrorResponse
+      };
+      return throwError(() => errorResponse);
+    })
+  );
+}
 
   private updateCurrentUser(user: User): void {
     localStorage.setItem('user', JSON.stringify(user));
@@ -94,11 +107,11 @@ export class AuthService {
   }
 
   getToken(): string | null {
-    return localStorage.getItem('access_token');
+    return localStorage.getItem('authToken');
   }
 
   getCurrentUser(): User | null {
-    const user = localStorage.getItem('user');
+    const user = localStorage.getItem('currentUser');
     return user ? JSON.parse(user) : null;
   }
 
@@ -116,7 +129,7 @@ export class AuthService {
   }
 
   isAuthenticated(): boolean {
-    return !!this.getToken();
+    return !!this.getToken() && !!this.getCurrentUser();
   }
 
   setRedirectUrl(url: string): void {

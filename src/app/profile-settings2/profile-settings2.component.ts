@@ -3,12 +3,13 @@ import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angula
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { catchError, finalize } from 'rxjs/operators';
-import { of } from 'rxjs';
+import { catchError, finalize, timeout } from 'rxjs/operators';
+import { of, Subscription } from 'rxjs';
 import { AuthService } from '../login/auth.service';
 import { HeaderComponent } from "../header/header.component";
 import { FooterComponent } from '../footer/footer.component';
 import { UserScoresHistoryComponent } from '../user-scores-history/user-scores-history.component';
+import { ErrorResponse, UserUpdateResponse } from '../login/auth.model';
 
 
 interface User {
@@ -23,6 +24,7 @@ interface User {
   accountStatus?: string; // Make optional to match imported User type
   createdAt: string;
   birthday: string;
+
 }
 
 @Component({
@@ -48,10 +50,11 @@ export class ProfileSettings2Component implements OnInit {
   successMessage: string | null = null;
   age: number | null = null;
   profileForm: FormGroup;
+  private dataSubscription?: Subscription;
 
   constructor(
     private http: HttpClient,
-    private authService: AuthService,
+    public authService: AuthService,
     private fb: FormBuilder
   ) {
     this.profileForm = this.fb.group({
@@ -68,46 +71,70 @@ export class ProfileSettings2Component implements OnInit {
   }
 
   fetchUserData(): void {
+    // Cancel previous request if exists
+    if (this.dataSubscription) {
+      this.dataSubscription.unsubscribe();
+    }
+
     const currentUser = this.authService.getCurrentUser();
     if (!currentUser) {
-      this.error = 'User not authenticated';
-      this.isLoading = false;
+      this.handleError('User not authenticated');
       return;
     }
 
-    this.user = Response as unknown as User;
-
-  
     const userId = currentUser._id || currentUser.id;
     const token = this.authService.getToken();
-  
+
     if (!userId || !token) {
-      this.error = 'Missing user ID or token';
-      this.isLoading = false;
+      this.handleError('Missing user ID or token');
       return;
     }
-  
+
+    this.isLoading = true;
+    this.error = null;
+
     const headers = new HttpHeaders({
       'Authorization': `Bearer ${token}`
     });
-  
-    this.http.get<User>(`${this.authService.apiUrl}/users/${userId}`, { headers })
+
+    this.dataSubscription = this.http.get<User>(`${this.authService.apiUrl}/users/${userId}`, { headers })
       .pipe(
         catchError(error => {
-          this.error = 'Failed to fetch user data';
-          console.error('Error:', error);
+          console.error('API Error:', error);
+          this.handleError(error.error?.message || 'Failed to fetch user data');
           return of(null);
         }),
-        finalize(() => this.isLoading = false)
+        finalize(() => {
+          this.isLoading = false;
+        })
       )
-      .subscribe(response => {
-        if (response) {
-          this.user = response;
-          this.age = this.calculateAge(response.birthday);
-          // Update AuthService with fresh data
-          this.authService.setCurrentUser(response);
+      .subscribe({
+        next: (response) => {
+          if (response) {
+            this.user = response;
+            this.age = this.calculateAge(response.birthday);
+            // Update form values if in editing mode
+            if (this.isEditing) {
+              this.profileForm.patchValue({
+                firstName: response.firstName,
+                lastName: response.lastName,
+                phone: response.phone,
+                birthday: response.birthday.split('T')[0],
+                gender: response.gender
+              });
+            }
+          }
+        },
+        error: (err) => {
+          console.error('Subscription Error:', err);
         }
       });
+  }
+
+  private handleError(message: string): void {
+    this.error = message;
+    this.isLoading = false;
+    this.user = null;
   }
 
   enableEditing(): void {
@@ -130,7 +157,7 @@ export class ProfileSettings2Component implements OnInit {
   updateProfile(): void {
     if (this.profileForm.invalid || !this.user) return;
   
-    const userId = this.user._id || this.user.id;
+    const userId = this.user._id;
     if (!userId) {
       this.error = 'No user ID available';
       return;
@@ -142,33 +169,36 @@ export class ProfileSettings2Component implements OnInit {
   
     const formData = {
       ...this.profileForm.value,
-      birthday: new Date(this.profileForm.value.birthday).toISOString()
+      birthday: this.formatDateForBackend(this.profileForm.value.birthday)
     };
   
-    this.authService.updateUser(userId, formData).subscribe({
-      next: (response) => {
-        if (response && 'user' in response) {
-          this.successMessage = 'Profile updated successfully!';
-          this.isEditing = false;
-          
-          // Update local component state
-          this.user = response.user;
-          this.age = this.calculateAge(response.user.birthday);
-          
-          // Hide success message after 3 seconds
-          setTimeout(() => this.successMessage = null, 3000);
-        }
+    this.authService.updateUser(userId, formData).pipe(
+      finalize(() => this.isUpdating = false)
+    ).subscribe({
+      next: (response: UserUpdateResponse) => {
+        this.successMessage = response.message;
+        this.user = response.user;
+        this.age = this.calculateAge(response.user.birthday);
+        this.isEditing = false;
+        setTimeout(() => this.successMessage = null, 3000);
       },
-      error: (error) => {
-        this.error = error.error?.error || error.message || 'Failed to update profile';
-        this.isUpdating = false;
-      },
-      complete: () => {
-        this.isUpdating = false;
+      error: (error: ErrorResponse) => {
+        console.error('Update failed:', error);
+        this.error = error.details || error.error || 'Update failed. Please try again.';
+        setTimeout(() => this.fetchUserData(), 1000);
       }
     });
   }
-
+  
+  private formatDateForBackend(dateString: string): string {
+    try {
+      const date = new Date(dateString);
+      return date.toISOString().split('T')[0]; // YYYY-MM-DD format
+    } catch (e) {
+      console.error('Date formatting error:', e);
+      return dateString; // Fallback to original
+    }
+  }
   
   calculateAge(birthday: string | Date): number {
     const birthDate = typeof birthday === 'string' ? new Date(birthday) : birthday;
@@ -191,4 +221,21 @@ export class ProfileSettings2Component implements OnInit {
       day: 'numeric'
     });
   }
+
+  ngAfterViewInit() {
+    setTimeout(() => {
+      try {
+        const canvas = document.getElementById('myCanvas') as HTMLCanvasElement;
+        if (canvas) {
+          const ctx = canvas.getContext('2d');
+          if (ctx) {
+            // Your canvas operations here
+          }
+        }
+      } catch (e) {
+        console.error('Canvas error:', e);
+      }
+    }, 0);
+  }
+
 }

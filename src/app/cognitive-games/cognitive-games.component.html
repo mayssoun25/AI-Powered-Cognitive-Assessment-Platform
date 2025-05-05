@@ -5,9 +5,10 @@
   <div class="intro-view" *ngIf="currentView === 'intro'">
     <h1>Cognitive Games</h1>
     <p>Improve your cognitive skills with these fun games!</p>
-    <button class="button" (click)="showCategories()">
-      <div class="dots_border"></div>
-      <span class="text_button">Get Started</span>
+    <button class="pushable" (click)="showCategories()">
+      <span class="shadow"></span>
+      <span class="edge"></span>
+      <span class="front">Get Started</span>
     </button>
   </div>
 
@@ -18,11 +19,15 @@
     <!-- Categories Navigation -->
     <div class="categories-nav">
       <ng-container *ngFor="let category of gameCategories; trackBy: trackByTab">
-        <button class="category-tab" 
+        <button class="pushable small" 
                 [class.active]="activeTab === category.tab"
                 (click)="selectCategory(category.tab)">
-          <span class="category-icon">{{ category.icon }}</span>
-          {{ category.name }}
+          <span class="shadow"></span>
+          <span class="edge"></span>
+          <span class="front">
+            <span class="category-icon">{{ category.icon }}</span>
+            {{ category.name }}
+          </span>
         </button>
       </ng-container>
     </div>
@@ -46,13 +51,21 @@
       </ng-container>
     </div>
     
-    <button class="back-button" (click)="backToIntro()">Back to Intro</button>
+    <button class="pushable" (click)="backToIntro()">
+      <span class="shadow"></span>
+      <span class="edge"></span>
+      <span class="front">Back to Intro</span>
+    </button>
   </div>
 
   <!-- Level Selection View -->
   <div class="level-select-view" *ngIf="currentView === 'level_select'">
     <div class="level-select-header">
-      <button class="back-button" (click)="backToCategories()">Back to Categories</button>
+      <button class="pushable" (click)="backToCategories()">
+        <span class="shadow"></span>
+        <span class="edge"></span>
+        <span class="front">Back to Categories</span>
+      </button>
       <h1>{{ getCurrentGameName() }}</h1>
     </div>
     
@@ -73,7 +86,11 @@
   <!-- Game View -->
   <div class="game-view" *ngIf="currentView === 'game'">
     <div class="game-header">
-      <button class="back-button" (click)="backToLevelSelect()">Back to Levels</button>
+      <button class="pushable" (click)="backToLevelSelect()">
+        <span class="shadow"></span>
+        <span class="edge"></span>
+        <span class="front">Back to Levels</span>
+      </button>
       <h1>{{ getCurrentGameName() }}</h1>
       <div class="level-indicator" *ngIf="currentLevel">Level: {{ currentLevel.name }}</div>
     </div>
@@ -112,7 +129,11 @@
                 </div>
               </div>
               
-              <button *ngIf="memoryCards.length === 0" class="primary-btn" (click)="setupMemoryGame()">Start Game</button>
+              <button *ngIf="memoryCards.length === 0" class="pushable" (click)="setupMemoryGame()">
+                <span class="shadow"></span>
+                <span class="edge"></span>
+                <span class="front">Start Game</span>
+              </button>
             </div>
             
             <div *ngIf="memoryGameCompleted" class="game-complete">
@@ -122,11 +143,17 @@
               <p>Moves: {{ moveCount }}</p>
               <p>Score: {{ memoryScore }}</p>
               <div class="game-controls">
-                <button class="primary-btn" (click)="setupMemoryGame()">Play Again</button>
+                <button class="pushable" (click)="setupMemoryGame()">
+                  <span class="shadow"></span>
+                  <span class="edge"></span>
+                  <span class="front">Play Again</span>
+                </button>
                 <button *ngIf="currentLevel && gameLevels['flip_card'].indexOf(currentLevel) < gameLevels['flip_card'].length - 1" 
-                        class="secondary-btn" 
+                        class="pushable secondary" 
                         (click)="selectLevel(gameLevels['flip_card'][gameLevels['flip_card'].indexOf(currentLevel) + 1])">
-                  Next Level
+                  <span class="shadow"></span>
+                  <span class="edge"></span>
+                  <span class="front">Next Level</span>
                 </button>
               </div>
             </div>
@@ -153,16 +180,21 @@
                 </div>
                 <div class="answer-options">
                   <button *ngFor="let option of currentQuestions[currentQuestionIndex].options" 
+                          class="pushable small"
                           (click)="selectedAnswer = option"
                           [class.selected]="selectedAnswer === option">
-                    {{ option }}
+                    <span class="shadow"></span>
+                    <span class="edge"></span>
+                    <span class="front">{{ option }}</span>
                   </button>
                 </div>
                 
-                <button class="submit-btn" 
+                <button class="pushable" 
                         [disabled]="!selectedAnswer"
                         (click)="submitPictureAnswer()">
-                  Submit Answer
+                  <span class="shadow"></span>
+                  <span class="edge"></span>
+                  <span class="front">Submit Answer</span>
                 </button>
                 
                 <div *ngIf="answerSubmitted" class="feedback">
@@ -173,8 +205,10 @@
                 </div>
               </div>
               
-              <button *ngIf="!pictureShowing && currentQuestions.length === 0" class="primary-btn" (click)="startPictureFlashGame()">
-                Start Game
+              <button *ngIf="!pictureShowing && currentQuestions.length === 0" class="pushable" (click)="startPictureFlashGame()">
+                <span class="shadow"></span>
+                <span class="edge"></span>
+                <span class="front">Start Game</span>
               </button>
             </div>
             
@@ -184,11 +218,17 @@
               <p>Correct Answers: {{ pictureFlashCorrectAnswers }}/{{ currentQuestions.length }}</p>
               <p>Score: {{ pictureFlashScore }}</p>
               <div class="game-controls">
-                <button class="primary-btn" (click)="startPictureFlashGame()">Play Again</button>
+                <button class="pushable" (click)="startPictureFlashGame()">
+                  <span class="shadow"></span>
+                  <span class="edge"></span>
+                  <span class="front">Play Again</span>
+                </button>
                 <button *ngIf="currentLevel && gameLevels['picture_flash'].indexOf(currentLevel) < gameLevels['picture_flash'].length - 1" 
-                        class="secondary-btn" 
+                        class="pushable secondary" 
                         (click)="selectLevel(gameLevels['picture_flash'][gameLevels['picture_flash'].indexOf(currentLevel) + 1])">
-                  Next Level
+                  <span class="shadow"></span>
+                  <span class="edge"></span>
+                  <span class="front">Next Level</span>
                 </button>
               </div>
             </div>
@@ -206,7 +246,11 @@
             <div *ngIf="!eagleActive" class="start-screen">
               <h3>Eagle Eye</h3>
               <p>Click on all {{ targetBird }} birds as they appear</p>
-              <button class="primary-btn" (click)="startEagleGame()">Start</button>
+              <button class="pushable" (click)="startEagleGame()">
+                <span class="shadow"></span>
+                <span class="edge"></span>
+                <span class="front">Start</span>
+              </button>
             </div>
 
             <div *ngIf="eagleActive" class="eagle-game">
@@ -254,7 +298,11 @@
             <div *ngIf="!colorMatchActive" class="start-screen">
               <h3>Color Challenge</h3>
               <p>Test your color perception and cognitive flexibility!</p>
-              <button class="primary-btn" (click)="startColorMatchGame()">Start Challenge</button>
+              <button class="pushable" (click)="startColorMatchGame()">
+                <span class="shadow"></span>
+                <span class="edge"></span>
+                <span class="front">Start Challenge</span>
+              </button>
             </div>
       
             <div *ngIf="colorMatchActive" class="color-match-game">
@@ -289,21 +337,29 @@
               <div class="controls">
                 <!-- Word Mode Controls -->
                 <div *ngIf="currentMode === 'word'" class="word-mode-controls">
-                  <button class="word-btn" (click)="checkColorMatch(true)">
-                    WORD: {{ currentDisplayText }}
+                  <button class="pushable" (click)="checkColorMatch(true)">
+                    <span class="shadow"></span>
+                    <span class="edge"></span>
+                    <span class="front">WORD: {{ currentDisplayText }}</span>
                   </button>
-                  <button class="color-btn" (click)="checkColorMatch(false)">
-                    COLOR: {{ currentDisplayColor | uppercase }}
+                  <button class="pushable" (click)="checkColorMatch(false)">
+                    <span class="shadow"></span>
+                    <span class="edge"></span>
+                    <span class="front">COLOR: {{ currentDisplayColor | uppercase }}</span>
                   </button>
                 </div>
                 
                 <!-- Both Mode Controls -->
                 <div *ngIf="currentMode === 'both'" class="both-mode-controls">
-                  <button class="match-btn" (click)="checkColorMatch(true)">
-                    MATCH
+                  <button class="pushable" (click)="checkColorMatch(true)">
+                    <span class="shadow"></span>
+                    <span class="edge"></span>
+                    <span class="front">MATCH</span>
                   </button>
-                  <button class="no-match-btn" (click)="checkColorMatch(false)">
-                    NO MATCH
+                  <button class="pushable" (click)="checkColorMatch(false)">
+                    <span class="shadow"></span>
+                    <span class="edge"></span>
+                    <span class="front">NO MATCH</span>
                   </button>
                 </div>
               </div>
@@ -322,7 +378,11 @@
             <div *ngIf="!petDetectiveActive" class="start-screen">
               <h3>Pet Detective</h3>
               <p>Use the clues to identify the correct pet</p>
-              <button class="primary-btn" (click)="startPetDetectiveGame()">Start</button>
+              <button class="pushable" (click)="startPetDetectiveGame()">
+                <span class="shadow"></span>
+                <span class="edge"></span>
+                <span class="front">Start</span>
+              </button>
             </div>
 
             <div *ngIf="petDetectiveActive" class="pet-detective-game">
@@ -335,9 +395,11 @@
               
               <div class="pet-options">
                 <ng-container *ngFor="let pet of possiblePets">
-                  <div class="pet-option" (click)="selectPet(pet)">
-                    {{ pet }}
-                  </div>
+                  <button class="pushable" (click)="selectPet(pet)">
+                    <span class="shadow"></span>
+                    <span class="edge"></span>
+                    <span class="front">{{ pet }}</span>
+                  </button>
                 </ng-container>
               </div>
               
@@ -348,7 +410,11 @@
               
               <div *ngIf="petDetectiveScore === 100" class="found-message">
                 <p>Correct! It was {{ correctPet }}</p>
-                <button class="primary-btn" (click)="resetPetDetectiveGame()">Play Again</button>
+                <button class="pushable" (click)="resetPetDetectiveGame()">
+                  <span class="shadow"></span>
+                  <span class="edge"></span>
+                  <span class="front">Play Again</span>
+                </button>
               </div>
             </div>
           </div>
@@ -362,7 +428,11 @@
             <div *ngIf="!wordBubblesActive" class="start-screen">
               <h3>Word Bubbles</h3>
               <p>Create words using these letters: {{ wordBubblesLetters }}</p>
-              <button class="primary-btn" (click)="startWordBubblesGame()">Start</button>
+              <button class="pushable" (click)="startWordBubblesGame()">
+                <span class="shadow"></span>
+                <span class="edge"></span>
+                <span class="front">Start</span>
+              </button>
             </div>
 
             <div *ngIf="wordBubblesActive" class="word-bubbles-game">
@@ -374,7 +444,11 @@
               
               <div class="word-input">
                 <input type="text" [(ngModel)]="userWordInput" placeholder="Type a word" (keyup.enter)="submitWord()">
-                <button (click)="submitWord()">Submit</button>
+                <button class="pushable" (click)="submitWord()">
+                  <span class="shadow"></span>
+                  <span class="edge"></span>
+                  <span class="front">Submit</span>
+                </button>
               </div>
               
               <div class="found-words">
@@ -409,7 +483,11 @@
             <div *ngIf="!speedMatchActive" class="start-screen">
               <h3>Speed Match</h3>
               <p>Does the current symbol match the previous one?</p>
-              <button class="primary-btn" (click)="startSpeedMatchGame()">Start</button>
+              <button class="pushable" (click)="startSpeedMatchGame()">
+                <span class="shadow"></span>
+                <span class="edge"></span>
+                <span class="front">Start</span>
+              </button>
             </div>
 
             <div *ngIf="speedMatchActive" class="speed-match-game">
@@ -419,8 +497,16 @@
               </div>
               
               <div class="controls">
-                <button class="match-btn" (click)="checkSpeedMatch(true)">MATCH</button>
-                <button class="no-match-btn" (click)="checkSpeedMatch(false)">NO MATCH</button>
+                <button class="pushable" (click)="checkSpeedMatch(true)">
+                  <span class="shadow"></span>
+                  <span class="edge"></span>
+                  <span class="front">MATCH</span>
+                </button>
+                <button class="pushable" (click)="checkSpeedMatch(false)">
+                  <span class="shadow"></span>
+                  <span class="edge"></span>
+                  <span class="front">NO MATCH</span>
+                </button>
               </div>
               
               <div class="stats">
@@ -449,7 +535,11 @@
             <div *ngIf="!migrationActive" class="start-screen">
               <h3>Lost in Migration</h3>
               <p>Click the center bird's direction</p>
-              <button class="primary-btn" (click)="startMigrationGame()">Start</button>
+              <button class="pushable" (click)="startMigrationGame()">
+                <span class="shadow"></span>
+                <span class="edge"></span>
+                <span class="front">Start</span>
+              </button>
             </div>
 
             <div *ngIf="migrationActive" class="migration-game">

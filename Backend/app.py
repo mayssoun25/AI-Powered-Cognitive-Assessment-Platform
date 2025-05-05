@@ -4,7 +4,7 @@ import secrets
 import logging
 from datetime import datetime, timedelta
 from dotenv import load_dotenv
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, send_from_directory
 from flask_pymongo import PyMongo
 from bson.objectid import ObjectId
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -18,10 +18,9 @@ from config import Config
 import socket
 from socket import SO_REUSEADDR, SOL_SOCKET
 from models.game import GameRecord
-from flask import send_from_directory
 from bson import json_util
 import json
-
+from models.question import Question
 
 # Load environment variables
 load_dotenv()
@@ -605,42 +604,58 @@ def add_specialization():
 
 # In your app.py backend file
 
-@app.route('/api/users/<user_id>', methods=['PUT'])  # Explicitly allow PUT method
-@jwt_required()  # If using JWT authentication
+@app.route('/api/users/<user_id>', methods=['PUT'])
+@jwt_required()
 def update_user(user_id):
     try:
         current_user_id = get_jwt_identity()
         
-        # Verify the user is updating their own profile
         if current_user_id != user_id:
             return jsonify({"error": "Unauthorized"}), 403
 
         data = request.get_json()
         
-        # Validate required fields
         if not data:
             return jsonify({"error": "No data provided"}), 400
 
-        # Create update object with only allowed fields
+        # Handle date conversion safely
+        if 'birthday' in data:
+            try:
+                # Parse the date string (handling both ISO and other formats)
+                if isinstance(data['birthday'], str):
+                    if 'T' in data['birthday']:  # ISO format
+                        data['birthday'] = datetime.fromisoformat(data['birthday'].replace('Z', ''))
+                    else:  # Simple date format
+                        data['birthday'] = datetime.strptime(data['birthday'], '%Y-%m-%d')
+            except ValueError as e:
+                return jsonify({
+                    "error": "Invalid date format",
+                    "details": str(e),
+                    "received": data['birthday']
+                }), 400
+
         allowed_fields = ['firstName', 'lastName', 'phone', 'birthday', 'gender']
         updates = {k: v for k, v in data.items() if k in allowed_fields}
         
-        # Add updatedAt timestamp
         updates['updatedAt'] = datetime.utcnow()
 
-        # Perform the update
         result = mongo.db.users.update_one(
             {"_id": ObjectId(user_id)},
             {"$set": updates}
         )
 
-        if result.modified_count == 0:
-            return jsonify({"message": "No changes made"}), 200
-
-        # Return the updated user
+        # Return the updated user with proper serialization
         updated_user = mongo.db.users.find_one({"_id": ObjectId(user_id)})
-        updated_user['_id'] = str(updated_user['_id'])  # Convert ObjectId to string
-        
+        if not updated_user:
+            return jsonify({"error": "User not found"}), 404
+
+        # Convert ObjectId and datetime objects to strings
+        updated_user['_id'] = str(updated_user['_id'])
+        if 'birthday' in updated_user and isinstance(updated_user['birthday'], datetime):
+            updated_user['birthday'] = updated_user['birthday'].isoformat() + 'Z'
+        if 'updatedAt' in updated_user and isinstance(updated_user['updatedAt'], datetime):
+            updated_user['updatedAt'] = updated_user['updatedAt'].isoformat() + 'Z'
+
         return jsonify({
             "message": "User updated successfully",
             "user": updated_user
@@ -648,10 +663,221 @@ def update_user(user_id):
 
     except Exception as e:
         return jsonify({
-            "error": "An error occurred",
-            "details": str(e)
+            "error": "An unexpected error occurred",
+            "details": str(e),
+            "type": type(e).__name__
         }), 500
 
+def paginate_questions(request, selection):
+    page = request.args.get('page', 1, type=int)
+    per_page = request.args.get('per_page', 10, type=int)
+    start = (page - 1) * per_page
+    end = start + per_page
+    
+    questions = [question.format() for question in selection]
+    current_questions = questions[start:end]
+    
+    return current_questions
+
+
+class JSONEncoder(json.JSONEncoder):
+    def default(self, o):
+        if isinstance(o, ObjectId):
+            return str(o)
+        if isinstance(o, datetime):
+            return o.isoformat()
+        return super().default(o)
+
+app.json_encoder = JSONEncoder
+
+
+# Helper function for pagination
+def paginate_questions(request, questions):
+    page = request.args.get('page', 1, type=int)
+    per_page = request.args.get('per_page', 10, type=int)
+    start = (page - 1) * per_page
+    end = start + per_page
+    
+    paginated_questions = questions[start:end]
+    return paginated_questions
+
+# Routes
+@app.route('/questions', methods=['GET'])
+def get_questions():
+    try:
+        category = request.args.get('category')
+        difficulty = request.args.get('difficulty')
+        
+        query = {}
+        
+        if category:
+            query['category'] = category
+        if difficulty:
+            query['difficulty'] = difficulty
+            
+        questions = list(Question.find(query))
+        current_questions = paginate_questions(request, questions)
+        
+        if len(current_questions) == 0:
+            return jsonify({
+                'success': False,
+                'error': 'No questions found'
+            }), 404
+            
+        return jsonify({
+            'success': True,
+            'questions': current_questions,
+            'total_questions': len(questions)
+        })
+        
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 500
+
+@app.route('/questions', methods=['POST'])
+def create_question():
+    try:
+        data = request.get_json()
+        
+        required_fields = ['question', 'options', 'correctAnswer', 'difficulty', 'category']
+        for field in required_fields:
+            if field not in data or not data[field]:
+                return jsonify({
+                    'success': False,
+                    'error': f'Missing required field: {field}'
+                }), 400
+                
+        if data['correctAnswer'] not in data['options']:
+            return jsonify({
+                'success': False,
+                'error': 'Correct answer must be one of the options'
+            }), 400
+            
+        question = Question(
+            question=data['question'],
+            options=data['options'],
+            correctAnswer=data['correctAnswer'],
+            difficulty=data['difficulty'],
+            category=data['category'],
+            memorizationContent=data.get('memorizationContent'),
+            explanation=data.get('explanation')
+        )
+        
+        question_id = question.save()
+        
+        return jsonify({
+            'success': True,
+            'question': question.to_dict(),
+            'id': str(question_id)
+        }), 201
+        
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 500
+
+@app.route('/questions/<string:question_id>', methods=['PATCH'])
+def update_question(question_id):
+    try:
+        question = Question.find_by_id(question_id)
+        if not question:
+            return jsonify({
+                'success': False,
+                'error': 'Question not found'
+            }), 404
+            
+        data = request.get_json()
+        
+        update_data = {}
+        
+        if 'question' in data:
+            update_data['question'] = data['question']
+        if 'options' in data:
+            update_data['options'] = data['options']
+            # If options change, we need to validate correctAnswer
+            if 'correctAnswer' not in data:
+                if data['correctAnswer'] not in data['options']:
+                    return jsonify({
+                        'success': False,
+                        'error': 'Correct answer must be one of the options'
+                    }), 400
+        if 'correctAnswer' in data:
+            if 'options' not in data and data['correctAnswer'] not in question['options']:
+                return jsonify({
+                    'success': False,
+                    'error': 'Correct answer must be one of the options'
+                }), 400
+            update_data['correctAnswer'] = data['correctAnswer']
+        if 'difficulty' in data:
+            update_data['difficulty'] = data['difficulty']
+        if 'category' in data:
+            update_data['category'] = data['category']
+        if 'memorizationContent' in data:
+            update_data['memorizationContent'] = data['memorizationContent']
+        if 'explanation' in data:
+            update_data['explanation'] = data['explanation']
+            
+        updated_question = Question.update(question_id, update_data)
+        
+        return jsonify({
+            'success': True,
+            'question': updated_question
+        })
+        
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 500
+
+@app.route('/questions/<string:question_id>', methods=['DELETE'])
+def delete_question(question_id):
+    try:
+        result = Question.delete(question_id)
+        
+        if result.deleted_count == 0:
+            return jsonify({
+                'success': False,
+                'error': 'Question not found'
+            }), 404
+            
+        return jsonify({
+            'success': True,
+            'deleted': question_id
+        })
+        
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 500
+
+@app.errorhandler(404)
+def not_found(error):
+    return jsonify({
+        'success': False,
+        'error': 'Not found',
+        'message': 'Resource not found'
+    }), 404
+
+@app.errorhandler(422)
+def unprocessable(error):
+    return jsonify({
+        'success': False,
+        'error': 'Unprocessable',
+        'message': 'Request cannot be processed'
+    }), 422
+
+@app.errorhandler(500)
+def server_error(error):
+    return jsonify({
+        'success': False,
+        'error': 'Server error',
+        'message': 'Internal server error occurred'
+    }), 500
 
 
 
@@ -665,34 +891,29 @@ def update_user(user_id):
 
 
 if __name__ == '__main__':
-    
     # Create indexes
     with app.app_context():
         try:
             mongo.db.users.create_index("email", unique=True)
-            logger.info("Database indexes created")
-            mongo.db.users.create_index("email", unique=True)
+            mongo.db.game_records.create_index([("user_id", 1)])
+            mongo.db.game_records.create_index([("game_type", 1)])
+            mongo.db.game_records.create_index([("timestamp", -1)])
+            mongo.db.questions.create_index([("category", 1)])
+            mongo.db.questions.create_index([("difficulty", 1)])
+            mongo.db.questions.create_index([("createdBy", 1)])
             logger.info("Database indexes created")
         except Exception as e:
             logger.error(f"Error creating indexes: {str(e)}")
-
-        mongo.db.game_records.create_index([("user_id", 1)])
-        mongo.db.game_records.create_index([("game_type", 1)])
-        mongo.db.game_records.create_index([("timestamp", -1)])
-        
     
     # Windows-specific configuration
     if os.name == 'nt':
         from werkzeug.serving import WSGIRequestHandler
         WSGIRequestHandler.protocol_version = "HTTP/1.1"
-        
-        # Disable reloader as it often causes socket issues on Windows
         use_reloader = False
     else:
         use_reloader = True
 
     try:
-        # First try running with default Flask server
         app.run(
             host='0.0.0.0',
             port=5000,
@@ -702,8 +923,6 @@ if __name__ == '__main__':
         )
     except OSError as e:
         logger.error(f"Error starting server: {str(e)}")
-        
-        # If default port fails, try alternative port
         try:
             app.run(
                 host='0.0.0.0',
@@ -714,8 +933,6 @@ if __name__ == '__main__':
             )
         except Exception as e:
             logger.error(f"Failed to start server: {str(e)}")
-            
-            # Final fallback to Waitress
             try:
                 from waitress import serve
                 logger.info("Starting production server with Waitress")

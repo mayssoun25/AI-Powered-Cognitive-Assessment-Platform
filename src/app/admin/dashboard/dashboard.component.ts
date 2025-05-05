@@ -80,6 +80,8 @@ export class DashboardComponent implements OnInit {
     }
   ];
 
+
+
   // Recent users data
   recentUsers: RecentUser[] = [
     {
@@ -177,5 +179,21 @@ export class DashboardComponent implements OnInit {
 
   private initProgressChart(): void {
     // Initialize user progress chart
-  }
+ }
+
+
+ ngAfterViewInit() {
+   (window as any).Morris.Area({
+     element: 'morris-area-chart',
+     data: [
+       { period: '2023 Q1', value1: 10, value2: 20 },
+       { period: '2023 Q2', value1: 15, value2: 25 },
+       { period: '2023 Q3', value1: 20, value2: 30 }
+     ],
+     xkey: '...',
+     ykeys: ['...'],
+     labels: ['...']
+   });
+ }
+
 }
