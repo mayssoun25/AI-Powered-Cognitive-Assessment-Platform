@@ -1,101 +1,124 @@
 <div class="iq-test-page">
-    <!-- Memorization Phase -->
-    <div *ngIf="memorizationPhase && currentTest && showMemorizationContent" class="memorization-phase">
-      <div class="memorization-content">
-        <h2>Memorize This:</h2>
-        <div class="memorization-display">
-          <div class="text-content" *ngIf="currentTest.memorizationContent">
-            <!-- Added *ngIf and pre element for better formatting -->
-            <pre style="font-family: inherit; white-space: pre-wrap;">{{ currentTest.memorizationContent }}</pre>
-          </div>
-          <div class="text-content" *ngIf="!currentTest.memorizationContent">
-            <p>No content to memorize</p>
-          </div>
-          <div class="memorization-controls">
-            <button (click)="skipMemorization()" class="nav-button skip-button">
-              I'm Ready
-            </button>
-          </div>
+  <!-- Memorization Phase -->
+  <div *ngIf="memorizationPhase && currentTest && showMemorizationContent" class="memorization-phase">
+    <div class="memorization-content">
+      <h2>Memorize This:</h2>
+      <div class="memorization-display">
+        <div class="text-content" *ngIf="currentTest.memorization_content">
+          <pre style="font-family: inherit; white-space: pre-wrap;">{{ currentTest.memorization_content }}</pre>
+        </div>
+        <div class="text-content" *ngIf="!currentTest.memorization_content">
+          <p>No content to memorize</p>
+        </div>
+        <div class="memorization-controls">
+          <button (click)="skipMemorization()" class="nav-button skip-button">
+            I'm Ready
+          </button>
         </div>
       </div>
     </div>
-    
-    <!-- Question Phase -->
-    <div *ngIf="(!memorizationPhase || !showMemorizationContent) && currentTest" class="question-phase">
-      <div class="progress-container">
-        <div class="progress-wrapper">
-          <div class="progress-bar" [style.width]="(currentTestIndex + 1) / totalQuestions * 100 + '%'"></div>
-        </div>
-        <div class="progress-text">
-          <span>Question {{currentTestIndex + 1}} of {{totalQuestions}}</span>
-          <span>{{ ((currentTestIndex + 1) / totalQuestions * 100).toFixed(0) }}%</span>
-        </div>
-        <span class="difficulty-badge" 
-              [ngClass]="getDifficultyClass()"
-              [attr.data-difficulty]="getDifficultyLevel(currentTest.difficulty)">
-          {{getDifficultyLevel(currentTest.difficulty)}}
-        </span>
-      </div>
-  
-      <section class="test-content">
-        <h1>{{getTestTypeName(currentTest.testType || 'Unknown')}}</h1>
-        
-        <p class="question-text">{{ currentTest.question }}</p>
-  
-        <div class="options-grid">
-          <div *ngFor="let option of currentTest.options; let i = index" 
-               class="option-card"
-               [class.selected]="selectedOption === getOptionValue(option)"
-               (click)="selectAnswer(getOptionValue(option))">
-            <input type="radio" 
-                   name="iq-option" 
-                   [value]="getOptionValue(option)" 
-                   [(ngModel)]="selectedOption" 
-                   [id]="'option-'+i"
-                   [disabled]="isCorrect !== null">
-            <label [for]="'option-'+i">{{ getOptionDisplay(option) }}</label>
-          </div>
-        </div>
-      </section>
-  
-      <section class="navigation-buttons">
-        <button (click)="previousTest()" 
-                [disabled]="currentTestIndex === 0"
-                class="nav-button prev-button">
-          Previous
-        </button>
-        
-        <button (click)="submitAnswer()" 
-                [disabled]="!selectedOption || isCorrect !== null"
-                class="nav-button submit-button">
-          {{isCorrect === null ? 'Submit' : 'Submitted'}}
-        </button>
-        
-        <button (click)="nextTest()" 
-                *ngIf="showNextButton"
-                class="nav-button next-button">
-          {{currentTestIndex < totalQuestions - 1 ? 'Next' : 'Finish'}}
-        </button>
-      </section>
-  
-      <section *ngIf="isCorrect !== null && currentTest" class="feedback-section">
-        <div *ngIf="isCorrect" class="feedback-correct">
-          <span class="feedback-icon">✓</span>
-          <p>Correct! Well done!</p>
-        </div>
-        <div *ngIf="!isCorrect" class="feedback-incorrect">
-          <span class="feedback-icon">✗</span>
-          <p>Incorrect. The correct answer is: <strong>{{ getCorrectAnswerDisplay() }}</strong></p>
-        </div>
-        <div *ngIf="currentTest.explanation" class="explanation">
-          <p><strong>Explanation:</strong> {{ currentTest.explanation }}</p>
-        </div>
-      </section>
-    </div>
-    
-    <button class="pushable full-width" (click)="cancelTest.emit()">
-      <span class="shadow"></span>
-      <span class="edge"></span>
-      <span class="front">Cancel Test</span>
-    </button>
   </div>
+  
+  <!-- Loading State -->
+  <div *ngIf="loading" class="loading-state">
+    <div class="spinner"></div>
+    <p>Loading questions...</p>
+  </div>
+
+  <!-- Error State -->
+  <div *ngIf="error && !loading" class="error-state">
+    <p>{{ error }}</p>
+    <button (click)="loadQuestions()" class="retry-button">Retry</button>
+  </div>
+  
+  <!-- Question Phase -->
+  <div *ngIf="(!memorizationPhase || !showMemorizationContent) && currentTest && !loading && !error" class="question-phase">
+    <div class="progress-container">
+      <div class="progress-wrapper">
+        <div class="progress-bar" [style.width]="(currentTestIndex + 1) / totalQuestions * 100 + '%'"></div>
+      </div>
+      <div class="progress-text">
+        <span>Question {{currentTestIndex + 1}} of {{totalQuestions}}</span>
+        <span>{{ ((currentTestIndex + 1) / totalQuestions * 100).toFixed(0) }}%</span>
+      </div>
+      <span class="difficulty-badge" 
+            [ngClass]="getDifficultyClass()"
+            [attr.data-difficulty]="getDifficultyLevel(currentTest.difficulty)">
+        {{getDifficultyLevel(currentTest.difficulty)}}
+      </span>
+    </div>
+
+    <section class="test-content">
+      <h1>{{getTestTypeName(currentTest.testType || 'Unknown')}}</h1>
+      
+      <p class="question-text">{{ currentTest.question }}</p>
+
+      <div class="options-grid">
+        <div *ngFor="let option of currentTest.options; let i = index" 
+             class="option-card"
+             [class.selected]="selectedOption === option"
+             (click)="selectAnswer(option)">
+          <input type="radio" 
+                 name="iq-option" 
+                 [value]="option" 
+                 [(ngModel)]="selectedOption" 
+                 [id]="'option-'+i"
+                 [disabled]="isCorrect !== null">
+          <label [for]="'option-'+i">{{ option }}</label>
+        </div>
+      </div>
+    </section>
+
+    <section class="navigation-buttons">
+      <button (click)="previousTest()" 
+              [disabled]="currentTestIndex === 0"
+              class="nav-button prev-button">
+        Previous
+      </button>
+      
+      <button (click)="submitAnswer()" 
+              [disabled]="!selectedOption || isCorrect !== null"
+              class="nav-button submit-button">
+        {{isCorrect === null ? 'Submit' : 'Submitted'}}
+      </button>
+      
+      <button (click)="nextTest()" 
+              *ngIf="showNextButton"
+              class="nav-button next-button">
+        {{currentTestIndex < totalQuestions - 1 ? 'Next' : 'Finish'}}
+      </button>
+    </section>
+
+    <section *ngIf="isCorrect !== null && currentTest" class="feedback-section">
+      <div *ngIf="isCorrect" class="feedback-correct">
+        <span class="feedback-icon">✓</span>
+        <p>Correct! Well done!</p>
+      </div>
+      <div *ngIf="!isCorrect" class="feedback-incorrect">
+        <span class="feedback-icon">✗</span>
+        <p>Incorrect. The correct answer is: <strong>{{ currentTest.correct_answer }}</strong></p>
+      </div>
+      <div *ngIf="currentTest.explanation" class="explanation">
+        <p><strong>Explanation:</strong> {{ currentTest.explanation }}</p>
+      </div>
+    </section>
+  </div>
+  
+  <!-- Test Completed State -->
+  <div *ngIf="isTestCompleted" class="test-completed">
+    <h2>Test Completed!</h2>
+    <div class="score-display">
+      Your score: <span class="score-value">{{ (score / totalQuestions * 100).toFixed(0) }}%</span>
+    </div>
+    <div class="score-details">
+      <p>{{ score }} out of {{ totalQuestions }} correct</p>
+    </div>
+    <button (click)="retryTest()" class="retry-button">Try Again</button>
+  </div>
+
+  <button *ngIf="!isTestCompleted" class="pushable full-width" (click)="cancelTest.emit()">
+    <span class="shadow"></span>
+    <span class="edge"></span>
+    <span class="front">Cancel Test</span>
+  </button>
+</div>

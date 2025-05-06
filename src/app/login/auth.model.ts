@@ -27,6 +27,7 @@ export interface ErrorResponse {
 }
 
 export interface UserUpdateResponse {
+  access_token: string | null;
   message: string;
   user: User;
 }

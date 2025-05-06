@@ -21,7 +21,6 @@ from models.game import GameRecord
 from bson import json_util
 import json
 from models.question import Question
-
 # Load environment variables
 load_dotenv()
 
@@ -37,15 +36,22 @@ app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(hours=24)
 # Initialize extensions
 CORS(app, resources={
     r"/api/*": {
-        "origins": ["http://localhost:4200"],
+        "origins": ["*"],
+        
         "methods": ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
         "allow_headers": ["Authorization", "Content-Type"],
         "supports_credentials": True
-    }
+    },
+     r"/questions": {"origins": "http://localhost:4200"}  # Specific for questions
+
 })
 
 # Initialize MongoDB first
 mongo = PyMongo(app)
+
+print("Collections in database:", mongo.db.list_collection_names())
+print("Questions count:", mongo.db.questions.count_documents({}))
+
 jwt = JWTManager(app)
 
 # Now initialize GameRecord with mongo.db
@@ -205,32 +211,51 @@ def signup():
 
 @app.route('/api/login', methods=['POST'])
 def login():
-    """User login endpoint"""
+    """Enhanced user login endpoint"""
     try:
         data = request.get_json()
         
-        if not data or 'email' not in data or 'password' not in data:
+        # Validate input
+        if not data:
+            return jsonify({"error": "Request body is required"}), 400
+        if 'email' not in data or 'password' not in data:
             return jsonify({"error": "Email and password are required"}), 400
 
         email = data['email'].strip().lower()
         password = data['password']
 
+        # Debug logging
+        logger.info(f"Login attempt for email: {email}")
+
         user = mongo.db.users.find_one({"email": email})
         if not user:
+            logger.warning(f"User not found for email: {email}")
             return jsonify({"error": "Invalid email or password"}), 401
 
+        # Debug logging
+        logger.info(f"User found: {user['_id']}")
+
         if not check_password_hash(user['password'], password):
+            logger.warning(f"Invalid password for user: {user['_id']}")
             return jsonify({"error": "Invalid email or password"}), 401
+
+        # Additional account status check
+        if user.get('accountStatus') == 'inactive':
+            logger.warning(f"Inactive account login attempt: {user['_id']}")
+            return jsonify({"error": "Account is inactive"}), 403
 
         access_token = create_access_token(identity=str(user['_id']))
 
         user_data = {
             "id": str(user['_id']),
-            "firstName": user.get('firstName'),
-            "lastName": user.get('lastName'),
-            "email": user.get('email'),
-            "specialization": user.get('specialization')
+            "firstName": user.get('firstName', ''),
+            "lastName": user.get('lastName', ''),
+            "email": user.get('email', ''),
+            "specialization": user.get('specialization', 'patient'),
+            "accountStatus": user.get('accountStatus', 'active')
         }
+
+        logger.info(f"Successful login for user: {user['_id']}")
 
         return jsonify({
             "message": "Login successful",
@@ -239,7 +264,7 @@ def login():
         }), 200
 
     except Exception as e:
-        logger.error(f"Login error: {str(e)}")
+        logger.error(f"Login error: {str(e)}", exc_info=True)
         return jsonify({"error": "An unexpected error occurred"}), 500
 
 @app.route('/api/forgot-password', methods=['POST'])
@@ -701,6 +726,8 @@ def paginate_questions(request, questions):
     paginated_questions = questions[start:end]
     return paginated_questions
 
+app.config["MONGO_URI"] = "mongodb://localhost:27017/iqtest"
+mongo = PyMongo(app)
 # Routes
 @app.route('/questions', methods=['GET'])
 def get_questions():
@@ -709,26 +736,32 @@ def get_questions():
         difficulty = request.args.get('difficulty')
         
         query = {}
-        
         if category:
             query['category'] = category
         if difficulty:
             query['difficulty'] = difficulty
             
-        questions = list(Question.find(query))
-        current_questions = paginate_questions(request, questions)
-        
-        if len(current_questions) == 0:
+        # Try both methods with fallback
+        try:
+            questions = Question.find(query)
+        except AttributeError:
+            questions = list(mongo.db.questions.find(query))
+            
+        if not questions:
             return jsonify({
                 'success': False,
                 'error': 'No questions found'
             }), 404
             
+        # Convert ObjectId to string
+        for q in questions:
+            q['_id'] = str(q['_id'])
+            
         return jsonify({
             'success': True,
-            'questions': current_questions,
+            'questions': questions,
             'total_questions': len(questions)
-        })
+        }), 200
         
     except Exception as e:
         return jsonify({
@@ -736,6 +769,15 @@ def get_questions():
             'error': str(e)
         }), 500
 
+@app.route('/test', methods=['GET'])
+def test_route():
+    return jsonify({
+        'status': 'success',
+        'message': 'API is working',
+        'collections': mongo.db.list_collection_names(),
+        'question_count': mongo.db.questions.count_documents({})
+    }), 200
+    
 @app.route('/questions', methods=['POST'])
 def create_question():
     try:
@@ -890,54 +932,31 @@ def server_error(error):
 
 
 
-if __name__ == '__main__':
-    # Create indexes
-    with app.app_context():
-        try:
-            mongo.db.users.create_index("email", unique=True)
-            mongo.db.game_records.create_index([("user_id", 1)])
-            mongo.db.game_records.create_index([("game_type", 1)])
-            mongo.db.game_records.create_index([("timestamp", -1)])
-            mongo.db.questions.create_index([("category", 1)])
-            mongo.db.questions.create_index([("difficulty", 1)])
-            mongo.db.questions.create_index([("createdBy", 1)])
-            logger.info("Database indexes created")
-        except Exception as e:
-            logger.error(f"Error creating indexes: {str(e)}")
-    
-    # Windows-specific configuration
-    if os.name == 'nt':
-        from werkzeug.serving import WSGIRequestHandler
-        WSGIRequestHandler.protocol_version = "HTTP/1.1"
-        use_reloader = False
-    else:
-        use_reloader = True
 
+if __name__ == '__main__':
     try:
-        app.run(
-            host='0.0.0.0',
-            port=5000,
-            debug=True,
-            threaded=True,
-            use_reloader=use_reloader
-        )
-    except OSError as e:
-        logger.error(f"Error starting server: {str(e)}")
-        try:
-            app.run(
-                host='0.0.0.0',
-                port=5001,
-                debug=True,
-                threaded=True,
-                use_reloader=use_reloader
-            )
-        except Exception as e:
-            logger.error(f"Failed to start server: {str(e)}")
+        # Initialize database connection first
+        with app.app_context():
+            # Initialize sample questions
+            Question.initialize_sample_questions()
+            
+            # Create indexes
             try:
-                from waitress import serve
-                logger.info("Starting production server with Waitress")
-                serve(app, host="0.0.0.0", port=5000)
-            except ImportError:
-                logger.error("Waitress not available. Please install with: pip install waitress")
+                mongo.db.users.create_index("email", unique=True)
+                mongo.db.game_records.create_index([("user_id", 1)])
+                mongo.db.game_records.create_index([("game_type", 1)])
+                mongo.db.game_records.create_index([("timestamp", -1)])
+                mongo.db.questions.create_index([("category", 1)])
+                mongo.db.questions.create_index([("difficulty", 1)])
+                mongo.db.questions.create_index([("created_at", -1)])
+                logger.info("Database indexes created successfully")
             except Exception as e:
-                logger.error(f"Critical server error: {str(e)}")
+                logger.error(f"Index creation error: {str(e)}")
+                # Don't exit - continue with existing indexes
+
+        # Start Flask server
+        app.run(host='0.0.0.0', port=5000, debug=True)
+        
+    except Exception as e:
+        logger.critical(f"Application failed to start: {str(e)}")
+        raise

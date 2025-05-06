@@ -6,6 +6,8 @@
   --dark: #2c3e50;
   --light: #f8f9fa;
   --spacer: 1rem;
+  --light-bg: #f8f9fa;
+
 }
 
 /* Main Container */
@@ -14,7 +16,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  background: linear-gradient(135deg, #9daceb, #d5ecfc, #eaedee);
+  background-color: var(--light-bg);
   background-size: 400% 400%;
   animation: gradientBG 15s ease infinite;
   width: 100%;

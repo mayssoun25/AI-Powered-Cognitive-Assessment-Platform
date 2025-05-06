@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, ElementRef, AfterViewInit, OnInit, ViewChild } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { CommonModule } from '@angular/common';
@@ -65,6 +65,10 @@ export class ProfileSettings2Component implements OnInit {
       gender: ['', [Validators.required]]
     });
   }
+
+  @ViewChild('profileCanvas', { static: false }) canvasRef?: ElementRef<HTMLCanvasElement>;
+
+
 
   ngOnInit(): void {
     this.fetchUserData();
@@ -157,12 +161,6 @@ export class ProfileSettings2Component implements OnInit {
   updateProfile(): void {
     if (this.profileForm.invalid || !this.user) return;
   
-    const userId = this.user._id;
-    if (!userId) {
-      this.error = 'No user ID available';
-      return;
-    }
-  
     this.isUpdating = true;
     this.error = null;
     this.successMessage = null;
@@ -172,7 +170,7 @@ export class ProfileSettings2Component implements OnInit {
       birthday: this.formatDateForBackend(this.profileForm.value.birthday)
     };
   
-    this.authService.updateUser(userId, formData).pipe(
+    this.authService.updateUser(formData).pipe( // ✅ Now passing only 1 argument
       finalize(() => this.isUpdating = false)
     ).subscribe({
       next: (response: UserUpdateResponse) => {
@@ -222,20 +220,31 @@ export class ProfileSettings2Component implements OnInit {
     });
   }
 
-  ngAfterViewInit() {
-    setTimeout(() => {
-      try {
-        const canvas = document.getElementById('myCanvas') as HTMLCanvasElement;
-        if (canvas) {
-          const ctx = canvas.getContext('2d');
-          if (ctx) {
-            // Your canvas operations here
-          }
+  private safelyInitializeCanvas(): void {
+    try {
+      // Method 1: Using ViewChild
+      if (this.canvasRef?.nativeElement) {
+        const ctx = this.canvasRef.nativeElement.getContext('2d');
+        if (ctx) {
+          this.initializeCanvas(ctx);
         }
-      } catch (e) {
-        console.error('Canvas error:', e);
       }
-    }, 0);
+      
+      // Method 2: Fallback to direct DOM access
+      const canvasElements = document.querySelectorAll('canvas');
+      canvasElements.forEach(canvas => {
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          this.initializeCanvas(ctx);
+        }
+      });
+    } catch (error) {
+      console.error('Canvas initialization error:', error);
+    }
   }
+  initializeCanvas(ctx: CanvasRenderingContext2D) {
+    throw new Error('Method not implemented.');
+  }
+
 
 }

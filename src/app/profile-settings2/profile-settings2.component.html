@@ -232,7 +232,8 @@
                         <input type="text" class="form-control" [value]="user.lastName" readonly>
                       </div>
                     </div>
-                    
+                    <canvas #profileCanvas width="300" height="150" style="display: none;"></canvas>
+
                     <div class="col-12 col-md-6">
                       <div class="form-group">
                         <label>Date of Birth</label>
@@ -272,8 +273,6 @@
               </div>
             </div>
           </div>
-          <canvas id="myCanvas" width="200" height="100" style="display: none;"></canvas>
-
                   <!-- Loading State - Add timeout message -->
         <div *ngIf="isLoading" class="text-center py-5">
           <div class="spinner-border text-primary" role="status">

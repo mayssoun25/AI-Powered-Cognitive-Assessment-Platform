@@ -1,20 +1,102 @@
+/* Memorization Phase (existing) */
 .memorization-phase {
-    background: #f0f8ff;
-    padding: 20px;
-    border-radius: 8px;
-    margin: 20px 0;
-  }
-  
-  .memorization-display {
-    font-size: 1.2em;
-    line-height: 1.6;
+  background: #f0f8ff;
+  padding: 20px;
+  border-radius: 8px;
+  margin: 20px 0;
+}
+
+.memorization-display {
+  font-size: 1.2em;
+  line-height: 1.6;
+  margin: 15px 0;
+}
+
+.text-content {
+  min-height: 50px;
+  padding: 10px;
+  background: white;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+}
+
+/* New Loading State */
+.loading-state {
+  text-align: center;
+  padding: 2rem;
+  background: #f8f9fa;
+  border-radius: 8px;
+  margin: 20px 0;
+}
+
+.spinner {
+  border: 4px solid rgba(0, 0, 0, 0.1);
+  border-radius: 50%;
+  border-top: 4px solid #3f51b5;
+  width: 40px;
+  height: 40px;
+  animation: spin 1s linear infinite;
+  margin: 0 auto 1rem;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.loading-state p {
+  color: #3f51b5;
+  font-weight: 500;
+}
+
+/* New Error State */
+.error-state {
+  text-align: center;
+  padding: 2rem;
+  background: #fff8f8;
+  border: 1px solid #ffebee;
+  border-radius: 8px;
+  margin: 20px 0;
+}
+
+.error-state p {
+  color: #d32f2f;
+  margin-bottom: 1rem;
+  font-weight: 500;
+}
+
+.retry-button {
+  background: #3f51b5;
+  color: white;
+  border: none;
+  padding: 0.5rem 1.5rem;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  transition: background 0.3s ease;
+}
+
+.retry-button:hover {
+  background: #303f9f;
+}
+
+/* Ensure consistent transitions */
+.memorization-controls button,
+.nav-button,
+.retry-button {
+  transition: all 0.3s ease;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .memorization-phase,
+  .loading-state,
+  .error-state {
+    padding: 15px;
     margin: 15px 0;
   }
   
-  .text-content {
-    min-height: 50px;
-    padding: 10px;
-    background: white;
-    border: 1px solid #ddd;
-    border-radius: 4px;
+  .memorization-display {
+    font-size: 1em;
   }
+}

@@ -2,7 +2,7 @@
     <h1>Test Your IQ📋✔️</h1>
     <div class="test-sections">
       <div class="test-card" *ngFor="let type of testTypes">
-        <span><img [src]="'assets/dash/images/' + type + '.png'" [alt]="type"></span>
+        <span><img [src]="'assets/dash/images/' "  (error)="handleImageError($event)"></span>
         <h2>{{getTestTypeName(type)}}</h2>
         <p>{{getTestDescription(type)}}</p>
         <button class="pushable" (click)="testSelected.emit(type)">

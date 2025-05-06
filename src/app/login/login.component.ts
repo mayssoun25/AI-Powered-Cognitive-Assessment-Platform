@@ -7,14 +7,6 @@ import { FooterComponent } from '../footer/footer.component';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule } from '@angular/forms';
 
-interface LoginResponse {
-  user: {
-    specialization: string;
-    [key: string]: any;
-  };
-  access_token: string;
-}
-
 @Component({
   selector: 'app-login',
   standalone: true,
@@ -47,7 +39,6 @@ export class LoginComponent implements AfterViewInit {
 
   ngAfterViewInit(): void {
     this.initializeFormAnimations();
-    this.authService.verifyStorage(); // Verify storage on init
   }
 
   private initializeFormAnimations(): void {
@@ -55,6 +46,10 @@ export class LoginComponent implements AfterViewInit {
     inputs.forEach(input => {
       input.addEventListener('focus', this.handleInputFocus);
       input.addEventListener('blur', this.handleInputBlur);
+    });
+    console.log('Attempting login with:', { 
+      email: this.loginForm.value.email,
+      password: this.loginForm.value.password 
     });
   }
 
@@ -72,36 +67,51 @@ export class LoginComponent implements AfterViewInit {
     }
   }
 
+  
+
   onSubmit() {
     if (this.loginForm.valid) {
       this.isLoading = true;
       this.errorMessage = null;
       
       const { email, password } = this.loginForm.value;
+      
+      console.log('Login attempt with:', { email }); // Don't log password
+      
       this.authService.login(email, password).subscribe({
-        next: (response) => {
+        next: () => {
           this.isLoading = false;
-          if ('user' in response && response.user) {
-            localStorage.setItem('currentUser', JSON.stringify(response.user));
-            localStorage.setItem('access_token', response.access_token);
-            
-            // Simple redirection logic
-            if (response.user.specialization.toLowerCase() === 'patient') {
-              this.router.navigate(['/profile-settings2']);
-            } else {
-              this.router.navigate(['/professional-profile']);
-            }
-          } else {
-            this.errorMessage = 'Invalid response format.';
+          const user = this.authService.getCurrentUser();
+          
+          if (user?.accountStatus !== 'active') {
+            this.errorMessage = 'Account is not active';
+            return;
           }
+  
+          // Redirect based on specialization
+          const route = user?.specialization?.toLowerCase() === 'patient'
+            ? '/profile-settings2'
+            : '/professional-profile';
+            
+          this.router.navigate([route]);
         },
         error: (error) => {
           this.isLoading = false;
-          this.handleError(error);
+          console.error('Login component error:', error);
+          
+          // Enhanced error messages
+          if (error.status === 401) {
+            this.errorMessage = 'Invalid email or password. Please try again.';
+          } else if (error.status === 403) {
+            this.errorMessage = 'Account is inactive. Please contact support.';
+          } else {
+            this.errorMessage = error.error || 'Login failed. Please try again later.';
+          }
         }
       });
     } else {
       this.markFormGroupTouched(this.loginForm);
+      this.errorMessage = 'Please fill all required fields correctly.';
     }
   }
 
@@ -119,10 +129,16 @@ export class LoginComponent implements AfterViewInit {
   }
 
   private handleError(error: any): void {
-    if (error.error && error.error.message) {
-      this.errorMessage = error.error.message;
+    console.error('Full error object:', error);
+    
+    if (error.error === 'Invalid email or password') {
+      this.errorMessage = 'The email or password you entered is incorrect.';
+    } else if (error.status === 401) {
+      this.errorMessage = 'Authentication failed. Please check your credentials.';
     } else {
-      this.errorMessage = 'An unknown error occurred. Please try again.';
+      this.errorMessage = error.details || 
+                        error.message || 
+                        'Connection problem. Please try again.';
     }
   }
 
