@@ -4,6 +4,7 @@ export type TestCategory = 'logical' | 'numerical' | 'memory';
 // For API responses (matches MongoDB schema)
 export interface APIQuestion {
   _id: string;
+  category: TestCategory;
   question: string;
   options: string[];
   correct_answer: string;  // Note underscore

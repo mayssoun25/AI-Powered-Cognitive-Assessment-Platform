@@ -1,4 +1,4 @@
-from datetime import datetime, timezone  # Add timezone to imports
+from datetime import datetime, timezone
 from pymongo import MongoClient, errors
 import os
 import time
@@ -7,13 +7,10 @@ from bson import ObjectId
 
 load_dotenv()
 
-
 # Connect to MongoDB
 client = MongoClient(os.getenv('MONGO_URI', 'mongodb://localhost:27017/'))
 db = client['iqtest']
-
 questions_collection = db.questions
-
 
 class Question:
     @staticmethod
@@ -23,7 +20,12 @@ class Question:
         data['updated_at'] = datetime.utcnow()
         result = questions_collection.insert_one(data)
         return str(result.inserted_id)
-    
+
+    @staticmethod
+    def find_by_category(category, limit=16):
+        """Find questions by category with optional limit"""
+        return list(questions_collection.find({"category": category}).limit(limit))
+
     @staticmethod
     def find(query=None):
         """Find questions matching query"""
@@ -31,7 +33,6 @@ class Question:
             query = {}
         return list(questions_collection.find(query))
     
-   
     @staticmethod
     def find_by_id(question_id):
         return questions_collection.find_one({'_id': ObjectId(question_id)})
@@ -40,7 +41,6 @@ class Question:
         result = questions_collection.insert_one(self.__dict__)
         return result.inserted_id
 
-    
     @staticmethod
     def update(question_id, data):
         """Update a question"""
@@ -50,17 +50,22 @@ class Question:
             {'$set': data}
         )
     
-    
     @staticmethod
     def delete(question_id):
         """Delete a question"""
         return questions_collection.delete_one({'_id': ObjectId(question_id)})
     
     @staticmethod
-    def initialize_sample_questions():
-        """Initialize the database with sample questions if empty"""
-        if questions_collection.count_documents({}) > 0:
-            return False  # Already initialized
+    def initialize_sample_questions(force=False):
+      """Initialize the database with sample questions"""
+      if not force and questions_collection.count_documents({}) > 0:
+        print("Questions already exist in database")
+        return False
+
+      if force:
+        questions_collection.delete_many({})
+        print("Existing questions cleared")
+
 
         
         sample_questions = [
@@ -512,7 +517,7 @@ class Question:
                 "updated_at": datetime.now(timezone.utc)
         },
         {
-            "category": "memory",
+            "category": 'memory',
           "question": "What was the order of operations?",
           "options": ["Add, Subtract, Multiply", "Multiply, Add, Subtract", "Subtract, Multiply, Add"],
           "correct_answer": "Add, Subtract, Multiply",
@@ -523,7 +528,7 @@ class Question:
 
         },
         {
-            "category": "memory",
+            "category": 'memory',
           "question": "What was the 5-digit number?",
           "options": ["74925", "74295", "74952"],
           "correct_answer": "74925",
@@ -534,7 +539,7 @@ class Question:
 
         },
         {
-            "category": "memory",
+            "category": 'memory',
           "question": "Which chemical element was not listed?",
           "options": ["H", "He", "Li", "Be"],
           "correct_answer": "Be",
@@ -570,12 +575,22 @@ class Question:
         ]
             
                     # Insert all sample questions
-        result = questions_collection.insert_many(sample_questions)
-        
-        # Create indexes for better performance
-        questions_collection.create_index("category")
-        questions_collection.create_index("difficulty")
-        questions_collection.create_index("created_at")
-        questions_collection.create_index("updated_at")
-        
-        return len(result.inserted_ids)
+        try:
+            result = questions_collection.insert_many(sample_questions)
+            print(f"Inserted {len(result.inserted_ids)} sample questions")
+            
+            # Create indexes
+            questions_collection.create_index("category")
+            questions_collection.create_index("difficulty")
+            questions_collection.create_index("created_at")
+            questions_collection.create_index("updated_at")
+            
+            return True
+        except Exception as e:
+            print(f"Error initializing questions: {str(e)}")
+            return False
+
+# Initialize when running directly
+if __name__ == "__main__":
+    print("Initializing sample questions...")
+    Question.initialize_sample_questions(force=True)

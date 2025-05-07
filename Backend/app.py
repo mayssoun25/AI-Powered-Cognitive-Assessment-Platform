@@ -729,234 +729,210 @@ def paginate_questions(request, questions):
 app.config["MONGO_URI"] = "mongodb://localhost:27017/iqtest"
 mongo = PyMongo(app)
 # Routes
-@app.route('/questions', methods=['GET'])
+
+
+
+@app.route('/api/questions', methods=['GET'])
 def get_questions():
+    """Get questions by category with proper initialization"""
     try:
-        category = request.args.get('category')
-        difficulty = request.args.get('difficulty')
+        test_type = request.args.get('type')
+        logger.info(f"Fetching questions for category: {test_type}")
         
-        query = {}
-        if category:
-            query['category'] = category
-        if difficulty:
-            query['difficulty'] = difficulty
-            
-        # Try both methods with fallback
-        try:
-            questions = Question.find(query)
-        except AttributeError:
-            questions = list(mongo.db.questions.find(query))
-            
-        if not questions:
+        if not test_type:
             return jsonify({
                 'success': False,
-                'error': 'No questions found'
-            }), 404
-            
-        # Convert ObjectId to string
+                'message': 'Test type parameter is required',
+                'valid_types': ['logical', 'numerical', 'memory']
+            }), 400
+        
+        # Verify we have enough questions
+        category_count = mongo.db.questions.count_documents({"category": test_type})
+        if category_count < 16:
+            # Attempt to initialize questions if needed
+            Question.initialize_sample_questions()
+            category_count = mongo.db.questions.count_documents({"category": test_type})
+            if category_count < 16:
+                return jsonify({
+                    'success': False,
+                    'message': f'Not enough questions available for category: {test_type}',
+                    'available': category_count,
+                    'required': 16
+                }), 404
+        
+        # Get random 16 questions from the category
+        pipeline = [
+            {"$match": {"category": test_type}},
+            {"$sample": {"size": 16}}
+        ]
+        
+        questions = list(mongo.db.questions.aggregate(pipeline))
+        
+        # Convert ObjectId to string and standardize field names
+        formatted_questions = []
         for q in questions:
             q['_id'] = str(q['_id'])
-            
+            # Standardize field names
+            if 'correctAnswer' in q:
+                q['correct_answer'] = q.pop('correctAnswer')
+            if 'memorizationContent' in q:
+                q['memorization_content'] = q.pop('memorizationContent')
+            formatted_questions.append(q)
+        
         return jsonify({
             'success': True,
-            'questions': questions,
-            'total_questions': len(questions)
-        }), 200
+            'category': test_type,
+            'count': len(formatted_questions),
+            'questions': formatted_questions
+        })
         
     except Exception as e:
+        logger.error(f"Error fetching questions: {str(e)}")
         return jsonify({
             'success': False,
             'error': str(e)
         }), 500
-
-@app.route('/test', methods=['GET'])
-def test_route():
-    return jsonify({
-        'status': 'success',
-        'message': 'API is working',
-        'collections': mongo.db.list_collection_names(),
-        'question_count': mongo.db.questions.count_documents({})
-    }), 200
     
-@app.route('/questions', methods=['POST'])
+
+@app.route('/force-init-questions', methods=['GET'])
+def force_init_questions():
+    from models.question import Question
+    # Clear existing questions
+    mongo.db.questions.delete_many({})
+    # Initialize fresh questions
+    success = Question.initialize_sample_questions(force=True)
+    
+    # Verify counts
+    counts = {
+        'total': mongo.db.questions.count_documents({}),
+        'logical': mongo.db.questions.count_documents({"category": "logical"}),
+        'numerical': mongo.db.questions.count_documents({"category": "numerical"}),
+        'memory': mongo.db.questions.count_documents({"category": "memory"})
+    }
+    
+    return jsonify({
+        'success': success,
+        'message': 'Questions reinitialized',
+        'counts': counts
+    })
+
+@app.route('/api/questions', methods=['POST'])
+@jwt_required()
 def create_question():
+    """Create a new question (admin only)"""
     try:
+        current_user_id = get_jwt_identity()
+        user = mongo.db.users.find_one({"_id": ObjectId(current_user_id)})
+        
+        # Check if user is admin
+        if not user or not user.get('is_admin', False):
+            return jsonify({"error": "Unauthorized"}), 403
+            
         data = request.get_json()
         
-        required_fields = ['question', 'options', 'correctAnswer', 'difficulty', 'category']
-        for field in required_fields:
-            if field not in data or not data[field]:
-                return jsonify({
-                    'success': False,
-                    'error': f'Missing required field: {field}'
-                }), 400
-                
-        if data['correctAnswer'] not in data['options']:
+        required_fields = ['question', 'options', 'correct_answer', 'difficulty', 'category']
+        missing_fields = [field for field in required_fields if field not in data or not data[field]]
+        
+        if missing_fields:
+            return jsonify({
+                'success': False,
+                'error': 'Missing required fields',
+                'missing': missing_fields
+            }), 400
+            
+        if data['correct_answer'] not in data['options']:
             return jsonify({
                 'success': False,
                 'error': 'Correct answer must be one of the options'
             }), 400
             
-        question = Question(
-            question=data['question'],
-            options=data['options'],
-            correctAnswer=data['correctAnswer'],
-            difficulty=data['difficulty'],
-            category=data['category'],
-            memorizationContent=data.get('memorizationContent'),
-            explanation=data.get('explanation')
-        )
+        # Prepare question data
+        question_data = {
+            'question': data['question'],
+            'options': data['options'],
+            'correct_answer': data['correct_answer'],
+            'difficulty': data['difficulty'],
+            'category': data['category'],
+            'created_at': datetime.utcnow(),
+            'updated_at': datetime.utcnow()
+        }
         
-        question_id = question.save()
+        # Optional fields
+        if 'memorization_content' in data:
+            question_data['memorization_content'] = data['memorization_content']
+        if 'explanation' in data:
+            question_data['explanation'] = data['explanation']
+            
+        # Insert question
+        result = mongo.db.questions.insert_one(question_data)
         
         return jsonify({
             'success': True,
-            'question': question.to_dict(),
-            'id': str(question_id)
+            'message': 'Question created successfully',
+            'question_id': str(result.inserted_id)
         }), 201
         
     except Exception as e:
+        logger.error(f"Error creating question: {str(e)}")
         return jsonify({
             'success': False,
             'error': str(e)
         }), 500
 
-@app.route('/questions/<string:question_id>', methods=['PATCH'])
-def update_question(question_id):
+@app.route('/api/questions/debug', methods=['GET'])
+def debug_questions():
+    """Debug endpoint to check question counts"""
+    counts = {
+        'total': mongo.db.questions.count_documents({}),
+        'logical': mongo.db.questions.count_documents({"category": "logical"}),
+        'numerical': mongo.db.questions.count_documents({"category": "numerical"}),
+        'memory': mongo.db.questions.count_documents({"category": "memory"})
+    }
+    return jsonify({
+        'success': True,
+        'counts': counts,
+        'collections': mongo.db.list_collection_names()
+    })
+
+def init_specializations():
+    """Initialize specializations collection if it doesn't exist"""
+    if 'specializations' not in mongo.db.list_collection_names():
+        mongo.db.create_collection('specializations')
+        
+        # Insert default specializations
+        default_specializations = [
+            {'name': 'Health Professional', 'type': 'professional'},
+            {'name': 'Psychiatrist', 'type': 'professional'},
+            {'name': 'Psychologist', 'type': 'professional'},
+            {'name': 'Researcher', 'type': 'professional'},
+            {'name': 'Therapist', 'type': 'professional'},
+            {'name': 'Patient', 'type': 'patient'}
+        ]
+        mongo.db.specializations.insert_many(default_specializations)
+
+# Initialize data when app starts
+@app.before_request
+def initialize_data():
+    """Initialize application data"""
     try:
-        question = Question.find_by_id(question_id)
-        if not question:
-            return jsonify({
-                'success': False,
-                'error': 'Question not found'
-            }), 404
-            
-        data = request.get_json()
+        # Initialize specializations
+        init_specializations()
         
-        update_data = {}
+        # Initialize sample questions
+        Question.initialize_sample_questions()
         
-        if 'question' in data:
-            update_data['question'] = data['question']
-        if 'options' in data:
-            update_data['options'] = data['options']
-            # If options change, we need to validate correctAnswer
-            if 'correctAnswer' not in data:
-                if data['correctAnswer'] not in data['options']:
-                    return jsonify({
-                        'success': False,
-                        'error': 'Correct answer must be one of the options'
-                    }), 400
-        if 'correctAnswer' in data:
-            if 'options' not in data and data['correctAnswer'] not in question['options']:
-                return jsonify({
-                    'success': False,
-                    'error': 'Correct answer must be one of the options'
-                }), 400
-            update_data['correctAnswer'] = data['correctAnswer']
-        if 'difficulty' in data:
-            update_data['difficulty'] = data['difficulty']
-        if 'category' in data:
-            update_data['category'] = data['category']
-        if 'memorizationContent' in data:
-            update_data['memorizationContent'] = data['memorizationContent']
-        if 'explanation' in data:
-            update_data['explanation'] = data['explanation']
-            
-        updated_question = Question.update(question_id, update_data)
+        # Create indexes
+        mongo.db.users.create_index("email", unique=True)
+        mongo.db.game_records.create_index([("user_id", 1)])
+        mongo.db.game_records.create_index([("game_type", 1)])
+        mongo.db.game_records.create_index([("timestamp", -1)])
+        mongo.db.questions.create_index([("category", 1)])
+        mongo.db.questions.create_index([("difficulty", 1)])
+        mongo.db.questions.create_index([("created_at", -1)])
         
-        return jsonify({
-            'success': True,
-            'question': updated_question
-        })
-        
+        logger.info("Application initialization completed successfully")
     except Exception as e:
-        return jsonify({
-            'success': False,
-            'error': str(e)
-        }), 500
-
-@app.route('/questions/<string:question_id>', methods=['DELETE'])
-def delete_question(question_id):
-    try:
-        result = Question.delete(question_id)
-        
-        if result.deleted_count == 0:
-            return jsonify({
-                'success': False,
-                'error': 'Question not found'
-            }), 404
-            
-        return jsonify({
-            'success': True,
-            'deleted': question_id
-        })
-        
-    except Exception as e:
-        return jsonify({
-            'success': False,
-            'error': str(e)
-        }), 500
-
-@app.errorhandler(404)
-def not_found(error):
-    return jsonify({
-        'success': False,
-        'error': 'Not found',
-        'message': 'Resource not found'
-    }), 404
-
-@app.errorhandler(422)
-def unprocessable(error):
-    return jsonify({
-        'success': False,
-        'error': 'Unprocessable',
-        'message': 'Request cannot be processed'
-    }), 422
-
-@app.errorhandler(500)
-def server_error(error):
-    return jsonify({
-        'success': False,
-        'error': 'Server error',
-        'message': 'Internal server error occurred'
-    }), 500
-
-
-
-
-
-
-
-
-
-
-
-
+        logger.error(f"Initialization error: {str(e)}")
 
 if __name__ == '__main__':
-    try:
-        # Initialize database connection first
-        with app.app_context():
-            # Initialize sample questions
-            Question.initialize_sample_questions()
-            
-            # Create indexes
-            try:
-                mongo.db.users.create_index("email", unique=True)
-                mongo.db.game_records.create_index([("user_id", 1)])
-                mongo.db.game_records.create_index([("game_type", 1)])
-                mongo.db.game_records.create_index([("timestamp", -1)])
-                mongo.db.questions.create_index([("category", 1)])
-                mongo.db.questions.create_index([("difficulty", 1)])
-                mongo.db.questions.create_index([("created_at", -1)])
-                logger.info("Database indexes created successfully")
-            except Exception as e:
-                logger.error(f"Index creation error: {str(e)}")
-                # Don't exit - continue with existing indexes
-
-        # Start Flask server
-        app.run(host='0.0.0.0', port=5000, debug=True)
-        
-    except Exception as e:
-        logger.critical(f"Application failed to start: {str(e)}")
-        raise
+    app.run(host='0.0.0.0', port=5000, debug=True)  

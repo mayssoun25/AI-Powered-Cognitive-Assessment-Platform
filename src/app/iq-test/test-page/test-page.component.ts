@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { HttpClientModule } from '@angular/common/http';
 import { IqTestService } from '../iq-test.service';
 import { TestCategory, Difficulty, IQQuestion } from '../iq-test.interfaces';
-import { map, catchError } from 'rxjs/operators';
+import { map, catchError, tap } from 'rxjs/operators';
 import { throwError } from 'rxjs';
 
 @Component({
@@ -38,41 +38,44 @@ export class TestPageComponent implements OnInit, OnDestroy {
   error = '';
 
   constructor(private iqTestService: IqTestService) {}
+  ngOnDestroy(): void {
+    // Clear any active timers to prevent memory leaks
+    if (this.memorizationTimer) {
+      clearTimeout(this.memorizationTimer);
+      this.memorizationTimer = null;
+    }
+    
+    // Clean up any other resources if needed
+  }
 
   ngOnInit() {
     this.loadQuestions();
   }
 
-  ngOnDestroy() {
-    clearTimeout(this.memorizationTimer);
-  }
-
   loadQuestions() {
     this.loading = true;
     this.error = '';
-  
-    this.iqTestService.getQuestions(this.testType).pipe(
-      map(response => {
-        if (!response.success || !response.questions?.length) {
-          throw new Error('No questions available');
+    
+    console.log(`Fetching questions for type: ${this.testType}`);
+    
+    this.iqTestService.getQuestions(this.testType).subscribe({
+      next: (response: any) => {
+        console.log('API Response:', response);
+        
+        if (!response?.questions?.length || response.questions.length < 16) {
+          this.error = 'Not enough questions available for this test type';
+          this.allQuestions = [];
+        } else {
+          this.allQuestions = response.questions;
+          this.initializeTest();
         }
-        return response.questions;
-      }),
-      catchError(err => {
+        this.loading = false;
+      },
+      error: (err) => {
         console.error('Error loading questions:', err);
-        this.error = err.message || 'Failed to load questions';
-        return throwError(() => err);
-      })
-    ).subscribe({
-      next: (questions) => {
-        this.allQuestions = questions;
-        this.initializeTest();
-      },
-      error: () => {
+        this.error = err.message || 'Failed to load questions. Please check your connection.';
         this.loading = false;
-      },
-      complete: () => {
-        this.loading = false;
+        this.allQuestions = [];
       }
     });
   }
