@@ -26,7 +26,8 @@ type TestCategory = 'logical' | 'numerical' | 'memory';
     ResultsComponent
   ],
   templateUrl: './iq-test.component.html',
-  styleUrls: [    './css/base.css',
+  styleUrls: [    
+    './css/base.css',
     './css/animations.css',
     './css/buttons.css',
     './css/cards.css',
@@ -34,25 +35,37 @@ type TestCategory = 'logical' | 'numerical' | 'memory';
     './css/test-page.css',
     './css/results-page.css',
     './css/progress.css',
-    './css/responsive.css'],
-    encapsulation: ViewEncapsulation.None
+    './css/responsive.css'
+  ],
+  encapsulation: ViewEncapsulation.None
 })
 export class IqTestComponent {
   currentView: 'welcome' | 'test-selection' | 'test' | 'results' = 'welcome';
-  currentTestType: TestCategory = 'logical'; // Changed to use TestCategory type
+  currentTestType: TestCategory = 'logical';
   score: number = 0;
-  
+  totalQuestions: number = 0;
+  questionsAnswered: number = 0;
+
+  // Define number of questions per test type
+  readonly testConfigurations = {
+    logical: { totalQuestions: 16 },
+    numerical: { totalQuestions: 16 },
+    memory: { totalQuestions: 16 }
+  };
+
   goToTestTypes() {
     this.currentView = 'test-selection';
   }
 
-  startTest(type: TestCategory) { // Updated parameter type
+  startTest(type: TestCategory) {
     this.currentTestType = type;
+    this.totalQuestions = this.testConfigurations[type].totalQuestions;
     this.currentView = 'test';
   }
 
-  onTestCompleted(score: number) {
-    this.score = score;
+  onTestCompleted(event: { score: number, answered: number }) {
+    this.score = event.score;
+    this.questionsAnswered = event.answered;
     this.currentView = 'results';
   }
 

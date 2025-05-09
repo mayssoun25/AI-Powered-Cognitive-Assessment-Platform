@@ -1,8 +1,9 @@
-/* Root Variables (Optional if shared across pages) */
+/* Root Variables */
 :root {
   --primary-color: #3498db;
   --primary-dark: #2980b9;
   --error-color: #e74c3c;
+  --success-color: #2ecc71;
   --light-bg: #f8f9fa;
   --border-radius: 12px;
   --transition: all 0.3s ease;
@@ -28,8 +29,8 @@ body {
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  min-height: 100vh;
-  padding: 1.5rem;
+  min-height: calc(100vh - 120px); /* Adjust based on header/footer height */
+  padding: 2rem 1.5rem;
   background-color: var(--light-bg);
 }
 
@@ -53,7 +54,7 @@ form h2 {
   color: #2c3e50;
   font-size: 2rem;
   font-weight: 600;
-  margin-bottom: 1.2rem;
+  margin-bottom: 1.5rem;
   text-align: center;
 }
 
@@ -71,19 +72,28 @@ form h2 {
 /* Input Fields with Floating Labels */
 .input-field {
   position: relative;
-  margin-bottom: 0.9rem;
+  margin-bottom: 1.5rem;
 }
 
 .input-field input,
 .input-field select {
   width: 100%;
-  padding: 1rem 0 1rem 0;
+  padding: 1rem 0;
   font-size: 1rem;
   border: none;
   border-bottom: 2px solid #e0e0e0;
   background: transparent;
   outline: none;
   transition: var(--transition);
+}
+
+.input-field select {
+  appearance: none;
+  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+  background-repeat: no-repeat;
+  background-position: right center;
+  background-size: 1em;
+  padding-right: 1.5em;
 }
 
 .input-field input:focus,
@@ -110,15 +120,34 @@ form h2 {
   color: var(--primary-color);
 }
 
+.input-field input:not(:placeholder-shown) {
+  border-bottom-color: #bdc3c7;
+}
+
+/* Date Input Styling */
+.input-field input[type="date"] {
+  padding-top: 1rem;
+  color: #2c3e50;
+}
+
+.input-field input[type="date"]:invalid {
+  color: #95a5a6;
+}
+
 /* Radio Button Group */
 .radio-group {
-  margin-bottom: 1.2rem;
+  margin-bottom: 1.5rem;
+}
+
+.radio-group > label {
+  display: block;
+  margin-bottom: 0.5rem;
+  color: #7f8c8d;
 }
 
 .radio-options {
   display: flex;
-  gap: 1rem;
-  margin-top: 0.3rem;
+  gap: 1.5rem;
 }
 
 .radio-options label {
@@ -137,7 +166,7 @@ form h2 {
 .radio-options input[type="radio"] {
   width: 16px;
   height: 16px;
-  margin-right: 0.4rem;
+  margin-right: 0.5rem;
   accent-color: var(--primary-color);
 }
 
@@ -153,7 +182,7 @@ button[type="submit"] {
   font-weight: 500;
   cursor: pointer;
   transition: var(--transition);
-  margin-bottom: 1.2rem;
+  margin: 1.5rem 0;
 }
 
 button[type="submit"]:hover {
@@ -165,10 +194,21 @@ button[type="submit"]:hover {
 button[type="submit"]:disabled {
   background: #bdc3c7;
   cursor: not-allowed;
-  opacity: 0.8;
+  transform: none;
+  box-shadow: none;
 }
 
-/* Error Messages */
+/* Messages */
+.success-message {
+  color: var(--success-color);
+  background-color: rgba(46, 204, 113, 0.1);
+  padding: 0.8rem;
+  border-radius: 6px;
+  margin-bottom: 1.5rem;
+  text-align: center;
+  animation: fadeIn 0.3s ease;
+}
+
 .error-message {
   color: var(--error-color);
   font-size: 0.9rem;
@@ -181,9 +221,18 @@ button[type="submit"]:disabled {
   background: rgba(231, 76, 60, 0.1);
   padding: 0.8rem;
   border-radius: 6px;
-  margin-bottom: 1rem;
-  display: flex;
-  align-items: center;
+  margin-bottom: 1.5rem;
+  text-align: center;
+}
+
+.error-text ul {
+  padding-left: 1.2rem;
+  margin-top: 0.3rem;
+}
+
+.error-text li {
+  font-size: 0.85rem;
+  margin-bottom: 0.2rem;
 }
 
 /* Register Link */
@@ -197,6 +246,7 @@ button[type="submit"]:disabled {
   color: var(--primary-color);
   text-decoration: none;
   transition: color 0.3s ease;
+  font-weight: 500;
 }
 
 .register a:hover {
@@ -222,5 +272,15 @@ button[type="submit"]:disabled {
 
   .name-fields-container {
     flex-direction: column;
+    gap: 0;
+  }
+
+  form h2 {
+    font-size: 1.5rem;
+  }
+
+  .radio-options {
+    flex-direction: column;
+    gap: 0.5rem;
   }
 }

@@ -9,9 +9,26 @@ import { User, AuthResponse, ErrorResponse, UserUpdateResponse } from './auth.mo
   providedIn: 'root'
 })
 export class AuthService {
+  resendActivation(email: string): Observable<any> {
+    return this.http.post(`${this.apiUrl}/auth/resend-activation`, { email }).pipe(
+      catchError(error => {
+        console.error('Resend activation error:', error);
+        let errorMsg = 'Failed to send activation email. Please try again later.';
+        
+        if (error.status === 404) {
+          errorMsg = 'Email not found. Please check your email address.';
+        } else if (error.status === 400) {
+          errorMsg = 'Account is already active. Please login.';
+        }
+        
+        return throwError(() => ({ error: errorMsg }));
+      })
+    );
+  }
   verifyStorage() {
     throw new Error('Method not implemented.');
   }
+
   public apiUrl = 'http://127.0.0.1:5000/api';
   private currentUserSubject = new BehaviorSubject<User | null>(null);
   public currentUser$ = this.currentUserSubject.asObservable();

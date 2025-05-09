@@ -3,6 +3,10 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { FooterComponent } from '../footer/footer.component';
 import { HeaderComponent } from '../header/header.component';
+import { HttpClient } from '@angular/common/http';
+import { environment } from '../../environments/environment';
+import { CognitiveGamesService } from '../cognitive-games/cognitive-games.service';
+
 
 // ==================== TYPE DEFINITIONS ====================
 type GameCategory = 'memory' | 'attention' | 'problem_solving' | 'speed';
@@ -60,9 +64,13 @@ interface GameLevel {
   templateUrl: './cognitive-games.component.html',
   styleUrls: ['./cognitive-games.component.css'],
   standalone: true,
-  imports: [CommonModule, FormsModule, HeaderComponent, FooterComponent]
+  imports: [CommonModule, FormsModule, HeaderComponent, FooterComponent],
+    providers: [CognitiveGamesService]  
+
 })
 export class CognitiveGamesComponent implements OnInit, OnDestroy {
+    // Removed duplicate constructor
+
   // ==================== VIEW MANAGEMENT ====================
   currentView: 'intro' | 'categories' | 'game' | 'level_select' = 'intro';
   activeTab: GameTab | null = null;
@@ -440,13 +448,49 @@ export class CognitiveGamesComponent implements OnInit, OnDestroy {
   migrationActive = false;
   directions = ['⬆️', '⬇️', '⬅️', '➡️'];
 
-  constructor() {
+  constructor(private http: HttpClient, private gamesService: CognitiveGamesService) {
     this.initializeAllGames();
   }
 
-  ngOnInit(): void {
-    this.initializeAllGames();
-  }
+
+ngOnInit(): void {
+  this.loadInitialData();
+  this.initializeAllGames();
+}
+  private loadInitialData(): void {
+  // Load game categories from backend
+  this.gamesService.getGameCategories().subscribe({
+    next: (categories: string | any[]) => {
+      if (categories && categories.length > 0) {
+        if (Array.isArray(categories)) {
+          this.gameCategories = categories;
+        } else {
+          console.error('Invalid data format for game categories:', categories);
+        }
+      }
+      // Use local data if API fails or returns empty
+    },
+    error: (err: any) => {
+      console.error('Failed to load game categories', err);
+    }
+  });
+
+  // Load picture levels from backend
+  this.gamesService.getPictureLevels().subscribe({
+    next: (levels: string | any[]) => {
+      if (levels && levels.length > 0) {
+        if (Array.isArray(levels)) {
+          this.pictureLevels = levels;
+        } else {
+          console.error('Invalid data format for picture levels:', levels);
+        }
+      }
+    },
+    error: (err: any) => {
+      console.error('Failed to load picture levels', err);
+    }
+  });
+}
 
   // ==================== TRACK BY FUNCTIONS ====================
   trackByTab(index: number, item: any): any { return item.tab; }
@@ -468,25 +512,32 @@ export class CognitiveGamesComponent implements OnInit, OnDestroy {
 
   }
 
-  showLevelSelect(tab: GameTab, index: number): void {
-    this.activeTab = tab;
-    this.currentSubGame[tab] = index;
-    const gameType = this.gameCategories.find(c => c.tab === tab)?.games[index].type;
-    if (gameType) {
-      this.currentLevels = this.gameLevels[gameType];
+
+private saveGameResult(gameData: any): void {
+  this.gamesService.saveGameResult(gameData).subscribe({
+    next: (response: any) => {
+      console.log('Game result saved successfully', response);
+    },
+    error: (err: any) => {
+      console.error('Error saving game result:', err);
     }
-    this.currentView = 'level_select';
-    this.initializeFloatingIcons();
+  });
+}
 
-  }
+userStats: any;
 
-  selectLevel(level: GameLevel): void {
-    this.currentLevel = level;
-    this.currentView = 'game';
-    this.resetCurrentGame();
-    this.initializeFloatingIcons();
+loadUserStats(): void {
+  this.gamesService.getUserStats().subscribe({
+    next: (stats: any) => {
+      this.userStats = stats;
+    },
+    error: (err: any) => {
+      console.error('Failed to load user stats', err);
+    }
+  });
+}
 
-  }
+
 
   backToCategories(): void { 
     this.currentView = 'categories';
@@ -535,16 +586,17 @@ export class CognitiveGamesComponent implements OnInit, OnDestroy {
   }
 
   // ==================== GAME INITIALIZATION ====================
-  initializeAllGames(): void {
-    this.initializeMemoryGame();
-    this.initializePictureFlashGame();
-    this.initializeEagleGame();
-    this.initializeColorMatchGame();
-    this.initializePetDetectiveGame();
-    this.initializeWordBubblesGame();
-    this.initializeSpeedMatchGame();
-    this.initializeMigrationGame();
-  }
+initializeAllGames(): void {
+  // Initialize with default values, but actual game setup will happen when selected
+  this.initializeMemoryGame();
+  this.initializePictureFlashGame();
+  this.initializeEagleGame();
+  this.initializeColorMatchGame();
+  this.initializePetDetectiveGame();
+  this.initializeWordBubblesGame();
+  this.initializeSpeedMatchGame();
+  this.initializeMigrationGame();
+}
 
   initializeMemoryGame(): void {
     this.memoryCards = [];
@@ -676,6 +728,7 @@ export class CognitiveGamesComponent implements OnInit, OnDestroy {
     if (this.memoryGameTimer) clearInterval(this.memoryGameTimer);
     this.initializeMemoryGame();
     this.setupMemoryGame();
+    this.memoryScore = 0;  
   }
 
   resetPictureFlashGame(): void {
@@ -786,6 +839,8 @@ export class CognitiveGamesComponent implements OnInit, OnDestroy {
   }
 
   startMemoryTimer(): void {
+    if (this.memoryGameTimer) clearInterval(this.memoryGameTimer); // Add this
+    
     this.memoryGameTime = 0;
     this.memoryGameTimer = setInterval(() => {
       this.memoryGameTime++;
@@ -799,6 +854,28 @@ export class CognitiveGamesComponent implements OnInit, OnDestroy {
     if (this.memoryGameTimer) clearInterval(this.memoryGameTimer);
     this.memoryGameCompleted = true;
     this.calculateMemoryScore();
+
+    if (success && this.currentLevel) {
+      const gameData = {
+        game_category: this.activeTab,
+        game_type: this.getCurrentGameType(),
+        level: this.currentLevel.name,
+        difficulty: this.currentLevel.difficulty,
+        score: this.memoryScore,
+        time_spent: this.memoryGameTime,
+        moves: this.moveCount,
+        correct_answers: this.matchedPairs,
+        wrong_answers: this.moveCount - this.matchedPairs,
+        completed: true,
+        details: {
+          matched_pairs: this.matchedPairs,
+          grid_size: this.currentLevel.settings.gridColumns,
+          time_limit: this.currentLevel.settings.timeLimit
+        }
+      };
+      
+      this.saveGameResult(gameData);
+    }
   }
 
   calculateMemoryScore(): number {
@@ -870,29 +947,45 @@ export class CognitiveGamesComponent implements OnInit, OnDestroy {
     if (this.pictureFlashCorrectAnswers === this.currentQuestions.length) {
       this.pictureFlashScore += 200 * (this.currentLevel?.difficulty || 1);
     }
+
+    const gameData = {
+      game_category: this.activeTab,
+      game_type: this.getCurrentGameType(),
+      level: this.currentLevel?.name || '',
+      difficulty: this.currentLevel?.difficulty || 1,
+      score: this.pictureFlashScore,
+      time_spent: this.currentLevel?.settings.viewTime || 0,
+      correct_answers: this.pictureFlashCorrectAnswers,
+      wrong_answers: this.currentQuestions.length - this.pictureFlashCorrectAnswers,
+      completed: true,
+      details: {
+        image_index: this.currentPictureIndex,
+        questions_count: this.currentQuestions.length,
+        perfect_score: this.pictureFlashCorrectAnswers === this.currentQuestions.length
+      }
+    };
+
+    this.saveGameResult(gameData);
   }
 
   // ==================== EAGLE EYE GAME METHODS ====================
   startEagleGame(): void {
-    if (!this.currentLevel) return;
-    
-    const settings = this.currentLevel.settings;
-    this.eagleActive = true;
-    this.eagleScore = 0;
-    this.eagleStreak = 0;
-    this.eagleLevel = 1;
-    this.eagleTimeLeft = settings.timeLimit;
-    this.eagleCorrectSelection = -1;
-    this.eagleWrongSelection = -1;
-    this.eagleTargetCount = settings.targetCount;
-    this.eagleTotalBirds = settings.totalBirds;
-    
-    // Set target bird before generating birds
-    this.targetBird = this.birdTypes[Math.floor(Math.random() * this.birdTypes.length)];
-    this.generateBirds();
-    
-    this.startEagleTimer();
-  }
+  if (!this.currentLevel) return;
+  
+  const settings = this.currentLevel.settings;
+  this.eagleActive = true;
+  this.eagleScore = 0;
+  this.eagleStreak = 0;
+  this.eagleTimeLeft = settings.timeLimit;
+  this.eagleTargetCount = settings.targetCount;
+  this.eagleTotalBirds = settings.totalBirds;
+  
+  // Use bird types from settings if available
+  this.birdTypes = settings.birdTypes || ['🐦', '🦅', '🦉', '🦆', '🦜', '🦚'];
+  
+  this.generateBirds();
+  this.startEagleTimer();
+}
 
   startEagleTimer(): void {
     if (this.eagleTimer) clearInterval(this.eagleTimer);
@@ -984,8 +1077,43 @@ export class CognitiveGamesComponent implements OnInit, OnDestroy {
       this.eagleTimer = null;
     }
     this.eagleActive = false;
+
+    const correctSelections = this.birds.filter(b => b.isTarget && b.matched).length;
+    const wrongSelections = this.birds.filter(b => !b.isTarget && b.matched).length;
+
+    const gameData = {
+      game_category: this.activeTab,
+      game_type: this.getCurrentGameType(),
+      level: this.currentLevel?.name || '',
+      difficulty: this.currentLevel?.difficulty || 1,
+      score: this.eagleScore,
+      time_spent: (this.currentLevel?.settings.timeLimit || 60) - this.eagleTimeLeft,
+      correct_answers: correctSelections,
+      wrong_answers: wrongSelections,
+      completed: true,
+      details: {
+        streak: this.eagleStreak,
+        target_count: this.eagleTargetCount,
+        total_birds: this.eagleTotalBirds
+      }
+    };
+
+    this.saveGameResult(gameData);
   }
 
+selectLevel(level: GameLevel): void {
+  if (!level?.settings) {
+    console.error('Invalid level settings');
+    return;
+  }
+  
+  this.currentLevel = level;
+  this.currentView = 'game';
+  this.resetCurrentGame();
+}
+
+
+  
   // ==================== COLOR MATCH GAME METHODS ====================
   startColorMatchGame(): void {
     if (!this.currentLevel) return;
@@ -1076,7 +1204,25 @@ export class CognitiveGamesComponent implements OnInit, OnDestroy {
   endColorMatchGame(): void {
     clearInterval(this.colorMatchTimer);
     this.colorMatchActive = false;
+
+    const gameData = {
+      game_category: this.activeTab,
+      game_type: this.getCurrentGameType(),
+      level: this.currentLevel?.name || '',
+      difficulty: this.currentLevel?.difficulty || 1,
+      score: this.colorMatchScore,
+      time_spent: (this.currentLevel?.settings.timeLimit || 60) - this.colorMatchTimeLeft,
+      completed: true,
+      details: {
+        streak: this.colorMatchStreak,
+        rounds: this.colorMatchRound,
+        mode: this.currentMode
+      }
+    };
+
+    this.saveGameResult(gameData);
   }
+
 
   // ==================== PET DETECTIVE GAME METHODS ====================
   generatePetClues(correctPet: string): void {
@@ -1231,10 +1377,28 @@ export class CognitiveGamesComponent implements OnInit, OnDestroy {
     }
   }
 
-  endWordBubblesGame(): void {
+   endWordBubblesGame(): void {
     if (this.wordBubblesTimer) clearInterval(this.wordBubblesTimer);
     this.wordBubblesActive = false;
+
+    const gameData = {
+      game_category: this.activeTab,
+      game_type: this.getCurrentGameType(),
+      level: this.currentLevel?.name || '',
+      difficulty: this.currentLevel?.difficulty || 1,
+      score: this.wordBubblesScore,
+      time_spent: (this.currentLevel?.settings.timeLimit || 120) - this.wordBubblesTimeLeft,
+      completed: this.wordBubblesFound.length === this.wordBubblesWords.length,
+      details: {
+        words_found: this.wordBubblesFound.length,
+        total_words: this.wordBubblesWords.length,
+        letters: this.wordBubblesLetters
+      }
+    };
+
+    this.saveGameResult(gameData);
   }
+
 
   // ==================== SPEED MATCH GAME METHODS ====================
   startSpeedMatchGame(): void {
@@ -1274,9 +1438,25 @@ export class CognitiveGamesComponent implements OnInit, OnDestroy {
     this.generateSpeedSymbol();
   }
 
-  endSpeedMatchGame(): void {
+   endSpeedMatchGame(): void {
     if (this.speedMatchTimer) clearInterval(this.speedMatchTimer);
     this.speedMatchActive = false;
+
+    const gameData = {
+      game_category: this.activeTab,
+      game_type: this.getCurrentGameType(),
+      level: this.currentLevel?.name || '',
+      difficulty: this.currentLevel?.difficulty || 1,
+      score: this.speedMatchScore,
+      time_spent: (this.currentLevel?.settings.timeLimit || 60) - this.speedMatchTimeLeft,
+      completed: true,
+      details: {
+        rounds: this.speedMatchRounds,
+        symbol_time: this.currentLevel?.settings.symbolTime || 1000
+      }
+    };
+
+    this.saveGameResult(gameData);
   }
 
   // ==================== LOST IN MIGRATION GAME METHODS ====================
@@ -1315,6 +1495,9 @@ export class CognitiveGamesComponent implements OnInit, OnDestroy {
     this.generateMigrationBirds();
   }
 
+  
+
+
   // Add these properties to your component class (near other game state variables)
 floatingIcons: { icon: string, x: number, y: number, speed: number, size: number }[] = [];
 iconCategories: Record<GameTab, string[]> = {
@@ -1323,6 +1506,33 @@ iconCategories: Record<GameTab, string[]> = {
   problem_solving: ['bi-puzzle', 'bi-puzzle-fill', 'bi-lightbulb', 'bi-lightbulb-fill'],
   speed: ['bi-clock', 'bi-clock-fill', 'bi-stopwatch', 'bi-stopwatch-fill']
 };
+
+
+showLevelSelect(tab: GameTab, index: number): void {
+  this.activeTab = tab;
+  this.currentSubGame[tab] = index;
+  const gameType = this.gameCategories.find(c => c.tab === tab)?.games[index].type;
+  
+  if (gameType) {
+    this.gamesService.getGameLevels(gameType).subscribe({
+      next: (levels: GameLevel[]) => {
+        this.currentLevels = levels || this.gameLevels[gameType as SpecificGameType];
+      },
+      error: (err: any) => {
+        console.error('Failed to load game levels', err);
+        this.currentLevels = this.gameLevels[gameType as SpecificGameType];
+      }
+    });
+  }
+  
+  this.currentView = 'level_select';
+  this.initializeFloatingIcons();
+}
+
+
+
+
+
 
 // Add this method to initialize floating icons
 initializeFloatingIcons(): void {
@@ -1382,10 +1592,26 @@ animateIcons(): void {
   animate();
 }
 
-  endMigrationGame(): void {
+endMigrationGame(): void {
     if (this.migrationTimer) clearInterval(this.migrationTimer);
     this.migrationActive = false;
+
+    const gameData = {
+      game_category: this.activeTab,
+      game_type: this.getCurrentGameType(),
+      level: this.currentLevel?.name || '',
+      difficulty: this.currentLevel?.difficulty || 1,
+      score: this.migrationScore,
+      time_spent: (this.currentLevel?.settings.timeLimit || 60) - this.migrationTimeLeft,
+      completed: true,
+      details: {
+        speed: this.currentLevel?.settings.speed || 1
+      }
+    };
+
+    this.saveGameResult(gameData);
   }
+
 
   // ==================== UTILITY METHODS ====================
   private shuffleArray<T>(array: T[]): T[] {

@@ -53,8 +53,9 @@ export class SignupComponent implements OnInit {
   successMessage: string | null = null;
   specializations: Specialization[] = [];
   genders: { value: string; display: string }[] = [];
+  professionalSpecializations: Specialization[] = [];
+  patientSpecializations: Specialization[] = [];
   private apiUrl = environment.apiUrl;
-spec: any;
 
   constructor(
     private fb: FormBuilder,
@@ -66,7 +67,7 @@ spec: any;
       lastName: ['', [Validators.required, Validators.pattern(/^[a-zA-Z\s]*$/)]],
       email: ['', [Validators.required, Validators.email]],
       phone: ['', [Validators.required, Validators.pattern(/^\+?[\d\s-]{10,}$/)]],
-      specialization: [null, Validators.required], // Changed from empty string to null
+      specialization: ['', Validators.required],
       birthday: ['', [Validators.required, this.validateBirthday]],
       gender: ['', Validators.required],
       password: ['', [
@@ -82,12 +83,23 @@ spec: any;
   }
 
   private fetchSignupOptions(): void {
-    this.http.get<SignupOptions>(`${this.apiUrl}/api/signup/options`).subscribe({
-      next: (options) => {
-        this.specializations = options.specializations.map(spec => ({
-          name: spec.name.trim(),
-          type: spec.type.toLowerCase() as 'professional' | 'patient'
-        }));
+  this.http.get<SignupOptions>(`${this.apiUrl}/api/signup/options`).subscribe({
+    next: (options) => {
+      // Safely process specializations
+      this.specializations = (options?.specializations || []).reduce((acc, spec) => {
+        if (spec?.name && typeof spec.name === 'string') {
+          acc.push({
+            name: spec.name.trim(),
+            type: (spec.type && ['professional', 'patient'].includes(spec.type.toLowerCase())) 
+              ? spec.type.toLowerCase() as 'professional' | 'patient'
+              : 'patient' // default to patient if invalid type
+          });
+        }
+        return acc;
+      }, [] as Specialization[]);
+        
+        this.professionalSpecializations = this.specializations.filter(s => s.type === 'professional');
+        this.patientSpecializations = this.specializations.filter(s => s.type === 'patient');
 
         this.genders = options.genders
           .filter(g => g && g.trim() !== '')
@@ -96,21 +108,22 @@ spec: any;
             display: this.capitalizeFirstLetter(gender)
           }));
 
-        // Set default specialization if none selected
-        if (this.specializations.length > 0 && !this.signupForm.value.specialization) {
-          this.signupForm.patchValue({
-            specialization: this.specializations[0].name
-          });
-        }
+        console.log('Specializations loaded:', this.specializations);
       },
       error: (err) => {
         console.error('Failed to fetch signup options', err);
         this.specializations = [
+          { name: 'Health Professional', type: 'professional' },
           { name: 'Psychiatrist', type: 'professional' },
           { name: 'Psychologist', type: 'professional' },
+          { name: 'Researcher', type: 'professional' },
           { name: 'Therapist', type: 'professional' },
           { name: 'Patient', type: 'patient' }
         ];
+        
+        this.professionalSpecializations = this.specializations.filter(s => s.type === 'professional');
+        this.patientSpecializations = this.specializations.filter(s => s.type === 'patient');
+
         this.genders = [
           { value: 'male', display: 'Male' },
           { value: 'female', display: 'Female' },
@@ -119,6 +132,7 @@ spec: any;
       }
     });
   }
+
 
   onSubmit(): void {
     if (this.signupForm.valid) {

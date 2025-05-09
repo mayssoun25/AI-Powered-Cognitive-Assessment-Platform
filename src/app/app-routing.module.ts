@@ -12,7 +12,6 @@ import { ResetPasswordComponent } from './reset-password/reset-password.componen
 import { ProfileRedirectComponent } from './profile-redirect/profile-redirect.component';
 import { ProfileSettings2Component } from './profile-settings2/profile-settings2.component';
 import { ProfessionalProfileComponent } from './professional-profile/professional-profile.component';
-import { PatientProfileComponent } from './user-profile/user-profile.component';
 
 // Test/Games Components
 import { IqTestComponent } from './iq-test/iq-test.component';
@@ -95,9 +94,7 @@ export const appRoutes: Routes = [
   { path: 'admin/register', component: RegisterComponent },
   { path: 'admin/reviews', component: ReviewsComponent },
 
-  // Legacy route (marked for deprecation)
-  { path: 'patient-profile', component: PatientProfileComponent, data: { deprecated: true } },
-
+ 
   // Fallback route (404 handling)
   { path: '**', redirectTo: 'admin/error-404' }
 ];

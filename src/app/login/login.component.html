@@ -6,13 +6,15 @@
     
     <div class="input-field">
       <input 
-        type="text" 
+        type="email" 
         formControlName="email"
         required
         autocomplete="username"
         [class.invalid]="email?.invalid && (email?.dirty || email?.touched)"
+        (focus)="handleInputFocus($event)"
+        (blur)="handleInputBlur($event)"
       >
-      <label [class.active]="email?.value">Enter your email</label>
+      <label>Enter your email</label>
       <div *ngIf="email?.invalid && (email?.dirty || email?.touched)" class="error-message">
         <div *ngIf="email?.errors?.['required']">Email is required</div>
         <div *ngIf="email?.errors?.['email']">Please enter a valid email</div>
@@ -26,15 +28,18 @@
         required
         autocomplete="current-password"
         [class.invalid]="password?.invalid && (password?.dirty || password?.touched)"
+        (focus)="handleInputFocus($event)"
+        (blur)="handleInputBlur($event)"
       >
-      <label [class.active]="password?.value">Enter your password</label>
+      <label>Enter your password</label>
       <button 
         type="button" 
         class="toggle-password"
         (click)="togglePasswordVisibility()"
         tabindex="-1"
+        aria-label="Toggle password visibility"
       >
-        <i class="fas" [class.fa-eye]="!showPassword" [class.fa-eye-slash]="showPassword"></i>
+        <span class="eye-icon">{{ showPassword ? '👁️' : '👁️‍🗨️' }}</span>
       </button>
       <div *ngIf="password?.invalid && (password?.dirty || password?.touched)" class="error-message">
         <div *ngIf="password?.errors?.['required']">Password is required</div>
@@ -57,13 +62,17 @@
       [class.loading]="isLoading"
     >
       <span *ngIf="!isLoading">Log In</span>
-      <span *ngIf="isLoading">
-        <i class="fas fa-spinner fa-spin"></i> Processing...
-      </span>
+      <span *ngIf="isLoading" class="spinner"></span>
     </button>
     
     <div *ngIf="errorMessage" class="error-message server-error">
-      <i class="fas fa-exclamation-circle"></i> {{ errorMessage }}
+      <i class="fas fa-exclamation-circle"></i> 
+      <span>{{ errorMessage }}</span>
+      <a *ngIf="showResendActivation && !errorMessage.includes('sent')" 
+        (click)="resendActivation()" 
+        class="resend-link">
+        Resend activation email
+      </a>
     </div>
     
     <div class="register">
@@ -71,6 +80,5 @@
     </div>
   </form>
 </div>
-
 
 <app-footer></app-footer>

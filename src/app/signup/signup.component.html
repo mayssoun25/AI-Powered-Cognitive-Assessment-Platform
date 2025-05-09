@@ -1,44 +1,38 @@
-
 <app-header></app-header>
 <div class="wrapper">
   <form [formGroup]="signupForm" (ngSubmit)="onSubmit()">
     <h2>Create Account</h2>
     
-    <!-- Success Message Display -->
+    <!-- Debug Info -->
+    <div *ngIf="specializations.length > 0" class="debug-info">
+      <p>Loaded {{ specializations.length }} specializations</p>
+    </div>
+    
+    <!-- Success Message -->
     <div *ngIf="successMessage" class="success-message">
       {{ successMessage }}
     </div>
     
-    <!-- Error Message Display -->
+    <!-- Error Message -->
     <div *ngIf="errorMessage" class="error-message">
       {{ errorMessage }}
     </div>
     
-    <!-- First Name and Last Name -->
+    <!-- Name Fields -->
     <div class="name-fields-container">
-      <!-- First Name -->
       <div class="input-field">
         <input type="text" formControlName="firstName" required>
         <label>First Name</label>
-        <div *ngIf="signupForm.get('firstName')?.errors?.['required'] && signupForm.get('firstName')?.touched" 
-             class="error-text">
+        <div *ngIf="signupForm.get('firstName')?.errors?.['required'] && signupForm.get('firstName')?.touched" class="error-text">
           First name is required
-        </div>
-        <div *ngIf="signupForm.get('firstName')?.errors?.['pattern']" class="error-text">
-          Only letters and spaces allowed
         </div>
       </div>
       
-      <!-- Last Name -->
       <div class="input-field">
         <input type="text" formControlName="lastName" required>
         <label>Last Name</label>
-        <div *ngIf="signupForm.get('lastName')?.errors?.['required'] && signupForm.get('lastName')?.touched" 
-             class="error-text">
+        <div *ngIf="signupForm.get('lastName')?.errors?.['required'] && signupForm.get('lastName')?.touched" class="error-text">
           Last name is required
-        </div>
-        <div *ngIf="signupForm.get('lastName')?.errors?.['pattern']" class="error-text">
-          Only letters and spaces allowed
         </div>
       </div>
     </div>
@@ -47,66 +41,45 @@
     <div class="input-field">
       <input type="email" formControlName="email" required>
       <label>Email</label>
-      <div *ngIf="signupForm.get('email')?.errors?.['required'] && signupForm.get('email')?.touched" 
-           class="error-text">
+      <div *ngIf="signupForm.get('email')?.errors?.['required'] && signupForm.get('email')?.touched" class="error-text">
         Email is required
-      </div>
-      <div *ngIf="signupForm.get('email')?.errors?.['email']" class="error-text">
-        Please enter a valid email
       </div>
     </div>
     
-    <!-- Phone Number -->
+    <!-- Phone -->
     <div class="input-field">
       <input type="tel" formControlName="phone" required>
       <label>Phone Number</label>
-      <div *ngIf="signupForm.get('phone')?.errors?.['required'] && signupForm.get('phone')?.touched" 
-           class="error-text">
+      <div *ngIf="signupForm.get('phone')?.errors?.['required'] && signupForm.get('phone')?.touched" class="error-text">
         Phone number is required
-      </div>
-      <div *ngIf="signupForm.get('phone')?.errors?.['pattern']" class="error-text">
-        Please enter a valid phone number
       </div>
     </div>
     
-<!-- specialization dropdown -->
-<div class="input-field">
-  <select formControlName="specialization" class="form-control" required>
-    <option value="" disabled selected>Select Specialization</option>
-    <optgroup label="Professionals">
-      <ng-container *ngFor="let spec of specializations">
-        <option [value]="spec.name"
-                [disabled]="spec.name === ''"
-                *ngIf="spec.type === 'professional'">
-          {{ spec.name }}
-        </option>
-      </ng-container>
-    </optgroup>
-    <optgroup label="Patients">
-      <ng-container *ngFor="let spec of specializations">
-        <option [value]="spec.name"
-                [disabled]="spec.name === ''"
-                *ngIf="spec.type === 'patient'">
-          {{ spec.name }}
-        </option>
-      </ng-container>
-    </optgroup>
-  </select>
-  <div *ngIf="signupForm.get('specialization')?.errors?.['required'] && signupForm.get('specialization')?.touched" 
-       class="error-text">
-    Specialization is required
-  </div>
-</div>
+    <!-- Specialization Dropdown -->
+    <div class="input-field">
+      <select formControlName="specialization" required>
+        <option value="" disabled>Select Specialization</option>
+        <optgroup label="Professionals">
+          <option *ngFor="let spec of professionalSpecializations" [value]="spec.name">
+            {{ spec.name }}
+          </option>
+        </optgroup>
+        <optgroup label="Patients">
+          <option *ngFor="let spec of patientSpecializations" [value]="spec.name">
+            {{ spec.name }}
+          </option>
+        </optgroup>
+      </select>
+      <div *ngIf="signupForm.get('specialization')?.errors?.['required'] && signupForm.get('specialization')?.touched" class="error-text">
+        Specialization is required
+      </div>
+    </div>
     
     <!-- Birthday -->
     <div class="input-field">
       <input type="date" formControlName="birthday" required>
-      <div *ngIf="signupForm.get('birthday')?.errors?.['required'] && signupForm.get('birthday')?.touched" 
-           class="error-text">
+      <div *ngIf="signupForm.get('birthday')?.errors?.['required'] && signupForm.get('birthday')?.touched" class="error-text">
         Birthday is required
-      </div>
-      <div *ngIf="signupForm.get('birthday')?.errors?.['futureDate']" class="error-text">
-        Birthday cannot be in the future
       </div>
     </div>
     
@@ -115,11 +88,10 @@
       <div class="radio-options">
         <label *ngFor="let gender of genders">
           <input type="radio" formControlName="gender" [value]="gender.value" required>
-          {{gender.display}}
+          {{ gender.display }}
         </label>
       </div>
-      <div *ngIf="signupForm.get('gender')?.errors?.['required'] && signupForm.get('gender')?.touched" 
-           class="error-text">
+      <div *ngIf="signupForm.get('gender')?.errors?.['required'] && signupForm.get('gender')?.touched" class="error-text">
         Gender is required
       </div>
     </div>
@@ -128,19 +100,8 @@
     <div class="input-field">
       <input type="password" formControlName="password" required>
       <label>Password</label>
-      <div *ngIf="signupForm.get('password')?.errors?.['required'] && signupForm.get('password')?.touched" 
-           class="error-text">
+      <div *ngIf="signupForm.get('password')?.errors?.['required'] && signupForm.get('password')?.touched" class="error-text">
         Password is required
-      </div>
-      <div *ngIf="signupForm.get('password')?.errors?.['pattern']" class="error-text">
-        Password must include:
-        <ul>
-          <li>At least 8 characters</li>
-          <li>One uppercase letter</li>
-          <li>One lowercase letter</li>
-          <li>One number</li>
-          <li>One special character</li>
-        </ul>
       </div>
     </div>
     
@@ -148,12 +109,8 @@
     <div class="input-field">
       <input type="password" formControlName="confirmPassword" required>
       <label>Confirm Password</label>
-      <div *ngIf="signupForm.get('confirmPassword')?.errors?.['required'] && signupForm.get('confirmPassword')?.touched" 
-           class="error-text">
+      <div *ngIf="signupForm.get('confirmPassword')?.errors?.['required'] && signupForm.get('confirmPassword')?.touched" class="error-text">
         Please confirm your password
-      </div>
-      <div *ngIf="signupForm.hasError('mismatch')" class="error-text">
-        Passwords do not match
       </div>
     </div>
     
@@ -165,5 +122,5 @@
       <p>Already have an account? <a routerLink="/login">Login</a></p>
     </div>
   </form>
-  </div>
+</div>
 <app-footer></app-footer>

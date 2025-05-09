@@ -1,3 +1,5 @@
+from functools import wraps
+from mailbox import Message
 import os
 import re
 import secrets
@@ -17,10 +19,14 @@ from utils import send_reset_email
 from config import Config
 import socket
 from socket import SO_REUSEADDR, SOL_SOCKET
-from models.game import GameRecord
 from bson import json_util
 import json
 from models.question import Question
+from bson import ObjectId
+from datetime import datetime
+from typing import Dict, List, Optional
+import json
+from enum import Enum
 # Load environment variables
 load_dotenv()
 
@@ -54,8 +60,22 @@ print("Questions count:", mongo.db.questions.count_documents({}))
 
 jwt = JWTManager(app)
 
-# Now initialize GameRecord with mongo.db
-game_model = GameRecord(mongo.db)
+# ==================== Game Types and Models ====================
+class GameCategory(str, Enum):
+    MEMORY = 'memory'
+    ATTENTION = 'attention'
+    PROBLEM_SOLVING = 'problem_solving'
+    SPEED = 'speed'
+
+class SpecificGameType(str, Enum):
+    FLIP_CARD = 'flip_card'
+    PICTURE_FLASH = 'picture_flash'
+    EAGLE_EYE = 'eagle_eye'
+    COLOR_MATCH = 'color_match'
+    PET_DETECTIVE = 'pet_detective'
+    WORD_BUBBLES = 'word_bubbles'
+    SPEED_MATCH = 'speed_match'
+    LOST_IN_MIGRATION = 'lost_in_migration'
 
 @app.route('/')
 def home():
@@ -77,6 +97,7 @@ def favicon():
 EMAIL_REGEX = re.compile(r'^[a-zA-Z0-9.+_-]+@[a-zA-Z0-9._-]+\.[a-zA-Z]+$')
 PHONE_REGEX = re.compile(r'^\+?[\d\s-]{10,}$')
 NAME_REGEX = re.compile(r'^[a-zA-Z\s]*$')
+MIN_AGE = 13  # Minimum age for registration
 
 # Constants
 SPECIALIZATIONS = [
@@ -106,108 +127,522 @@ def validate_birthday(birthday):
         return age >= 13
     except ValueError:
         return False
-
-@app.route('/api/signup', methods=['POST'])
-def signup():
-    """User registration endpoint with dynamic specialization validation"""
+    
+def init_default_game_data():
+    """Initialize more complete game data (still in code but better organized)"""
     try:
-        data = request.get_json()
+        if mongo.db.game_categories.count_documents({}) == 0:
+            game_categories = [
+                {
+                    "name": "Memory",
+                    "description": "Improve your memory skills",
+                    "icon": "🧠",
+                    "tab": "memory",
+                    "games": [
+                        {
+                            "name": "Flip Card Memory",
+                            "type": "flip_card",
+                            "description": "Match pairs of cards"
+                        },
+                        {
+                            "name": "Picture Flash",
+                            "type": "picture_flash",
+                            "description": "Remember picture details"
+                        }
+                    ]
+                },
+                # Add other categories...
+            ]
+            mongo.db.game_categories.insert_many(game_categories)
+
+        if mongo.db.game_levels.count_documents({}) == 0:
+            game_levels = [
+                # Flip Card Levels
+                {
+                    "name": "Easy",
+                    "difficulty": 1,
+                    "description": "4 pairs (4x4 grid)",
+                    "settings": {
+                        "pairs": 4,
+                        "gridColumns": 4,
+                        "timeLimit": 120
+                    },
+                    "game_type": "flip_card"
+                },
+                {
+                    "name": "Medium",
+                    "difficulty": 2,
+                    "description": "8 pairs (4x4 grid)",
+                    "settings": {
+                        "pairs": 8,
+                        "gridColumns": 4,
+                        "timeLimit": 180
+                    },
+                    "game_type": "flip_card"
+                },
+                # Picture Flash Levels
+                {
+                    "name": "Beginner",
+                    "difficulty": 1,
+                    "description": "10s view time, 3 questions",
+                    "settings": {
+                        "viewTime": 10,
+                        "questionsCount": 3
+                    },
+                    "game_type": "picture_flash"
+                }
+                # Add other game types...
+            ]
+            mongo.db.game_levels.insert_many(game_levels)
+
+        if mongo.db.picture_levels.count_documents({}) == 0:
+            picture_levels = [
+                {
+                    "name": "Easy",
+                    "viewTime": 10,
+                    "questionsCount": 3,
+                    "scoreMultiplier": 1,
+                    "images": [
+                        {
+                            "url": "assets/memory-game/easy/mountains-lake.jpg",
+                            "questions": [
+                                {
+                                    "question": "Was there a lake in the image?",
+                                    "options": ["Yes", "No"],
+                                    "correctAnswer": "Yes"
+                                }
+                            ]
+                        }
+                    ]
+                }
+                # Add more levels...
+            ]
+            mongo.db.picture_levels.insert_many(picture_levels)
+
+    except Exception as e:
+        logging.error(f"Game data initialization error: {str(e)}")
+
         
-        required_fields = ['firstName', 'lastName', 'email', 'password', 'phone', 'specialization', 'birthday', 'gender']
-        missing_fields = [field for field in required_fields if field not in data or not data[field]]
+# ==================== Cognitive Games APIs ====================
+
+@app.route('/api/games/save-result', methods=['POST'])
+@jwt_required()
+def save_game_result():
+    """Save game result with detailed analytics"""
+    try:
+        current_user_id = get_jwt_identity()
+        data = request.get_json()
+
+        required_fields = ['game_category', 'game_type', 'level', 'difficulty', 'score']
+        missing_fields = [field for field in required_fields if field not in data]
         
         if missing_fields:
             return jsonify({
-                'error': 'Missing required fields',
-                'missing': missing_fields
+                "success": False,
+                "error": "Missing required fields",
+                "missing": missing_fields
             }), 400
 
-        # Validate field formats
-        validations = [
-            ('firstName', data['firstName'], NAME_REGEX, 'Invalid first name format'),
-            ('lastName', data['lastName'], NAME_REGEX, 'Invalid last name format'),
-            ('email', data['email'], EMAIL_REGEX, 'Invalid email format'),
-            ('phone', data['phone'], PHONE_REGEX, 'Invalid phone number format'),
-        ]
-        
-        for field, value, pattern, error_msg in validations:
-            if not pattern.match(value):
-                return jsonify({'error': error_msg}), 400
-        
-        # Validate birthday
-        if not validate_birthday(data['birthday']):
-            return jsonify({
-                'error': 'Invalid birthday or you must be at least 13 years old'
-            }), 400
-        
-        # Validate specialization and gender
-        if 'specialization' not in data:
-            return jsonify({"error": "Specialization is required"}), 400
-            
-        specialization = mongo.db.specializations.find_one({"name": data['specialization']})
-        if not specialization:
-            return jsonify({"error": "Invalid specialization"}), 400
-        
-        if data['gender'].lower() not in GENDERS:
-            return jsonify({'error': 'Invalid gender value'}), 400
-
-        # Check if email already exists
-        if mongo.db.users.find_one({'email': data['email']}):
-            return jsonify({'error': 'Email already registered'}), 409
-
-        # Hash password
-        hashed_password = generate_password_hash(data['password'])
-
-        # Create user document
-        user = {
-            'firstName': data['firstName'].strip(),
-            'lastName': data['lastName'].strip(),
-            'email': data['email'].strip().lower(),
-            'password': hashed_password,
-            'phone': data['phone'].strip(),
-            'specialization': data['specialization'],
-            'birthday': datetime.strptime(data['birthday'], '%Y-%m-%d'),
-            'gender': data['gender'].lower(),
-            'createdAt': datetime.utcnow(),
-            'updatedAt': datetime.utcnow(),
-            'accountStatus': 'active',
-            'reset_token': None
+        # Create game record
+        game_record = {
+            "user_id": ObjectId(current_user_id),
+            "game_category": data['game_category'],
+            "game_type": data['game_type'],
+            "level": data['level'],
+            "difficulty": data['difficulty'],
+            "score": data['score'],
+            "time_spent": data.get('time_spent'),
+            "moves": data.get('moves'),
+            "correct_answers": data.get('correct_answers'),
+            "wrong_answers": data.get('wrong_answers'),
+            "completed": data.get('completed', True),
+            "timestamp": datetime.utcnow(),
+            "details": data.get('details', {})
         }
 
-        # Insert user
-        result = mongo.db.users.insert_one(user)
-        user['_id'] = str(result.inserted_id)
-        
-        # Generate JWT token
-        access_token = create_access_token(identity=user['_id'])
+        # Insert record
+        result = mongo.db.game_records.insert_one(game_record)
+        record_id = str(result.inserted_id)
 
-        # Determine redirect path based on specialization type
-        is_patient = specialization['type'] == 'patient'
-        redirect_path = '/profile-settings2' if is_patient else '/professional-profile'
-        
-        # Prepare response
-        response_data = {
-            'message': 'User registered successfully',
-            'user': {
-                'id': user['_id'],
-                'firstName': user['firstName'],
-                'lastName': user['lastName'],
-                'email': user['email'],
-                'specialization': user['specialization']
-            },
-            'access_token': access_token,
-            "redirect_to": redirect_path,
-            "is_professional": not is_patient
-        }
-        
-        return jsonify(response_data), 201
+        # Update user stats
+        update_user_game_stats(current_user_id, game_record)
+
+        return jsonify({
+            "success": True,
+            "message": "Game result saved successfully",
+            "record_id": record_id
+        }), 201
 
     except Exception as e:
-        logger.error(f"Signup error: {str(e)}")
+        logging.error(f"Error saving game result: {str(e)}")
         return jsonify({
-            'error': 'An unexpected error occurred',
-            'details': str(e) if app.debug else None
+            "success": False,
+            "error": str(e)
         }), 500
+
+def update_user_game_stats(user_id, game_record):
+    """Update user's game statistics"""
+    try:
+        # Update overall stats
+        mongo.db.user_stats.update_one(
+            {"user_id": ObjectId(user_id)},
+            {
+                "$inc": {
+                    "total_score": game_record['score'],
+                    "games_played": 1,
+                    f"stats.{game_record['game_category']}.games_played": 1,
+                    f"stats.{game_record['game_category']}.total_score": game_record['score']
+                },
+                "$set": {
+                    "last_played": datetime.utcnow(),
+                    f"stats.{game_record['game_category']}.last_played": datetime.utcnow()
+                }
+            },
+            upsert=True
+        )
+
+        # Update best score if current score is higher
+        best_score_key = f"best_scores.{game_record['game_type']}"
+        mongo.db.user_stats.update_one(
+            {
+                "user_id": ObjectId(user_id),
+                "$or": [
+                    {best_score_key: {"$exists": False}},
+                    {best_score_key: {"$lt": game_record['score']}}
+                ]
+            },
+            {
+                "$set": {
+                    best_score_key: game_record['score'],
+                    f"best_scores.{game_record['game_type']}_level": game_record['level'],
+                    f"best_scores.{game_record['game_type']}_timestamp": datetime.utcnow()
+                }
+            }
+        )
+
+    except Exception as e:
+        logging.error(f"Error updating user stats: {str(e)}")
+
+@app.route('/api/games/user-stats', methods=['GET'])
+@jwt_required()
+def get_user_game_stats():
+    """Get comprehensive game statistics for the current user"""
+    try:
+        current_user_id = get_jwt_identity()
+
+        # Get basic stats
+        stats = mongo.db.user_stats.find_one({"user_id": ObjectId(current_user_id)})
+        if not stats:
+            return jsonify({
+                "success": True,
+                "stats": {
+                    "total_score": 0,
+                    "games_played": 0,
+                    "best_scores": {},
+                    "category_stats": {
+                        cat.value: {
+                            "games_played": 0,
+                            "total_score": 0,
+                            "average_score": 0
+                        } for cat in GameCategory
+                    }
+                }
+            })
+
+        # Get category stats
+        category_stats = {}
+        for cat in GameCategory:
+            cat_stats = stats.get('stats', {}).get(cat.value, {})
+            games_played = cat_stats.get('games_played', 0)
+            total_score = cat_stats.get('total_score', 0)
+            
+            category_stats[cat.value] = {
+                "games_played": games_played,
+                "total_score": total_score,
+                "average_score": round(total_score / games_played, 2) if games_played > 0 else 0
+            }
+
+        # Get recent games
+        recent_games = list(mongo.db.game_records.find(
+            {"user_id": ObjectId(current_user_id)},
+            sort=[("timestamp", -1)],
+            limit=5
+        ))
+
+        # Format response
+        response = {
+            "success": True,
+            "stats": {
+                "total_score": stats.get('total_score', 0),
+                "games_played": stats.get('games_played', 0),
+                "best_scores": stats.get('best_scores', {}),
+                "category_stats": category_stats,
+                "recent_games": [
+                    {
+                        "game_type": game['game_type'],
+                        "score": game['score'],
+                        "level": game['level'],
+                        "timestamp": game['timestamp'].isoformat()
+                    } for game in recent_games
+                ]
+            }
+        }
+
+        return jsonify(response)
+
+    except Exception as e:
+        logging.error(f"Error getting user stats: {str(e)}")
+        return jsonify({
+            "success": False,
+            "error": str(e)
+        }), 500
+
+@app.route('/api/games/history', methods=['GET'])
+@jwt_required()
+def get_game_history():
+    """Get paginated game history for the user"""
+    try:
+        current_user_id = get_jwt_identity()
+        page = request.args.get('page', 1, type=int)
+        per_page = request.args.get('per_page', 10, type=int)
+        skip = (page - 1) * per_page
+
+        # Get total count
+        total = mongo.db.game_records.count_documents({"user_id": ObjectId(current_user_id)})
+
+        # Get paginated results
+        games = list(mongo.db.game_records.find(
+            {"user_id": ObjectId(current_user_id)},
+            sort=[("timestamp", -1)],
+            skip=skip,
+            limit=per_page
+        ))
+
+        # Format response
+        response = {
+            "success": True,
+            "games": [
+                {
+                    "id": str(game['_id']),
+                    "game_type": game['game_type'],
+                    "level": game['level'],
+                    "score": game['score'],
+                    "timestamp": game['timestamp'].isoformat(),
+                    "details": game.get('details', {})
+                } for game in games
+            ],
+            "pagination": {
+                "page": page,
+                "per_page": per_page,
+                "total": total,
+                "pages": (total + per_page - 1) // per_page
+            }
+        }
+
+        return jsonify(response)
+
+    except Exception as e:
+        logging.error(f"Error getting game history: {str(e)}")
+        return jsonify({
+            "success": False,
+            "error": str(e)
+        }), 500
+
+
+# Add these to your Flask API
+
+@app.route('/api/game-categories', methods=['GET'])
+def get_game_categories():
+    """Get all game categories"""
+    try:
+        categories = list(mongo.db.game_categories.find({}, {'_id': 0}))
+        return jsonify({
+            "success": True,
+            "categories": categories
+        })
+    except Exception as e:
+        logging.error(f"Error getting game categories: {str(e)}")
+        return jsonify({
+            "success": False,
+            "error": str(e)
+        }), 500
+
+
+
+
+
+
+@app.route('/api/signup', methods=['POST'])
+def signup():
+    """User registration endpoint with comprehensive validation"""
+    data = request.get_json()
+    
+    # Required fields check
+    required_fields = [
+        'firstName', 'lastName', 'email', 
+        'password', 'phone', 'specialization',
+        'birthday', 'gender'
+    ]
+    missing_fields = [field for field in required_fields if not data.get(field)]
+    
+    if missing_fields:
+        return jsonify({
+            'error': 'Missing required fields',
+            'missing': missing_fields
+        }), 400
+
+    # Field format validation
+    validations = [
+        ('firstName', data['firstName'], NAME_REGEX, 'Invalid first name (2-50 letters only)'),
+        ('lastName', data['lastName'], NAME_REGEX, 'Invalid last name (2-50 letters only)'),
+        ('email', data['email'], EMAIL_REGEX, 'Invalid email format'),
+        ('phone', data['phone'], PHONE_REGEX, 'Invalid phone number (10-15 digits)'),
+    ]
+    
+    for field, value, pattern, error_msg in validations:
+        if not pattern.match(str(value)):
+            return jsonify({'error': error_msg}), 400
+
+    # Password strength check
+    if len(data['password']) < 8:
+        return jsonify({
+            'error': 'Password must be at least 8 characters'
+        }), 400
+
+    # Birthday validation
+    try:
+        birth_date = datetime.strptime(data['birthday'], '%Y-%m-%d')
+        age = (datetime.now() - birth_date).days // 365
+        if age < MIN_AGE:
+            return jsonify({
+                'error': f'You must be at least {MIN_AGE} years old'
+            }), 400
+    except ValueError:
+        return jsonify({'error': 'Invalid date format (YYYY-MM-DD required)'}), 400
+
+    # Specialization validation
+    specialization = mongo.db.specializations.find_one(
+        {"name": data['specialization'].strip()},
+        {"_id": 0, "type": 1}
+    )
+    if not specialization:
+        return jsonify({"error": "Invalid specialization"}), 400
+
+    # Gender validation
+    if data['gender'].lower() not in GENDERS:
+        return jsonify({'error': 'Invalid gender value'}), 400
+
+    # Email uniqueness check
+    if mongo.db.users.find_one({'email': data['email'].strip().lower()}):
+        return jsonify({'error': 'Email already registered'}), 409
+
+    # Create user document
+    user = {
+        'firstName': data['firstName'].strip(),
+        'lastName': data['lastName'].strip(),
+        'email': data['email'].strip().lower(),
+        'password': generate_password_hash(data['password']),
+        'phone': data['phone'].strip(),
+        'specialization': data['specialization'].strip(),
+        'birthday': birth_date,
+        'gender': data['gender'].lower(),
+        'createdAt': datetime.utcnow(),
+        'updatedAt': datetime.utcnow(),
+        'accountStatus': 'pending',
+        'emailVerified': False,
+        'resetToken': None,
+        'profileComplete': False,
+        'lastLogin': None
+    }
+
+    # Insert user
+    result = mongo.db.users.insert_one(user)
+    user_id = str(result.inserted_id)
+    
+    # Generate JWT token
+    access_token = create_access_token(identity=user_id)
+
+    # Determine user type
+    is_professional = specialization.get('type') == 'professional'
+    redirect_path = '/professional-profile' if is_professional else '/profile-settings2'
+
+    # Prepare response
+    response_data = {
+        'message': 'User registered successfully. Please verify your email.',
+        'user': {
+            'id': user_id,
+            'firstName': user['firstName'],
+            'lastName': user['lastName'],
+            'email': user['email'],
+            'specialization': user['specialization'],
+            'accountType': 'professional' if is_professional else 'patient'
+        },
+        'access_token': access_token,
+        'redirect_to': redirect_path,
+        'is_professional': is_professional
+    }
+    
+    return jsonify(response_data), 201
+
+
+def handle_errors(f):
+    @wraps(f)
+    def wrapper(*args, **kwargs):
+        try:
+            return f(*args, **kwargs)
+        except Exception as e:
+            logging.error(f"API Error: {str(e)}", exc_info=True)
+            return jsonify({
+                'error': 'An unexpected error occurred',
+                'details': str(e) if app.debug else None
+            }), 500
+    return wrapper
+
+@app.route('/api/signup/options', methods=['GET'])
+def signup_options():
+    try:
+        # Debug output
+        print("\n=== MongoDB Debug ===")
+        print("Available collections:", mongo.db.list_collection_names())
+        
+        # Case-insensitive collection access
+        collection_names = mongo.db.list_collection_names()
+        collection_name = next((name for name in collection_names if name.lower() == 'specializations'), None)
+        
+        if not collection_name:
+            return jsonify({"error": "Specializations collection not found"}), 500
+            
+        specs = list(mongo.db[collection_name].find({}, {'_id': 0}))
+        print("Found specializations:", specs)
+        
+        return jsonify({
+            "specializations": specs,
+            "genders": ["male", "female", "other"],
+            "requirements": {
+                "minAge": 13,
+                "password": {
+                    "minLength": 8,
+                    "requirements": [
+                        "uppercase letter",
+                        "number",
+                        "special character"
+                    ]
+                }
+            }
+        })
+        
+    except Exception as e:
+        print("Endpoint error:", str(e))
+        return jsonify({"error": "Server error"}), 500                  
+
+
+@app.route('/api/debug')
+def debug():
+    return jsonify({
+        "db_connection": str(mongo.db.client),
+        "collections": mongo.db.list_collection_names(),
+        "specializations_count": mongo.db.specializations.count_documents({})
+    })
 
 @app.route('/api/login', methods=['POST'])
 def login():
@@ -266,6 +701,94 @@ def login():
     except Exception as e:
         logger.error(f"Login error: {str(e)}", exc_info=True)
         return jsonify({"error": "An unexpected error occurred"}), 500
+
+@app.route('/api/auth/resend-activation', methods=['POST'])
+def resend_activation():
+    try:
+        data = request.get_json()
+        email = data.get('email')
+        
+        if not email:
+            return jsonify({"success": False, "error": "Email is required"}), 400
+
+        user = mongo.db.users.find_one({"email": email})
+        
+        if not user:
+            return jsonify({"success": False, "error": "Email not found"}), 404
+            
+        if user.get('account_active', False):
+            return jsonify({"success": False, "error": "Account is already active"}), 400
+            
+        # Generate new activation token
+        activation_token = secrets.token_urlsafe(32)
+        expiration = datetime.utcnow() + timedelta(hours=24)
+        
+        mongo.db.users.update_one(
+            {"email": email},
+            {"$set": {
+                "activation_token": activation_token,
+                "activation_expires": expiration
+            }}
+        )
+        
+        send_activation_email(email, activation_token) # type: ignore
+        
+        return jsonify({
+            "success": True,
+            "message": "Activation email sent successfully"
+        })
+        
+    except Exception as e:
+        print(f"Error resending activation: {str(e)}")
+        return jsonify({"success": False, "error": str(e)}), 500
+    
+def send_activation_email(email: str, token: str):
+    activation_link = f"https://yourdomain.com/activate?token={token}"
+    
+    subject = "Account Activation Required"
+    body = f"""
+    <h2>Activate Your Account</h2>
+    <p>Please click the link below to activate your account:</p>
+    <a href="{activation_link}">Activate Account</a>
+    <p>This link will expire in 24 hours.</p>
+    """
+    
+    # Implement your email sending logic here
+    # Example using Flask-Mail:
+    msg = Message(subject, recipients=[email])
+    msg.html = body
+    email.send(msg)
+
+
+@app.route('/api/auth/activate', methods=['POST'])
+def activate_account():
+    try:
+        token = request.json.get('token')
+        
+        if not token:
+            return jsonify({"success": False, "error": "Token is required"}), 400
+            
+        user = mongo.db.users.find_one({"activation_token": token})
+        
+        if not user:
+            return jsonify({"success": False, "error": "Invalid token"}), 400
+            
+        if user.get('activation_expires') < datetime.utcnow():
+            return jsonify({"success": False, "error": "Token expired"}), 400
+            
+        mongo.db.users.update_one(
+            {"_id": user["_id"]},
+            {"$set": {"account_active": True},
+             "$unset": {"activation_token": "", "activation_expires": ""}}
+        )
+        
+        return jsonify({"success": True, "message": "Account activated successfully"})
+        
+    except Exception as e:
+        return jsonify({"success": False, "error": str(e)}), 500
+
+
+
 
 @app.route('/api/forgot-password', methods=['POST'])
 def forgot_password():
@@ -375,149 +898,6 @@ def get_signup_options():
         'specializations': SPECIALIZATIONS,
         'genders': GENDERS
     }), 200
-
-@app.route('/api/games/record', methods=['POST'])
-@jwt_required()
-def record_game():
-    """Record a game play session with enhanced data structure"""
-    try:
-        current_user = get_jwt_identity()
-        data = request.get_json()
-        
-        if not data:
-            return jsonify({"error": "No data provided"}), 400
-            
-        # Define required fields based on game category
-        required_fields = ['game_type', 'score']
-        
-        # Additional fields for specific game types
-        if data.get('game_type') in ['flip_card', 'picture_flash', 'eagle_eye', 'color_match',
-                                    'pet_detective', 'word_bubbles', 'speed_match', 'lost_in_migration']:
-            required_fields.extend(['category', 'difficulty', 'time_spent'])
-        
-        missing_fields = [field for field in required_fields if field not in data]
-        
-        if missing_fields:
-            return jsonify({
-                "error": "Missing required fields",
-                "missing": missing_fields
-            }), 400
-        
-        # Validate and convert score
-        try:
-            data['score'] = float(data['score'])
-        except ValueError:
-            return jsonify({"error": "Score must be a number"}), 400
-            
-        # Add additional metadata
-        data['user_id'] = current_user
-        data['timestamp'] = datetime.utcnow()
-        
-        # For cognitive games
-        if data['game_type'] in ['flip_card', 'picture_flash', 'eagle_eye', 'color_match',
-                                'pet_detective', 'word_bubbles', 'speed_match', 'lost_in_migration']:
-            data['category'] = data.get('category', 'cognitive')
-            data['metadata'] = {
-                'difficulty': data.get('difficulty', 1),
-                'level': data.get('level', 'easy'),
-                'time_spent': data.get('time_spent', 0),
-                'moves': data.get('moves', 0),
-                'streak': data.get('streak', 0)
-            }
-        
-        # Insert the record
-        record_id = mongo.db.game_records.insert_one(data).inserted_id
-        
-        return jsonify({
-            "status": "success",
-            "message": "Game recorded",
-            "record_id": str(record_id),
-            "game_type": data['game_type'],
-            "category": data.get('category', 'unknown'),
-            "score": data['score'],
-            "timestamp": data['timestamp'].isoformat()
-        }), 201
-        
-    except Exception as e:
-        logger.error(f"Game record error: {str(e)}", exc_info=True)
-        return jsonify({
-            "status": "error",
-            "error": "Failed to record game",
-            "details": str(e) if app.debug else None
-        }), 500
-
-
-@app.route('/api/games/history/<game_type>', methods=['GET'])
-@jwt_required()
-def get_game_history(game_type):
-    """Get user's game history with enhanced filtering"""
-    try:
-        current_user = get_jwt_identity()
-        
-        # Pagination
-        limit = min(int(request.args.get('limit', 10)), 50)
-        page = max(int(request.args.get('page', 1)), 1)
-        skip = (page - 1) * limit
-        
-        # Additional filters
-        difficulty = request.args.get('difficulty')
-        time_range = request.args.get('time_range')  # e.g., '7d', '30d', 'all'
-        
-        # Base query
-        query = {
-            "user_id": current_user,
-            "game_type": game_type
-        }
-        
-        # Add difficulty filter if provided
-        if difficulty:
-            if game_type in ['flip_card', 'picture_flash', 'eagle_eye', 'color_match',
-                           'pet_detective', 'word_bubbles', 'speed_match', 'lost_in_migration']:
-                query['metadata.difficulty'] = int(difficulty)
-        
-        # Add time range filter if provided
-        if time_range and time_range != 'all':
-            try:
-                days = int(time_range[:-1])
-                time_filter = datetime.utcnow() - timedelta(days=days)
-                query['timestamp'] = {'$gte': time_filter}
-            except:
-                pass
-        
-        # Get records with projection to exclude sensitive fields
-        records = list(mongo.db.game_records.find(
-            query,
-            {"_id": 0, "user_id": 0}
-        ).sort("timestamp", -1).skip(skip).limit(limit))
-        
-        # Convert datetime and add additional processing
-        for record in records:
-            record['timestamp'] = record['timestamp'].isoformat()
-            
-            # Calculate performance rating for cognitive games
-            if record.get('category') == 'cognitive':
-                base_score = record['score']
-                difficulty_factor = record['metadata'].get('difficulty', 1)
-                record['performance'] = min(100, base_score / (10 * difficulty_factor))
-        
-        return jsonify({
-            "status": "success",
-            "game_type": game_type,
-            "category": records[0].get('category', 'unknown') if records else 'unknown',
-            "count": len(records),
-            "total": mongo.db.game_records.count_documents(query),
-            "page": page,
-            "results": records
-        }), 200
-        
-    except Exception as e:
-        logger.error(f"History fetch error: {str(e)}")
-        return jsonify({
-            "status": "error",
-            "error": "Failed to get history",
-            "details": str(e) if app.debug else None
-        }), 500
-
 
 
 @app.route('/api/users/<user_id>', methods=['GET'])
@@ -909,6 +1289,381 @@ def init_specializations():
             {'name': 'Patient', 'type': 'patient'}
         ]
         mongo.db.specializations.insert_many(default_specializations)
+
+
+@app.route('/api/games/categories', methods=['GET'])
+def get_all_game_categories():
+    """Get all game categories with their games"""
+    try:
+        categories = list(mongo.db.game_categories.find({}))
+        
+        # Convert ObjectId to string and format the response
+        formatted_categories = []
+        for category in categories:
+            category['_id'] = str(category['_id'])
+            formatted_categories.append(category)
+        
+        return jsonify({
+            "success": True,
+            "categories": formatted_categories
+        })
+    except Exception as e:
+        return jsonify({
+            "success": False,
+            "error": str(e)
+        }), 500
+
+@app.route('/api/games/categories', methods=['POST'])
+@jwt_required()
+def create_game_category():
+    """Create a new game category (admin only)"""
+    try:
+        current_user_id = get_jwt_identity()
+        user = mongo.db.users.find_one({"_id": ObjectId(current_user_id)})
+        
+        if not user or not user.get('is_admin', False):
+            return jsonify({"error": "Unauthorized"}), 403
+            
+        data = request.get_json()
+        
+        required_fields = ['name', 'description', 'icon', 'tab']
+        missing_fields = [field for field in required_fields if field not in data]
+        
+        if missing_fields:
+            return jsonify({
+                "error": "Missing required fields",
+                "missing": missing_fields
+            }), 400
+            
+        # Validate tab value
+        if data['tab'] not in [cat.value for cat in GameCategory]:
+            return jsonify({
+                "error": "Invalid game category tab",
+                "valid_tabs": [cat.value for cat in GameCategory]
+            }), 400
+            
+        # Check if category already exists
+        if mongo.db.game_categories.find_one({"tab": data['tab']}):
+            return jsonify({
+                "error": "Game category with this tab already exists"
+            }), 409
+            
+        category = {
+            "name": data['name'],
+            "description": data['description'],
+            "icon": data['icon'],
+            "tab": data['tab'],
+            "games": data.get('games', []),
+            "created_at": datetime.utcnow(),
+            "updated_at": datetime.utcnow()
+        }
+        
+        result = mongo.db.game_categories.insert_one(category)
+        
+        return jsonify({
+            "success": True,
+            "message": "Game category created successfully",
+            "category_id": str(result.inserted_id)
+        }), 201
+        
+    except Exception as e:
+        return jsonify({
+            "success": False,
+            "error": str(e)
+        }), 500
+
+@app.route('/api/games/categories/<tab>', methods=['PUT'])
+@jwt_required()
+def update_game_category(tab):
+    """Update a game category (admin only)"""
+    try:
+        current_user_id = get_jwt_identity()
+        user = mongo.db.users.find_one({"_id": ObjectId(current_user_id)})
+        
+        if not user or not user.get('is_admin', False):
+            return jsonify({"error": "Unauthorized"}), 403
+            
+        data = request.get_json()
+        
+        if not data:
+            return jsonify({"error": "No data provided"}), 400
+            
+        updates = {
+            "name": data.get('name'),
+            "description": data.get('description'),
+            "icon": data.get('icon'),
+            "updated_at": datetime.utcnow()
+        }
+        
+        # Remove None values
+        updates = {k: v for k, v in updates.items() if v is not None}
+        
+        result = mongo.db.game_categories.update_one(
+            {"tab": tab},
+            {"$set": updates}
+        )
+        
+        if result.modified_count == 0:
+            return jsonify({
+                "success": False,
+                "error": "Category not found or no changes made"
+            }), 404
+            
+        return jsonify({
+            "success": True,
+            "message": "Category updated successfully"
+        })
+        
+    except Exception as e:
+        return jsonify({
+            "success": False,
+            "error": str(e)
+        }), 500
+
+@app.route('/api/games/categories/<tab>/games', methods=['POST'])
+@jwt_required()
+def add_game_to_category(tab):
+    """Add a game to a category (admin only)"""
+    try:
+        current_user_id = get_jwt_identity()
+        user = mongo.db.users.find_one({"_id": ObjectId(current_user_id)})
+        
+        if not user or not user.get('is_admin', False):
+            return jsonify({"error": "Unauthorized"}), 403
+            
+        data = request.get_json()
+        
+        required_fields = ['name', 'type', 'description']
+        missing_fields = [field for field in required_fields if field not in data]
+        
+        if missing_fields:
+            return jsonify({
+                "error": "Missing required fields",
+                "missing": missing_fields
+            }), 400
+            
+        # Validate game type
+        if data['type'] not in [t.value for t in SpecificGameType]:
+            return jsonify({
+                "error": "Invalid game type",
+                "valid_types": [t.value for t in SpecificGameType]
+            }), 400
+            
+        # Check if game already exists in category
+        category = mongo.db.game_categories.find_one({"tab": tab})
+        if not category:
+            return jsonify({"error": "Category not found"}), 404
+            
+        if any(game['type'] == data['type'] for game in category.get('games', [])):
+            return jsonify({
+                "error": "Game with this type already exists in category"
+            }), 409
+            
+        game = {
+            "name": data['name'],
+            "type": data['type'],
+            "description": data['description']
+        }
+        
+        result = mongo.db.game_categories.update_one(
+            {"tab": tab},
+            {"$push": {"games": game}, "$set": {"updated_at": datetime.utcnow()}}
+        )
+        
+        return jsonify({
+            "success": True,
+            "message": "Game added to category successfully"
+        })
+        
+    except Exception as e:
+        return jsonify({
+            "success": False,
+            "error": str(e)
+        }), 500
+
+@app.route('/api/games/levels', methods=['GET'])
+def get_game_levels():
+    """Get levels for a specific game type"""
+    try:
+        game_type = request.args.get('game_type')
+        
+        if not game_type:
+            return jsonify({
+                "error": "game_type parameter is required",
+                "valid_types": [t.value for t in SpecificGameType]
+            }), 400
+            
+        levels = list(mongo.db.game_levels.find({"game_type": game_type}))
+        
+        # Convert ObjectId to string
+        formatted_levels = []
+        for level in levels:
+            level['_id'] = str(level['_id'])
+            formatted_levels.append(level)
+        
+        return jsonify({
+            "success": True,
+            "levels": formatted_levels
+        })
+        
+    except Exception as e:
+        return jsonify({
+            "success": False,
+            "error": str(e)
+        }), 500
+
+@app.route('/api/games/levels', methods=['POST'])
+@jwt_required()
+def create_game_level():
+    """Create a new game level (admin only)"""
+    try:
+        current_user_id = get_jwt_identity()
+        user = mongo.db.users.find_one({"_id": ObjectId(current_user_id)})
+        
+        if not user or not user.get('is_admin', False):
+            return jsonify({"error": "Unauthorized"}), 403
+            
+        data = request.get_json()
+        
+        required_fields = ['name', 'difficulty', 'description', 'settings', 'game_type']
+        missing_fields = [field for field in required_fields if field not in data]
+        
+        if missing_fields:
+            return jsonify({
+                "error": "Missing required fields",
+                "missing": missing_fields
+            }), 400
+            
+        # Validate game type
+        if data['game_type'] not in [t.value for t in SpecificGameType]:
+            return jsonify({
+                "error": "Invalid game type",
+                "valid_types": [t.value for t in SpecificGameType]
+            }), 400
+            
+        level = {
+            "name": data['name'],
+            "difficulty": data['difficulty'],
+            "description": data['description'],
+            "settings": data['settings'],
+            "game_type": data['game_type'],
+            "created_at": datetime.utcnow(),
+            "updated_at": datetime.utcnow()
+        }
+        
+        result = mongo.db.game_levels.insert_one(level)
+        
+        return jsonify({
+            "success": True,
+            "message": "Game level created successfully",
+            "level_id": str(result.inserted_id)
+        }), 201
+        
+    except Exception as e:
+        return jsonify({
+            "success": False,
+            "error": str(e)
+        }), 500
+
+@app.route('/api/games/picture-levels', methods=['GET'])
+def get_picture_levels():
+    """Get all picture levels"""
+    try:
+        levels = list(mongo.db.picture_levels.find({}))
+        
+        # Convert ObjectId to string and format the response
+        formatted_levels = []
+        for level in levels:
+            level['_id'] = str(level['_id'])
+            formatted_levels.append(level)
+        
+        return jsonify({
+            "success": True,
+            "levels": formatted_levels
+        })
+    except Exception as e:
+        return jsonify({
+            "success": False,
+            "error": str(e)
+        }), 500
+
+@app.route('/api/games/picture-levels', methods=['POST'])
+@jwt_required()
+def create_picture_level():
+    """Create a new picture level (admin only)"""
+    try:
+        current_user_id = get_jwt_identity()
+        user = mongo.db.users.find_one({"_id": ObjectId(current_user_id)})
+        
+        if not user or not user.get('is_admin', False):
+            return jsonify({"error": "Unauthorized"}), 403
+            
+        data = request.get_json()
+        
+        required_fields = ['name', 'viewTime', 'questionsCount', 'scoreMultiplier']
+        missing_fields = [field for field in required_fields if field not in data]
+        
+        if missing_fields:
+            return jsonify({
+                "error": "Missing required fields",
+                "missing": missing_fields
+            }), 400
+            
+        level = {
+            "name": data['name'],
+            "viewTime": data['viewTime'],
+            "questionsCount": data['questionsCount'],
+            "scoreMultiplier": data['scoreMultiplier'],
+            "images": data.get('images', []),
+            "created_at": datetime.utcnow(),
+            "updated_at": datetime.utcnow()
+        }
+        
+        result = mongo.db.picture_levels.insert_one(level)
+        
+        return jsonify({
+            "success": True,
+            "message": "Picture level created successfully",
+            "level_id": str(result.inserted_id)
+        }), 201
+        
+    except Exception as e:
+        return jsonify({
+            "success": False,
+            "error": str(e)
+        }), 500
+
+# Add to your existing initialization
+@app.before_request
+def initialize_data():
+    """Initialize application data"""
+    try:
+        # Initialize specializations
+        init_specializations()
+        
+        # Initialize sample questions
+        Question.initialize_sample_questions()
+        
+        # Initialize game data
+        init_default_game_data() # type: ignore
+        
+        # Create indexes
+        mongo.db.users.create_index("email", unique=True)
+        mongo.db.game_records.create_index([("user_id", 1)])
+        mongo.db.game_records.create_index([("game_type", 1)])
+        mongo.db.game_records.create_index([("timestamp", -1)])
+        mongo.db.questions.create_index([("category", 1)])
+        mongo.db.questions.create_index([("difficulty", 1)])
+        mongo.db.questions.create_index([("created_at", -1)])
+        mongo.db.game_categories.create_index([("tab", 1)], unique=True)
+        mongo.db.game_levels.create_index([("game_type", 1)])
+        mongo.db.game_levels.create_index([("difficulty", 1)])
+        mongo.db.picture_levels.create_index([("name", 1)], unique=True)
+        
+        logger.info("Application initialization completed successfully")
+    except Exception as e:
+        logger.error(f"Initialization error: {str(e)}")
+
 
 # Initialize data when app starts
 @app.before_request

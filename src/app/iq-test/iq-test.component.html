@@ -27,6 +27,7 @@
       *ngIf="currentView === 'results'"
       [score]="score"
       [testType]="currentTestType"
+      [totalQuestions]="totalQuestions"
       (retryTest)="restartTest()"
       (newTest)="selectNewTest()">
     </app-results>

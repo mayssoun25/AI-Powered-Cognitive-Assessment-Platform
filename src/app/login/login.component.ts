@@ -24,6 +24,7 @@ export class LoginComponent implements AfterViewInit {
   isLoading = false;
   errorMessage: string | null = null;
   showPassword = false;
+  showResendActivation = false;
 
   constructor(
     private fb: FormBuilder,
@@ -42,70 +43,69 @@ export class LoginComponent implements AfterViewInit {
   }
 
   private initializeFormAnimations(): void {
-    const inputs = document.querySelectorAll('.input-field input');
-    inputs.forEach(input => {
-      input.addEventListener('focus', this.handleInputFocus);
-      input.addEventListener('blur', this.handleInputBlur);
-    });
-    console.log('Attempting login with:', { 
-      email: this.loginForm.value.email,
-      password: this.loginForm.value.password 
-    });
+    setTimeout(() => {
+      const inputs = document.querySelectorAll('.input-field input');
+      inputs.forEach(input => {
+        if (input) {
+          input.addEventListener('focus', (e) => this.handleInputFocus(e));
+          input.addEventListener('blur', (e) => this.handleInputBlur(e));
+        }
+      });
+    }, 100);
   }
 
-  private handleInputFocus(event: Event): void {
+  // Change from private to public
+  handleInputFocus(event: Event): void {
     const input = event.target as HTMLInputElement;
     const label = input.nextElementSibling as HTMLLabelElement;
-    label.classList.add('active');
-  }
-
-  private handleInputBlur(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const label = input.nextElementSibling as HTMLLabelElement;
-    if (!input.value) {
-      label.classList.remove('active');
+    if (label) {
+      label.classList.add('active');
     }
   }
 
-  
+  // Change from private to public
+  handleInputBlur(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const label = input.nextElementSibling as HTMLLabelElement;
+    if (label && !input.value) {
+      label.classList.remove('active');
+    }
+  }
 
   onSubmit() {
     if (this.loginForm.valid) {
       this.isLoading = true;
       this.errorMessage = null;
+      this.showResendActivation = false;
       
       const { email, password } = this.loginForm.value;
       
-      console.log('Login attempt with:', { email }); // Don't log password
-      
       this.authService.login(email, password).subscribe({
-        next: () => {
+        next: (response) => {
           this.isLoading = false;
           const user = this.authService.getCurrentUser();
           
           if (user?.accountStatus !== 'active') {
-            this.errorMessage = 'Account is not active';
+            this.errorMessage = 'Account is not active. Please check your email for activation link.';
+            this.showResendActivation = true;
             return;
           }
-  
-          // Redirect based on specialization
-          const route = user?.specialization?.toLowerCase() === 'patient'
-            ? '/profile-settings2'
-            : '/professional-profile';
-            
-          this.router.navigate([route]);
+
+          this.redirectUser(user);
         },
         error: (error) => {
           this.isLoading = false;
-          console.error('Login component error:', error);
+          console.error('Login error:', error);
           
-          // Enhanced error messages
-          if (error.status === 401) {
-            this.errorMessage = 'Invalid email or password. Please try again.';
-          } else if (error.status === 403) {
-            this.errorMessage = 'Account is inactive. Please contact support.';
+          if (error.error?.error === 'Account is not active' || error.status === 403) {
+            this.errorMessage = 'Account is not active. Please check your email for activation link.';
+            this.showResendActivation = true;
+          } else if (error.status === 401) {
+            this.errorMessage = 'Invalid email or password';
+          } else if (error.status === 0) {
+            this.errorMessage = 'Network error. Please check your internet connection.';
           } else {
-            this.errorMessage = error.error || 'Login failed. Please try again later.';
+            this.errorMessage = 'Login failed. Please try again later.';
           }
         }
       });
@@ -113,6 +113,44 @@ export class LoginComponent implements AfterViewInit {
       this.markFormGroupTouched(this.loginForm);
       this.errorMessage = 'Please fill all required fields correctly.';
     }
+  }
+
+resendActivation() {
+  const email = this.loginForm.get('email')?.value;
+  if (email) {
+    this.isLoading = true;
+    this.errorMessage = null;
+    
+    this.authService.resendActivation(email).subscribe({
+      next: () => {
+        this.isLoading = false;
+        this.showResendActivation = false;
+        // Show success message
+        this.showTemporaryMessage('Activation email sent. Please check your inbox.');
+      },
+      error: (err) => {
+        this.isLoading = false;
+        this.errorMessage = err.error;
+        console.error('Resend activation error:', err);
+      }
+    });
+  }
+}
+
+private showTemporaryMessage(message: string, duration: number = 5000): void {
+  this.errorMessage = message;
+  setTimeout(() => {
+    if (this.errorMessage === message) {
+      this.errorMessage = null;
+    }
+  }, duration);
+}
+
+  private redirectUser(user: any): void {
+    const route = user?.specialization?.toLowerCase() === 'patient'
+      ? '/profile-settings2'
+      : '/professional-profile';
+    this.router.navigate([route]);
   }
 
   togglePasswordVisibility(): void {
@@ -126,20 +164,6 @@ export class LoginComponent implements AfterViewInit {
         this.markFormGroupTouched(control);
       }
     });
-  }
-
-  private handleError(error: any): void {
-    console.error('Full error object:', error);
-    
-    if (error.error === 'Invalid email or password') {
-      this.errorMessage = 'The email or password you entered is incorrect.';
-    } else if (error.status === 401) {
-      this.errorMessage = 'Authentication failed. Please check your credentials.';
-    } else {
-      this.errorMessage = error.details || 
-                        error.message || 
-                        'Connection problem. Please try again.';
-    }
   }
 
   get email() {

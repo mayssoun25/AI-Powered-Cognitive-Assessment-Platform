@@ -16,14 +16,14 @@ import { throwError } from 'rxjs';
 })
 export class TestPageComponent implements OnInit, OnDestroy {
   @Input() testType: TestCategory = 'logical';
-  @Output() testCompleted = new EventEmitter<number>();
+  @Output() testCompleted = new EventEmitter<{score: number, answered: number}>();
   @Output() cancelTest = new EventEmitter<void>();
 
   // Component state
   memorizationPhase = false;
   memorizationTimer: any;
   memorizationTime = 5000; // 5 seconds for memorization
-  showMemorizationContent = false; // Fixed variable name (was showMemorization_content)
+  showMemorizationContent = false;
   currentTestIndex = 0;
   currentTest: IQQuestion | null = null;
   selectedOption = '';
@@ -32,20 +32,19 @@ export class TestPageComponent implements OnInit, OnDestroy {
   isTestCompleted = false;
   score = 0;
   totalQuestions = 0;
+  questionsAnswered = 0;
   showNextButton = false;
   allQuestions: IQQuestion[] = [];
   loading = true;
   error = '';
 
   constructor(private iqTestService: IqTestService) {}
+
   ngOnDestroy(): void {
-    // Clear any active timers to prevent memory leaks
     if (this.memorizationTimer) {
       clearTimeout(this.memorizationTimer);
       this.memorizationTimer = null;
     }
-    
-    // Clean up any other resources if needed
   }
 
   ngOnInit() {
@@ -56,12 +55,8 @@ export class TestPageComponent implements OnInit, OnDestroy {
     this.loading = true;
     this.error = '';
     
-    console.log(`Fetching questions for type: ${this.testType}`);
-    
     this.iqTestService.getQuestions(this.testType).subscribe({
       next: (response: any) => {
-        console.log('API Response:', response);
-        
         if (!response?.questions?.length || response.questions.length < 16) {
           this.error = 'Not enough questions available for this test type';
           this.allQuestions = [];
@@ -84,6 +79,7 @@ export class TestPageComponent implements OnInit, OnDestroy {
     this.totalQuestions = this.allQuestions.length;
     this.currentTestIndex = 0;
     this.score = 0;
+    this.questionsAnswered = 0;
     this.loadCurrentQuestion();
   }
 
@@ -154,7 +150,12 @@ export class TestPageComponent implements OnInit, OnDestroy {
     if (!this.selectedOption || !this.currentTest) return;
     
     this.isCorrect = this.selectedOption === this.currentTest.correct_answer;
-    if (this.isCorrect) this.score++;
+    this.questionsAnswered++; // Increment answered count
+    
+    if (this.isCorrect) {
+      this.score++;
+    }
+    
     this.showNextButton = true;
     
     setTimeout(() => {
@@ -166,7 +167,10 @@ export class TestPageComponent implements OnInit, OnDestroy {
   completeTest(): void {
     const finalScore = Math.floor((this.score / this.totalQuestions) * 100);
     this.isTestCompleted = true;
-    this.testCompleted.emit(finalScore);
+    this.testCompleted.emit({
+      score: finalScore,
+      answered: this.questionsAnswered
+    });
   }
 
   getDifficultyLevel(difficulty: Difficulty): string {
