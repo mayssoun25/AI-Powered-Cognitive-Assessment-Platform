@@ -19,7 +19,7 @@ interface User {
   lastName: string;
   email: string;
   phone: string;
-  specialization: string;
+  specialization: string | string[];
   gender: string;
   accountStatus?: string; // Make optional to match imported User type
   createdAt: string;

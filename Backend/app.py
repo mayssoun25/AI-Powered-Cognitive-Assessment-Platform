@@ -48,7 +48,7 @@ CORS(app, resources={
         "allow_headers": ["Authorization", "Content-Type"],
         "supports_credentials": True
     },
-     r"/questions": {"origins": "http://localhost:4200"}  # Specific for questions
+     r"/questions": {"origins": "http://localhost:4200"}  
 
 })
 
@@ -222,7 +222,7 @@ def init_default_game_data():
     except Exception as e:
         logging.error(f"Game data initialization error: {str(e)}")
 
-        
+
 # ==================== Cognitive Games APIs ====================
 
 @app.route('/api/games/save-result', methods=['POST'])
@@ -1632,6 +1632,51 @@ def create_picture_level():
             "success": False,
             "error": str(e)
         }), 500
+
+@app.route('/api/professionals/<professional_id>', methods=['GET'])
+@jwt_required(optional=True)
+def get_professional(professional_id):
+    """Get professional profile data"""
+    try:
+        # Validate ID format
+        if not ObjectId.is_valid(professional_id):
+            return jsonify({"error": "Invalid professional ID format"}), 400
+
+        # Find the professional user
+        professional = mongo.db.users.find_one(
+            {
+                "_id": ObjectId(professional_id),
+                "specialization": {
+                    "$in": ["Health Professional", "Psychiatrist", "Psychologist", "Researcher", "Therapist"]
+                }
+            },
+            {
+                "password": 0,
+                "resetToken": 0,
+                "emailVerified": 0
+            }
+        )
+
+        if not professional:
+            return jsonify({"error": "Professional not found"}), 404
+
+        # Convert ObjectId and datetime to strings
+        professional['_id'] = str(professional['_id'])
+        if 'birthday' in professional:
+            professional['birthday'] = professional['birthday'].isoformat()
+        if 'createdAt' in professional:
+            professional['createdAt'] = professional['createdAt'].isoformat()
+        if 'updatedAt' in professional:
+            professional['updatedAt'] = professional['updatedAt'].isoformat()
+
+        return jsonify(professional), 200
+
+    except Exception as e:
+        logger.error(f"Error fetching professional: {str(e)}")
+        return jsonify({"error": "An unexpected error occurred"}), 500
+    
+
+
 
 # Add to your existing initialization
 @app.before_request

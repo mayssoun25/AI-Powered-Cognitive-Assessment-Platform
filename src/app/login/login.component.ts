@@ -6,6 +6,8 @@ import { HeaderComponent } from '../header/header.component';
 import { FooterComponent } from '../footer/footer.component';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule } from '@angular/forms';
+import { filter, take } from 'rxjs/operators';
+
 
 @Component({
   selector: 'app-login',
@@ -72,86 +74,68 @@ export class LoginComponent implements AfterViewInit {
     }
   }
 
-  onSubmit() {
-    if (this.loginForm.valid) {
-      this.isLoading = true;
-      this.errorMessage = null;
-      this.showResendActivation = false;
-      
-      const { email, password } = this.loginForm.value;
-      
-      this.authService.login(email, password).subscribe({
-        next: (response) => {
-          this.isLoading = false;
-          const user = this.authService.getCurrentUser();
-          
+onSubmit() {
+  if (this.loginForm.valid) {
+    this.isLoading = true;
+    this.errorMessage = null;
+    this.showResendActivation = false;
+    
+    const { email, password } = this.loginForm.value;
+    
+    this.authService.login(email, password).subscribe({
+      next: (response) => {
+        this.isLoading = false;
+        
+        this.authService.currentUser$.pipe(
+          filter(user => !!user), 
+          take(1) 
+        ).subscribe(user => {
           if (user?.accountStatus !== 'active') {
             this.errorMessage = 'Account is not active. Please check your email for activation link.';
             this.showResendActivation = true;
             return;
           }
-
           this.redirectUser(user);
-        },
-        error: (error) => {
-          this.isLoading = false;
-          console.error('Login error:', error);
-          
-          if (error.error?.error === 'Account is not active' || error.status === 403) {
-            this.errorMessage = 'Account is not active. Please check your email for activation link.';
-            this.showResendActivation = true;
-          } else if (error.status === 401) {
-            this.errorMessage = 'Invalid email or password';
-          } else if (error.status === 0) {
-            this.errorMessage = 'Network error. Please check your internet connection.';
-          } else {
-            this.errorMessage = 'Login failed. Please try again later.';
-          }
-        }
-      });
-    } else {
-      this.markFormGroupTouched(this.loginForm);
-      this.errorMessage = 'Please fill all required fields correctly.';
-    }
-  }
-
-resendActivation() {
-  const email = this.loginForm.get('email')?.value;
-  if (email) {
-    this.isLoading = true;
-    this.errorMessage = null;
-    
-    this.authService.resendActivation(email).subscribe({
-      next: () => {
-        this.isLoading = false;
-        this.showResendActivation = false;
-        // Show success message
-        this.showTemporaryMessage('Activation email sent. Please check your inbox.');
+        });
       },
-      error: (err) => {
+      error: (error) => {
         this.isLoading = false;
-        this.errorMessage = err.error;
-        console.error('Resend activation error:', err);
+        console.error('Login error:', error);
+        
+        if (error.error?.error === 'Account is not active' || error.status === 403) {
+          this.errorMessage = 'Account is not active. Please check your email for activation link.';
+          this.showResendActivation = true;
+        } else if (error.status === 401) {
+          this.errorMessage = 'Invalid email or password';
+        } else if (error.status === 0) {
+          this.errorMessage = 'Network error. Please check your internet connection.';
+        } else {
+          this.errorMessage = 'Login failed. Please try again later.';
+        }
       }
     });
+  } else {
+    this.markFormGroupTouched(this.loginForm);
+    this.errorMessage = 'Please fill all required fields correctly.';
   }
 }
 
-private showTemporaryMessage(message: string, duration: number = 5000): void {
-  this.errorMessage = message;
-  setTimeout(() => {
-    if (this.errorMessage === message) {
-      this.errorMessage = null;
+
+
+private redirectUser(user: any): void {
+  const route = user?.specialization?.toLowerCase() === 'patient'
+    ? '/profile-settings2'
+    : '/professional-profile';
+  
+  this.router.navigate([route]).then(navResult => {
+    if (!navResult) {
+      console.error('Navigation failed to:', route);
+      this.router.navigate(['/']);
     }
-  }, duration);
+  }).catch(err => {
+    console.error('Navigation error:', err);
+  });
 }
-
-  private redirectUser(user: any): void {
-    const route = user?.specialization?.toLowerCase() === 'patient'
-      ? '/profile-settings2'
-      : '/professional-profile';
-    this.router.navigate([route]);
-  }
 
   togglePasswordVisibility(): void {
     this.showPassword = !this.showPassword;
@@ -173,4 +157,7 @@ private showTemporaryMessage(message: string, duration: number = 5000): void {
   get password() {
     return this.loginForm.get('password');
   }
+
+
+  
 }
