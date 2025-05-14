@@ -1,36 +1,124 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { UserScoresService } from './user-scores.service';
+import { HttpClientModule } from '@angular/common/http';
+import { AuthService } from '../login/auth.service';
+import { FormsModule } from '@angular/forms';
+import { NgModel } from '@angular/forms';
+
+
+interface Score {
+  category: string;
+  score: number;
+  level?: string;
+  icon?: string;
+  color?: string;
+  type: 'game' | 'iq';
+}
+
+interface HistoryItem {
+  date: string;
+  category: string;
+  testName: string;
+  score: string;
+  type: 'game' | 'iq';
+}
 
 @Component({
   selector: 'app-user-scores-history',
+  standalone: true,
   templateUrl: './user-scores-history.component.html',
   styleUrls: ['./user-scores-history.component.css'],
-  imports: [CommonModule]
+  imports: [CommonModule, HttpClientModule, FormsModule]
 })
 export class UserScoresHistoryComponent implements OnInit {
-  scores = [
-    { category: 'Memory', score: 70, level: 'Intermediate', icon: 'brain', color: 'primary' },
-    { category: 'Speed', score: 40, level: 'Medium', icon: 'tachometer-alt', color: 'warning' },
-    { category: 'Problem-Solving', score: 30, level: 'Weak', icon: 'puzzle-piece', color: 'danger' },
-    { category: 'Attention', score: 90, level: 'Advanced', icon: 'eye', color: 'success' }
-  ];
-
-  history = [
-    { date: '26/04/2025', category: 'Memory', game: 'Flip Cards', score: '50%' },
-    { date: '25/04/2025', category: 'Speed', game: 'Reaction Test', score: '65%' },
-    { date: '24/04/2025', category: 'Problem-Solving', game: 'Puzzle Challenge', score: '30%' },
-    { date: '23/04/2025', category: 'Attention', game: 'Spot the Difference', score: '85%' }
-  ];
-
+  scores: Score[] = [];
+  history: HistoryItem[] = [];
   currentPage = 1;
   itemsPerPage = 5;
+  isLoading = true;
+  error: string | null = null;
+  averageScore: number | null = null;
 
-  constructor() { }
+  constructor(
+    private scoresService: UserScoresService,
+    private authService: AuthService
+  ) { }
 
   ngOnInit(): void {
-    console.log('History:', this.history); // Check if history has data
-    console.log('Average Score:', this.averageScore); // Check average score
-    console.log('Gamification Levels:', this.gamificationLevels); // Check gamification levels
+    this.loadUserData();
+  }
+
+ loadUserData(): void {
+  // Get the current user object
+  const currentUser = this.authService.getCurrentUser();
+  
+  if (!currentUser || !currentUser.id) {
+    this.error = 'User not authenticated';
+    this.isLoading = false;
+    return;
+  }
+
+  const userId = currentUser.id;
+
+  // Load scores data
+  this.scoresService.getUserScores(userId).subscribe({
+    next: (scores) => {
+      this.scores = scores;
+      this.calculateAverageScore();
+    },
+    error: (err) => {
+      console.error('Error loading scores:', err);
+      this.error = 'Failed to load scores';
+      this.isLoading = false;
+    }
+  });
+
+  // Load history data
+  this.scoresService.getUserHistory(userId).subscribe({
+    next: (history) => {
+      this.history = history;
+      this.isLoading = false;
+    },
+    error: (err) => {
+      console.error('Error loading history:', err);
+      this.error = 'Failed to load history';
+      this.isLoading = false;
+    }
+  });
+}
+
+// Add these methods to your component class
+getGameScores(): Score[] {
+  return this.scores.filter(s => s.type === 'game');
+}
+
+getIqScores(): Score[] {
+  return this.scores.filter(s => s.type === 'iq');
+}
+
+hasGameScores(): boolean {
+  return this.getGameScores().length > 0;
+}
+
+hasIqScores(): boolean {
+  return this.getIqScores().length > 0;
+}
+
+
+
+  calculateAverageScore(): void {
+    try {
+      if (this.scores.length > 0) {
+        const total = this.scores.reduce((acc, score) => acc + score.score, 0);
+        this.averageScore = Math.round(total / this.scores.length);
+      } else {
+        this.averageScore = null;
+      }
+    } catch (error) {
+      console.error('Error calculating average score:', error);
+      this.averageScore = null;
+    }
   }
 
   get paginatedHistory() {
@@ -50,58 +138,59 @@ export class UserScoresHistoryComponent implements OnInit {
 
   getPageNumbers(): number[] {
     const totalPages = this.getTotalPages();
+    if (totalPages <= 1) return [];
+    
     const pages: number[] = [];
-
-    // Always show first page
-    if (totalPages > 1) pages.push(1);
-
-    // Show pages around current page
-    const startPage = Math.max(2, this.currentPage - 1);
-    const endPage = Math.min(totalPages - 1, this.currentPage + 1);
-
+    const range = 2;
+    
+    pages.push(1);
+    
+    const startPage = Math.max(2, this.currentPage - range);
+    const endPage = Math.min(totalPages - 1, this.currentPage + range);
+    
+    if (startPage > 2) pages.push(-1);
+    
     for (let i = startPage; i <= endPage; i++) {
-      if (i > 1 && i < totalPages) {
-        pages.push(i);
-      }
+      pages.push(i);
     }
-
-    // Always show last page
-    if (totalPages > 1) {
-      pages.push(totalPages);
-    }
-
-    console.log('Page Numbers:', pages); // Log pages for debugging
+    
+    if (endPage < totalPages - 1) pages.push(-1);
+    
+    if (totalPages > 1) pages.push(totalPages);
+    
     return pages;
   }
 
-  // Updates the gamification level based on score
-  getGamificationLevel(score: number) {
-    if (score >= 85) {
-      return { name: 'Advanced', minScore: 85, maxScore: 100, icon: 'fas fa-star', color: 'danger' };
-    } else if (score >= 70) {
-      return { name: 'Intermediate', minScore: 70, maxScore: 84, icon: 'fas fa-medal', color: 'primary' };
-    } else if (score >= 50) {
-      return { name: 'Medium', minScore: 50, maxScore: 69, icon: 'fas fa-trophy', color: 'warning' };
-    } else {
-      return { name: 'Beginner', minScore: 0, maxScore: 49, icon: 'fas fa-user', color: 'success' };
-    }
-  }
-
-  // Color logic based on level
-  getLevelColor(score: number): string {
-    const level = this.getGamificationLevel(score);
-    return level.color;
-  }
-
-  get averageScore(): number {
-    const totalScore = this.scores.reduce((acc, score) => acc + score.score, 0);
-    return totalScore / this.scores.length;
-  }
-
   get gamificationLevels() {
-    if (this.averageScore) {
-      return this.scores.map(score => this.getGamificationLevel(score.score));
-    }
-    return [];
+    return [
+      { 
+        name: 'Beginner', 
+        minScore: 0, 
+        maxScore: 49, 
+        icon: 'fas fa-user', 
+        color: 'success' 
+      },
+      { 
+        name: 'Medium', 
+        minScore: 50, 
+        maxScore: 69, 
+        icon: 'fas fa-trophy', 
+        color: 'warning' 
+      },
+      { 
+        name: 'Intermediate', 
+        minScore: 70, 
+        maxScore: 84, 
+        icon: 'fas fa-medal', 
+        color: 'primary' 
+      },
+      { 
+        name: 'Advanced', 
+        minScore: 85, 
+        maxScore: 100, 
+        icon: 'fas fa-star', 
+        color: 'danger' 
+      }
+    ];
   }
 }

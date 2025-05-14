@@ -527,7 +527,8 @@ private saveGameResult(gameData: any): void {
 userStats: any;
 
 loadUserStats(): void {
-  this.gamesService.getUserStats().subscribe({
+  const userId = 'someUserId'; // Replace 'someUserId' with the actual user ID
+  this.gamesService.getUserStats(userId).subscribe({
     next: (stats: any) => {
       this.userStats = stats;
     },

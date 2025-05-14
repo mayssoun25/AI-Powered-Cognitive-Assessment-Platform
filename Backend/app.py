@@ -42,7 +42,7 @@ app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(hours=24)
 # Initialize extensions
 CORS(app, resources={
     r"/api/*": {
-        "origins": ["*"],
+        "origins": ["http://localhost:4200"],
         
         "methods": ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
         "allow_headers": ["Authorization", "Content-Type"],
@@ -362,6 +362,9 @@ def get_user_game_stats():
                 "average_score": round(total_score / games_played, 2) if games_played > 0 else 0
             }
 
+        print(f"Fetching stats for user: {current_user_id}")  # Debug log
+
+
         # Get recent games
         recent_games = list(mongo.db.game_records.find(
             {"user_id": ObjectId(current_user_id)},
@@ -396,6 +399,10 @@ def get_user_game_stats():
             "success": False,
             "error": str(e)
         }), 500
+
+
+print("Collections in database:", mongo.db.list_collection_names())
+print("Game records count:", mongo.db.game_records.count_documents({}))
 
 @app.route('/api/games/history', methods=['GET'])
 @jwt_required()
@@ -646,62 +653,42 @@ def debug():
 
 @app.route('/api/login', methods=['POST'])
 def login():
-    """Enhanced user login endpoint"""
+    """Simplified login without account status check"""
     try:
         data = request.get_json()
         
-        # Validate input
-        if not data:
-            return jsonify({"error": "Request body is required"}), 400
-        if 'email' not in data or 'password' not in data:
+        # Basic validation
+        if not data or 'email' not in data or 'password' not in data:
             return jsonify({"error": "Email and password are required"}), 400
 
         email = data['email'].strip().lower()
         password = data['password']
 
-        # Debug logging
-        logger.info(f"Login attempt for email: {email}")
-
         user = mongo.db.users.find_one({"email": email})
         if not user:
-            logger.warning(f"User not found for email: {email}")
-            return jsonify({"error": "Invalid email or password"}), 401
-
-        # Debug logging
-        logger.info(f"User found: {user['_id']}")
+            return jsonify({"error": "Invalid credentials"}), 401
 
         if not check_password_hash(user['password'], password):
-            logger.warning(f"Invalid password for user: {user['_id']}")
-            return jsonify({"error": "Invalid email or password"}), 401
+            return jsonify({"error": "Invalid credentials"}), 401
 
-        # Additional account status check
-        if user.get('accountStatus') == 'inactive':
-            logger.warning(f"Inactive account login attempt: {user['_id']}")
-            return jsonify({"error": "Account is inactive"}), 403
-
+        # Generate token for valid credentials
         access_token = create_access_token(identity=str(user['_id']))
-
-        user_data = {
-            "id": str(user['_id']),
-            "firstName": user.get('firstName', ''),
-            "lastName": user.get('lastName', ''),
-            "email": user.get('email', ''),
-            "specialization": user.get('specialization', 'patient'),
-            "accountStatus": user.get('accountStatus', 'active')
-        }
-
-        logger.info(f"Successful login for user: {user['_id']}")
-
+        
         return jsonify({
-            "message": "Login successful",
             "access_token": access_token,
-            "user": user_data
+            "user": {
+                "id": str(user['_id']),
+                "email": user['email'],
+                "firstName": user.get('firstName', ''),
+                "lastName": user.get('lastName', '')
+                # Removed accountStatus field
+            }
         }), 200
 
     except Exception as e:
-        logger.error(f"Login error: {str(e)}", exc_info=True)
-        return jsonify({"error": "An unexpected error occurred"}), 500
-
+        return jsonify({"error": "Login failed", "details": str(e)}), 500
+    
+    
 @app.route('/api/auth/resend-activation', methods=['POST'])
 def resend_activation():
     try:
@@ -1110,6 +1097,152 @@ app.config["MONGO_URI"] = "mongodb://localhost:27017/iqtest"
 mongo = PyMongo(app)
 # Routes
 
+
+
+# Add to your existing app.py
+
+@app.route('/api/iq-test/results', methods=['GET'])
+@jwt_required()
+def get_iq_test_results():
+    """Get aggregated IQ test results for the user"""
+    try:
+        current_user_id = get_jwt_identity()
+        
+        # Get all IQ test results grouped by test type
+        pipeline = [
+            {"$match": {"user_id": ObjectId(current_user_id), "type": "iq_test"}},
+            {"$group": {
+                "_id": "$test_type",
+                "average_score": {"$avg": "$score"},
+                "count": {"$sum": 1},
+                "last_taken": {"$max": "$timestamp"}
+            }}
+        ]
+        
+        results = list(mongo.db.test_results.aggregate(pipeline))
+        
+        # Format response
+        formatted_results = []
+        for result in results:
+            formatted_results.append({
+                "test_type": result["_id"],
+                "average_score": round(result["average_score"], 1),
+                "count": result["count"],
+                "last_taken": result["last_taken"].isoformat() + 'Z' if result["last_taken"] else None
+            })
+        
+        return jsonify({
+            "success": True,
+            "results": formatted_results
+        }), 200
+
+    except Exception as e:
+        logging.error(f"Error getting IQ test results: {str(e)}")
+        return jsonify({
+            "success": False,
+            "error": str(e)
+        }), 500
+
+@app.route('/api/iq-test/history', methods=['GET'])
+@jwt_required()
+def get_iq_test_history():
+    """Get paginated IQ test history for the user"""
+    try:
+        current_user_id = get_jwt_identity()
+        page = request.args.get('page', 1, type=int)
+        per_page = request.args.get('per_page', 10, type=int)
+        skip = (page - 1) * per_page
+
+        # Get total count
+        total = mongo.db.test_results.count_documents({
+            "user_id": ObjectId(current_user_id),
+            "type": "iq_test"
+        })
+
+        # Get paginated results
+        tests = list(mongo.db.test_results.find(
+            {
+                "user_id": ObjectId(current_user_id),
+                "type": "iq_test"
+            },
+            sort=[("timestamp", -1)],
+            skip=skip,
+            limit=per_page
+        ))
+
+        # Format response
+        formatted_tests = []
+        for test in tests:
+            formatted_tests.append({
+                "id": str(test["_id"]),
+                "test_type": test["test_type"],
+                "score": test["score"],
+                "timestamp": test["timestamp"].isoformat() + 'Z',
+                "details": test.get("details", {})
+            })
+
+        return jsonify({
+            "success": True,
+            "tests": formatted_tests,
+            "pagination": {
+                "page": page,
+                "per_page": per_page,
+                "total": total,
+                "pages": (total + per_page - 1) // per_page
+            }
+        })
+
+    except Exception as e:
+        logging.error(f"Error getting IQ test history: {str(e)}")
+        return jsonify({
+            "success": False,
+            "error": str(e)
+        }), 500
+
+@app.route('/api/iq-test/save-result', methods=['POST'])
+@jwt_required()
+def save_iq_test_result():
+    """Save IQ test result with detailed analytics"""
+    try:
+        current_user_id = get_jwt_identity()
+        data = request.get_json()
+
+        required_fields = ['test_type', 'score']
+        missing_fields = [field for field in required_fields if field not in data]
+        
+        if missing_fields:
+            return jsonify({
+                "success": False,
+                "error": "Missing required fields",
+                "missing": missing_fields
+            }), 400
+
+        # Create test record
+        test_record = {
+            "user_id": ObjectId(current_user_id),
+            "type": "iq_test",
+            "test_type": data['test_type'],
+            "score": data['score'],
+            "timestamp": datetime.utcnow(),
+            "details": data.get('details', {})
+        }
+
+        # Insert record
+        result = mongo.db.test_results.insert_one(test_record)
+        record_id = str(result.inserted_id)
+
+        return jsonify({
+            "success": True,
+            "message": "IQ test result saved successfully",
+            "record_id": record_id
+        }), 201
+
+    except Exception as e:
+        logging.error(f"Error saving IQ test result: {str(e)}")
+        return jsonify({
+            "success": False,
+            "error": str(e)
+        }), 500
 
 
 @app.route('/api/questions', methods=['GET'])

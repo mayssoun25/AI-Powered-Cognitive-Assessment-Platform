@@ -9,6 +9,9 @@ import { User, AuthResponse, ErrorResponse, UserUpdateResponse, Professional, Pr
   providedIn: 'root'
 })
 export class AuthService {
+  getCurrentUserId() {
+    throw new Error('Method not implemented.');
+  }
   public apiUrl = 'http://127.0.0.1:5000/api';
   private currentUserSubject = new BehaviorSubject<User | Professional | null>(null);
   public currentUser$ = this.currentUserSubject.asObservable();
@@ -49,23 +52,20 @@ login(email: string, password: string): Observable<AuthResponse> {
     tap({
       next: (response) => {
         if (!response.access_token || !response.user) {
-          throw new Error('Invalid response from server');
+          throw new Error('Invalid server response');
         }
-        // Store token first, then user data
-        localStorage.setItem('access_token', response.access_token);
-        if (response.refresh_token) {
-          localStorage.setItem('refresh_token', response.refresh_token);
-        }
-        // Then store user data
-        const userData = this.prepareUserData(response.user);
-        localStorage.setItem('user', JSON.stringify(userData));
-        // Finally emit the user
-        this.currentUserSubject.next(userData);
         
-        console.log('Token stored:', localStorage.getItem('access_token')); // Debug
+        // Store only what we need
+        localStorage.setItem('access_token', response.access_token);
+        localStorage.setItem('user', JSON.stringify(response.user));
+        this.currentUserSubject.next(response.user);
       },
       error: (error) => {
-        this.logError('Login error', error, { email });
+        // Simplified error handling - only check for 401
+        const message = error.status === 401 
+          ? 'Invalid email or password' 
+          : 'Login failed. Please try again.';
+        throw new Error(message);
       }
     })
   );

@@ -55,7 +55,6 @@
   <!-- Level Selection View -->
   <div class="level-select-view" *ngIf="currentView === 'level_select'">
     <div class="level-select-header">
-      <button class="back-button" (click)="backToCategories()">Back to Categories</button>
       <h1>{{ getCurrentGameName() }}</h1>
     </div>
     
@@ -71,12 +70,13 @@
         </div>
       </div>
     </div>
+          <button class="back-button" (click)="backToCategories()">Back to Categories</button>
+
   </div>
 
   <!-- Game View -->
   <div class="game-view" *ngIf="currentView === 'game'">
     <div class="game-header">
-      <button class="back-button" (click)="backToLevelSelect()">Back to Levels</button>
       <h1>{{ getCurrentGameName() }}</h1>
       <div class="level-indicator" *ngIf="currentLevel">Level: {{ currentLevel.name }}</div>
     </div>
@@ -480,7 +480,10 @@
           </div>
         </div>
       </div>
+
     </div>
+                <button class="back-button" (click)="backToLevelSelect()">Back to Levels</button>
+
   </div>
 
 </div>

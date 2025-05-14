@@ -78,40 +78,18 @@ onSubmit() {
   if (this.loginForm.valid) {
     this.isLoading = true;
     this.errorMessage = null;
-    this.showResendActivation = false;
     
     const { email, password } = this.loginForm.value;
     
     this.authService.login(email, password).subscribe({
-      next: (response) => {
+      next: () => {
         this.isLoading = false;
-        
-        this.authService.currentUser$.pipe(
-          filter(user => !!user), 
-          take(1) 
-        ).subscribe(user => {
-          if (user?.accountStatus !== 'active') {
-            this.errorMessage = 'Account is not active. Please check your email for activation link.';
-            this.showResendActivation = true;
-            return;
-          }
-          this.redirectUser(user);
-        });
+        // Navigate to default page after login
+        this.router.navigate(['/home']);
       },
       error: (error) => {
         this.isLoading = false;
-        console.error('Login error:', error);
-        
-        if (error.error?.error === 'Account is not active' || error.status === 403) {
-          this.errorMessage = 'Account is not active. Please check your email for activation link.';
-          this.showResendActivation = true;
-        } else if (error.status === 401) {
-          this.errorMessage = 'Invalid email or password';
-        } else if (error.status === 0) {
-          this.errorMessage = 'Network error. Please check your internet connection.';
-        } else {
-          this.errorMessage = 'Login failed. Please try again later.';
-        }
+        this.errorMessage = error.message;
       }
     });
   } else {
@@ -123,18 +101,35 @@ onSubmit() {
 
 
 private redirectUser(user: any): void {
-  const route = user?.specialization?.toLowerCase() === 'patient'
-    ? '/profile-settings2'
-    : '/professional-profile';
+  console.log('Attempting to redirect user:', user); // Debug
   
-  this.router.navigate([route]).then(navResult => {
-    if (!navResult) {
-      console.error('Navigation failed to:', route);
+  // Default route if no specialization
+  let route = '/';
+  
+  if (user?.specialization) {
+    route = user.specialization.toLowerCase() === 'patient'
+      ? '/profile-settings2'
+      : '/professional-profile';
+  }
+  
+  console.log('Navigating to:', route); // Debug
+  
+  this.router.navigate([route])
+    .then(navResult => {
+      if (!navResult) {
+        console.error('Navigation failed to:', route);
+        // Fallback to home if navigation fails
+        this.router.navigate(['/']);
+      }
+    })
+    .catch(err => {
+      console.error('Navigation error:', err);
+      // Fallback to home if navigation errors
       this.router.navigate(['/']);
-    }
-  }).catch(err => {
-    console.error('Navigation error:', err);
-  });
+    })
+    .finally(() => {
+      this.isLoading = false;
+    });
 }
 
   togglePasswordVisibility(): void {

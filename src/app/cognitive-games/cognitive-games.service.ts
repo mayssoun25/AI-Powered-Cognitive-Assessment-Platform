@@ -43,21 +43,21 @@ export class CognitiveGamesService {
 
   // Get game categories
   getGameCategories(): Observable<any> {
-    return this.http.get(`${this.apiUrl}/game-categories`, { headers: this.getHeaders() }).pipe(
+    return this.http.get(`${this.apiUrl}/api/game-categories`, { headers: this.getHeaders() }).pipe(
       catchError(this.handleError)
     );
   }
 
   // Get game levels for a specific game type
   getGameLevels(gameType: string): Observable<any> {
-    return this.http.get(`${this.apiUrl}/game-levels?game_type=${gameType}`, { headers: this.getHeaders() }).pipe(
+    return this.http.get(`${this.apiUrl}/api/game-levels?game_type=${gameType}`, { headers: this.getHeaders() }).pipe(
       catchError(this.handleError)
     );
   }
 
   // Get picture levels
   getPictureLevels(): Observable<any> {
-    return this.http.get(`${this.apiUrl}/picture-levels`, { headers: this.getHeaders() }).pipe(
+    return this.http.get(`${this.apiUrl}/api/picture-levels`, { headers: this.getHeaders() }).pipe(
       catchError(this.handleError)
     );
   }
@@ -65,7 +65,7 @@ export class CognitiveGamesService {
   // Save game result with enhanced error handling
   saveGameResult(result: any): Observable<any> {
     console.log('Saving game result:', result); // Debug log
-    return this.http.post(`${this.apiUrl}/games/save-result`, result, { 
+    return this.http.post(`${this.apiUrl}/api/games/save-result`, result, { 
       headers: this.getHeaders() 
     }).pipe(
       tap((response: any) => {
@@ -82,27 +82,36 @@ export class CognitiveGamesService {
   }
 
   // Get user stats with caching support
-  getUserStats(): Observable<any> {
-    return this.http.get(`${this.apiUrl}/games/user-stats`, { 
-      headers: this.getHeaders() 
+  getUserStats(userId: string): Observable<any> {
+    return this.http.get(`${this.apiUrl}/api/games/user-stats`, { 
+      headers: this.getHeaders(),
+      params: { user_id: userId } // Add user_id as query parameter
     }).pipe(
       catchError(this.handleError)
     );
   }
 
   // Get game history with pagination
-  getGameHistory(page: number = 1, perPage: number = 10): Observable<any> {
+  getGameHistory(userId: string, page: number = 1, perPage: number = 10): Observable<any> {
     return this.http.get(
-      `${this.apiUrl}/games/history?page=${page}&per_page=${perPage}`,
-      { headers: this.getHeaders() }
+      `${this.apiUrl}/api/games/history`, 
+      { 
+        headers: this.getHeaders(),
+        params: { 
+          user_id: userId,
+          page: page.toString(),
+          per_page: perPage.toString()
+        }
+      }
     ).pipe(
       catchError(this.handleError)
     );
   }
 
+
   // Test authentication endpoint
   testAuthentication(): Observable<any> {
-    return this.http.get(`${this.apiUrl}/test-auth`, { 
+    return this.http.get(`${this.apiUrl}/api/test-auth`, { 
       headers: this.getHeaders() 
     }).pipe(
       catchError(this.handleError)
