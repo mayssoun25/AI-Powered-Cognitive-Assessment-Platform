@@ -1,10 +1,10 @@
 // profile.component.ts
 import { Component } from '@angular/core';
-import { HeaderComponent } from "../../header/header.component";
+import { HeaderComponent } from '../header/header.component';
 import { FooterComponent } from 'src/app/footer/footer.component';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-
+import { SidebarComponent } from '../sidebar/sidebar.component';
 @Component({
   selector: 'app-profile',
   standalone: true,
@@ -12,7 +12,8 @@ import { FormsModule } from '@angular/forms';
     CommonModule,
     FormsModule,
     HeaderComponent, 
-    FooterComponent
+    FooterComponent,
+     SidebarComponent
   ],
   templateUrl: './profile.component.html',
   styleUrls: ['./profile.component.css']
@@ -20,11 +21,11 @@ import { FormsModule } from '@angular/forms';
 export class ProfileComponent {
   // You can add component logic here
   user = {
-    name: 'John Doe',
-    dob: '24 Jul 1983',
-    email: 'johndoe@example.com',
+    name: 'Mayssoun Hamdouni',
+    dob: '25 May 2003',
+    email: 'maysounhamdouni@gmail.com',
     mobile: '305-310-5857',
-    address: '4663 Agriculture Lane, Miami, Florida - 33165, United States.'
+    address: 'Sidi Bouzid,Tunisia.'
   };
 
   password = {
@@ -32,6 +33,7 @@ export class ProfileComponent {
     newPassword: '',
     confirmPassword: ''
   };
+  router: any;
 
   onSubmitPersonalDetails() {
     // Handle personal details form submission
@@ -39,5 +41,14 @@ export class ProfileComponent {
 
   onChangePassword() {
     // Handle password change form submission
+  }
+
+   handleSearch(searchTerm: string): void {
+    console.log('Search initiated for:', searchTerm);
+
+  }
+    handleLogout(): void {
+    console.log('Logging out...');
+    this.router.navigate(['/admin/login']);
   }
 }

@@ -1,14 +1,12 @@
-<!-- profile.component.html -->
-<app-header></app-header>
+ <app-header 
+    (logout)="handleLogout()">
+  </app-header>
+    <app-sidebar></app-sidebar>   
 
-<!-- Main Wrapper -->
 <div class="main-wrapper">
-  <!-- Sidebar -->
-  <div class="sidebar" id="sidebar">
-    <!-- Your sidebar content remains the same -->
-  </div>
-  <!-- /Sidebar -->
-  
+
+
+    
   <!-- Page Wrapper -->
   <div class="page-wrapper">
     <div class="content container-fluid">
@@ -161,5 +159,5 @@
     </div>
   </div>
 </div>
+  <app-footer></app-footer>
 
-<app-footer></app-footer>

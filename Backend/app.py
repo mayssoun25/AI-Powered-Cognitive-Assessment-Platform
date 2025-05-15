@@ -15,6 +15,7 @@ from flask_jwt_extended import (
     JWTManager, create_access_token,
     jwt_required, get_jwt_identity
 )
+from models import user
 from utils import send_reset_email
 from config import Config
 import socket
@@ -27,6 +28,13 @@ from datetime import datetime
 from typing import Dict, List, Optional
 import json
 from enum import Enum
+from bson import ObjectId
+from datetime import datetime
+import smtplib
+from email.mime.text import MIMEText
+import os
+from dotenv import load_dotenv
+
 # Load environment variables
 load_dotenv()
 
@@ -55,6 +63,7 @@ CORS(app, resources={
 
 # Initialize MongoDB first
 mongo = PyMongo(app)
+
 
 print("Collections in database:", mongo.db.list_collection_names())
 print("Questions count:", mongo.db.questions.count_documents({}))
@@ -1742,24 +1751,264 @@ def get_professional(professional_id):
         logger.error(f"Error fetching professional: {str(e)}")
         return jsonify({"error": "An unexpected error occurred"}), 500
     
+@app.route('/api/admin/users', methods=['GET'])
+@jwt_required()
+def get_all_users():
+    """Get paginated list of all users (admin only)"""
+    try:
+        current_user_id = get_jwt_identity()
+        current_user = mongo.db.users.find_one({"_id": ObjectId(current_user_id)})
+        
+        # Check if user is admin
+        if not current_user or not current_user.get('is_admin', False):
+            return jsonify({"error": "Unauthorized"}), 403
+            
+        page = int(request.args.get('page', 1))
+        per_page = int(request.args.get('per_page', 10))
+        skip = (page - 1) * per_page
+        
+        # Get users with pagination
+        users = list(mongo.db.users.find(
+            {},
+            {"password": 0, "resetToken": 0}  # Exclude sensitive fields
+        ).skip(skip).limit(per_page))
+        
+        # Convert ObjectId and datetime to strings
+        for user in users:
+            user['_id'] = str(user['_id'])
+            if 'birthday' in user:
+                user['birthday'] = user['birthday'].isoformat()
+            if 'createdAt' in user:
+                user['createdAt'] = user['createdAt'].isoformat()
+            if 'updatedAt' in user:
+                user['updatedAt'] = user['updatedAt'].isoformat()
+            
+        # Get total count
+        total_users = mongo.db.users.count_documents({})
+        
+        return jsonify({
+            "users": users,
+            "total": total_users,
+            "page": page,
+            "per_page": per_page,
+            "total_pages": (total_users + per_page - 1) // per_page
+        }), 200
+        
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
 
+@app.route('/api/admin/users/<user_id>', methods=['DELETE'])
+@jwt_required()
+def admin_delete_user(user_id):
+    """Delete a user (admin only)"""
+    try:
+        current_user_id = get_jwt_identity()
+        current_user = mongo.db.users.find_one({"_id": ObjectId(current_user_id)})
+        
+        # Check if user is admin
+        if not current_user or not current_user.get('is_admin', False):
+            return jsonify({"error": "Unauthorized"}), 403
+            
+        # Check if user exists
+        user = mongo.db.users.find_one({"_id": ObjectId(user_id)})
+        if not user:
+            return jsonify({"error": "User not found"}), 404
+            
+        # Delete the user
+        result = mongo.db.users.delete_one({"_id": ObjectId(user_id)})
+        
+        if result.deleted_count == 1:
+            # Send notification email (in background in a real app)
+            send_email(
+                user['email'],
+                "Your Account Has Been Deleted",
+                f"Dear {user.get('firstName', 'User')},\n\nYour account has been deleted by an administrator."
+            )
+            
+            # Also delete related records (game records, reports, etc.)
+            mongo.db.game_records.delete_many({"user_id": ObjectId(user_id)})
+            mongo.db.reports.delete_many({"$or": [
+                {"reported_user_id": ObjectId(user_id)},
+                {"reporter_id": ObjectId(user_id)}
+            ]})
+            
+            return jsonify({"message": "User deleted successfully"}), 200
+        else:
+            return jsonify({"error": "Failed to delete user"}), 500
+            
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
 
+@app.route('/api/users/<user_id>/report', methods=['POST'])
+@jwt_required()
+def report_user(user_id):
+    """Report a user"""
+    try:
+        current_user_id = get_jwt_identity()
+        data = request.get_json()
+        
+        if not data or 'reason' not in data:
+            return jsonify({"error": "Reason for report is required"}), 400
+            
+        # Check if user is trying to report themselves
+        if current_user_id == user_id:
+            return jsonify({"error": "You cannot report yourself"}), 400
+            
+        # Check if reported user exists
+        reported_user = mongo.db.users.find_one({"_id": ObjectId(user_id)})
+        if not reported_user:
+            return jsonify({"error": "User not found"}), 404
+            
+        # Create report
+        report = {
+            "reported_user_id": ObjectId(user_id),
+            "reporter_id": ObjectId(current_user_id),
+            "reason": data['reason'],
+            "status": "pending",
+            "created_at": datetime.utcnow(),
+            "updated_at": datetime.utcnow()
+        }
+        
+        # Insert report
+        result = mongo.db.reports.insert_one(report)
+        
+        # Send notification email to the reported user
+        send_email(
+            reported_user['email'],
+            "You Have Been Reported",
+            f"Dear {reported_user.get('firstName', 'User')},\n\nYou have been reported for the following reason:\n\n{data['reason']}\n\nPlease review your behavior."
+        )
+        
+        # Also notify admin in a real application
+        admin_email = os.getenv("ADMIN_EMAIL")
+        if admin_email:
+            send_email(
+                admin_email,
+                f"New User Report: {reported_user.get('firstName', 'User')}",
+                f"A new report has been submitted:\n\nReporter ID: {current_user_id}\nReported User: {user_id}\nReason: {data['reason']}"
+            )
+        
+        return jsonify({
+            "message": "User reported successfully",
+            "report_id": str(result.inserted_id)
+        }), 201
+        
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
 
-# Add to your existing initialization
+@app.route('/api/admin/reports', methods=['GET'])
+@jwt_required()
+def get_reports():
+    """Get all reports (admin only)"""
+    try:
+        current_user_id = get_jwt_identity()
+        current_user = mongo.db.users.find_one({"_id": ObjectId(current_user_id)})
+        
+        # Check if user is admin
+        if not current_user or not current_user.get('is_admin', False):
+            return jsonify({"error": "Unauthorized"}), 403
+            
+        page = int(request.args.get('page', 1))
+        per_page = int(request.args.get('per_page', 10))
+        status = request.args.get('status', 'pending')
+        skip = (page - 1) * per_page
+        
+        # Build query
+        query = {}
+        if status != 'all':
+            query['status'] = status
+            
+        # Get reports with pagination
+        reports = list(mongo.db.reports.find(
+            query,
+            sort=[("created_at", -1)]
+        ).skip(skip).limit(per_page))
+        
+        # Convert ObjectId to string and populate user info
+        for report in reports:
+            report['_id'] = str(report['_id'])
+            report['reported_user_id'] = str(report['reported_user_id'])
+            report['reporter_id'] = str(report['reporter_id'])
+            
+            # Populate user details (you might want to optimize this in production)
+            reported_user = mongo.db.users.find_one(
+                {"_id": ObjectId(report['reported_user_id'])},
+                {"firstName": 1, "lastName": 1, "email": 1}
+            )
+            if reported_user:
+                report['reported_user'] = {
+                    "name": f"{reported_user.get('firstName', '')} {reported_user.get('lastName', '')}",
+                    "email": reported_user.get('email')
+                }
+                
+            reporter = mongo.db.users.find_one(
+                {"_id": ObjectId(report['reporter_id'])},
+                {"firstName": 1, "lastName": 1, "email": 1}
+            )
+            if reporter:
+                report['reporter'] = {
+                    "name": f"{reporter.get('firstName', '')} {reporter.get('lastName', '')}",
+                    "email": reporter.get('email')
+                }
+            
+        # Get total count
+        total_reports = mongo.db.reports.count_documents(query)
+        
+        return jsonify({
+            "reports": reports,
+            "total": total_reports,
+            "page": page,
+            "per_page": per_page,
+            "total_pages": (total_reports + per_page - 1) // per_page
+        }), 200
+        
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+def send_email(to_email, subject, body):
+    """Helper function to send emails using your existing .env configuration"""
+    try:
+        # Skip sending email in development if MAIL_SERVER not configured
+        if app.config['ENV'] == 'development' and not os.getenv("MAIL_SERVER"):
+            print(f"Would send email to {to_email}: {subject}")
+            print(f"Email body:\n{body}")
+            return True
+            
+        msg = MIMEText(body)
+        msg['Subject'] = subject
+        msg['From'] = os.getenv("EMAIL_USER", "maysounhamdouni@gmail.com")
+        msg['To'] = to_email
+        
+        # Use your existing email configuration
+        with smtplib.SMTP_SSL(
+            os.getenv("MAIL_SERVER", "smtp.gmail.com"),
+            int(os.getenv("MAIL_PORT", 465))
+        ) as server:
+            server.login(
+                os.getenv("EMAIL_USER", "maysounhamdouni@gmail.com"),
+                os.getenv("EMAIL_PASSWORD")
+            )
+            server.sendmail(msg['From'], [to_email], msg.as_string())
+            
+        return True
+        
+    except Exception as e:
+        print(f"Failed to send email: {str(e)}")
+        # Log the error properly in production
+        logger.error(f"Email sending failed: {str(e)}")
+        return False
+    
+
 @app.before_request
 def initialize_data():
     """Initialize application data"""
     try:
-        # Initialize specializations
         init_specializations()
         
-        # Initialize sample questions
         Question.initialize_sample_questions()
         
-        # Initialize game data
-        init_default_game_data() # type: ignore
+        init_default_game_data() 
         
-        # Create indexes
         mongo.db.users.create_index("email", unique=True)
         mongo.db.game_records.create_index([("user_id", 1)])
         mongo.db.game_records.create_index([("game_type", 1)])
@@ -1771,24 +2020,20 @@ def initialize_data():
         mongo.db.game_levels.create_index([("game_type", 1)])
         mongo.db.game_levels.create_index([("difficulty", 1)])
         mongo.db.picture_levels.create_index([("name", 1)], unique=True)
+
         
         logger.info("Application initialization completed successfully")
     except Exception as e:
         logger.error(f"Initialization error: {str(e)}")
 
-
-# Initialize data when app starts
 @app.before_request
 def initialize_data():
     """Initialize application data"""
     try:
-        # Initialize specializations
         init_specializations()
         
-        # Initialize sample questions
         Question.initialize_sample_questions()
         
-        # Create indexes
         mongo.db.users.create_index("email", unique=True)
         mongo.db.game_records.create_index([("user_id", 1)])
         mongo.db.game_records.create_index([("game_type", 1)])
@@ -1796,8 +2041,16 @@ def initialize_data():
         mongo.db.questions.create_index([("category", 1)])
         mongo.db.questions.create_index([("difficulty", 1)])
         mongo.db.questions.create_index([("created_at", -1)])
-        
+
+        if 'reports' not in mongo.db.list_collection_names():
+            mongo.db.create_collection('reports')
+            
+        mongo.db.reports.create_index([("reported_user_id", 1)])
+        mongo.db.reports.create_index([("reporter_id", 1)])
+        mongo.db.reports.create_index([("status", 1)])
+        mongo.db.reports.create_index([("created_at", -1)])
         logger.info("Application initialization completed successfully")
+    
     except Exception as e:
         logger.error(f"Initialization error: {str(e)}")
 

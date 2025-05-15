@@ -181,3 +181,4 @@ class UserStats(DatabaseModel):
         )
         
         return cls.mongo.db.user_stats.find_one({'_id': stats['_id']})
+    

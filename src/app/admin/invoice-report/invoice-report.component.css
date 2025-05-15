@@ -1,0 +1,242 @@
+/* CSS Styles */
+.user-report-container {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  color: #333;
+}
+
+.main-wrapper {
+  display: flex;
+  min-height: 100vh;
+}
+
+.page-wrapper {
+  margin-left: var(--sidebar-width);
+  margin-top: 70px;  /* Fix: prevents header from overlapping */
+  padding: 20px;
+  transition: all 0.3s;
+  min-height: calc(100vh - 70px);
+  background-color: #f5f6fa;
+}
+
+.page-header {
+  margin-bottom: 30px;
+  padding: 20px;
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+
+.page-header h3 {
+  font-weight: 600;
+  color: #2c3e50;
+  margin-bottom: 5px;
+}
+
+.breadcrumb {
+  background: transparent;
+  padding: 0;
+  margin-bottom: 0;
+  font-size: 14px;
+}
+
+.report-card {
+  border: none;
+  border-radius: 8px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+  margin-bottom: 30px;
+}
+
+.report-card .card-body {
+  padding: 25px;
+}
+
+.table {
+  width: 100%;
+  margin-bottom: 1rem;
+  color: #212529;
+}
+
+.table thead th {
+  vertical-align: bottom;
+  border-bottom: 2px solid #dee2e6;
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 13px;
+  letter-spacing: 0.5px;
+  color: #6c757d;
+}
+
+.table td, .table th {
+  padding: 15px;
+  vertical-align: middle;
+  border-top: 1px solid #f1f1f1;
+}
+
+.table-hover tbody tr:hover {
+  background-color: rgba(0,0,0,0.02);
+}
+
+.user-info {
+  display: flex;
+  align-items: center;
+}
+
+.user-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  margin-right: 12px;
+  object-fit: cover;
+}
+
+.score-display {
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-weight: 600;
+  font-size: 13px;
+  min-width: 60px;
+}
+
+.score-display.excellent {
+  background-color: #e3f7ee;
+  color: #28a745;
+}
+
+.score-display.good {
+  background-color: #fff3cd;
+  color: #d39e00;
+}
+
+.score-display.average {
+  background-color: #ffe8d1;
+  color: #fd7e14;
+}
+
+.score-display.poor {
+  background-color: #f8d7da;
+  color: #dc3545;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.btn {
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: 4px;
+  transition: all 0.3s;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-sm {
+  padding: 6px 12px;
+  font-size: 12px;
+}
+
+.btn-report {
+  background-color: #e3f2fd;
+  color: #1976d2;
+  border: 1px solid #bbdefb;
+}
+
+.btn-report:hover {
+  background-color: #bbdefb;
+}
+
+.btn-delete {
+  background-color: #fde8e8;
+  color: #d32f2f;
+  border: 1px solid #ffcdd2;
+}
+
+.btn-delete:hover {
+  background-color: #ffcdd2;
+}
+
+.pagination-container {
+  margin-top: 25px;
+  display: flex;
+  justify-content: center;
+}
+
+.pagination {
+  border-radius: 4px;
+}
+
+.page-item.active .page-link {
+  background-color: #3498db;
+  border-color: #3498db;
+}
+
+.page-link {
+  color: #3498db;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+}
+
+/* Modal Styles */
+.modal-content {
+  border: none;
+  border-radius: 8px;
+  box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+}
+
+.modal-header {
+  border-bottom: 1px solid #eee;
+  padding: 20px;
+}
+
+.modal-title {
+  font-weight: 600;
+}
+
+.modal-body {
+  padding: 25px;
+}
+
+.modal-icon {
+  font-size: 48px;
+  margin-bottom: 15px;
+}
+
+.modal-footer {
+  border-top: 1px solid #eee;
+  padding: 20px;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .actions {
+    flex-direction: column;
+    gap: 5px;
+  }
+  
+  .table td, .table th {
+    padding: 10px 8px;
+  }
+  
+  .user-info {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .user-avatar {
+    margin-right: 0;
+    margin-bottom: 5px;
+  }
+  
+  .btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
