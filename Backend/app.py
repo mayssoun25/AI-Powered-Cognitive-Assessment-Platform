@@ -24,7 +24,6 @@ from bson import json_util
 import json
 from models.question import Question
 from bson import ObjectId
-from datetime import datetime
 from typing import Dict, List, Optional
 import json
 from enum import Enum
@@ -34,20 +33,21 @@ import smtplib
 from email.mime.text import MIMEText
 import os
 from dotenv import load_dotenv
+from functools import wraps
+from werkzeug.security import generate_password_hash, check_password_hash
+from bson import ObjectId
+import jwt
+from datetime import datetime, timedelta
 
-# Load environment variables
 load_dotenv()
 
-# Initialize Flask app
 app = Flask(__name__)
 
-# Configuration
 app.config.from_object(Config)
 app.config["MONGO_URI"] = os.getenv('MONGO_URI', 'mongodb://localhost:27017/projetpfe')
 app.config["JWT_SECRET_KEY"] = os.getenv('JWT_SECRET_KEY', 'your-very-secure-secret-key')
 app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(hours=24)
 
-# Initialize extensions
 CORS(app, resources={
     r"/api/*": {
         "origins": ["http://localhost:4200"],
@@ -57,12 +57,18 @@ CORS(app, resources={
         "expose_headers": ["Authorization"],
         "supports_credentials": True
     },
-     r"/questions": {"origins": "http://localhost:4200"}  
+    r"/questions": {"origins": "http://localhost:4200"}  ,
+    r"/api/admin/*": {
+        "origins": ["http://localhost:4200"],
+        "methods": ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+        "allow_headers": ["Authorization", "Content-Type"],
+        "supports_credentials": True
+    }
 
 })
 
-# Initialize MongoDB first
 mongo = PyMongo(app)
+
 
 
 print("Collections in database:", mongo.db.list_collection_names())
@@ -70,7 +76,7 @@ print("Questions count:", mongo.db.questions.count_documents({}))
 
 jwt = JWTManager(app)
 
-# ==================== Game Types and Models ====================
+
 class GameCategory(str, Enum):
     MEMORY = 'memory'
     ATTENTION = 'attention'
@@ -98,18 +104,15 @@ def home():
         }
     })
 
-# Add favicon route to prevent 404 errors
 @app.route('/favicon.ico')
 def favicon():
     return send_from_directory('static', 'favicon.ico')
 
-# Validation patterns
 EMAIL_REGEX = re.compile(r'^[a-zA-Z0-9.+_-]+@[a-zA-Z0-9._-]+\.[a-zA-Z]+$')
 PHONE_REGEX = re.compile(r'^\+?[\d\s-]{10,}$')
 NAME_REGEX = re.compile(r'^[a-zA-Z\s]*$')
-MIN_AGE = 13  # Minimum age for registration
+MIN_AGE = 13  
 
-# Constants
 SPECIALIZATIONS = [
     'Health Professional',
     'Psychiatrist',
@@ -121,11 +124,9 @@ SPECIALIZATIONS = [
 
 GENDERS = ['male', 'female']
 
-# Configure logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# Password reset token storage
 reset_tokens = {}
 
 def validate_birthday(birthday):
@@ -161,13 +162,11 @@ def init_default_game_data():
                         }
                     ]
                 },
-                # Add other categories...
             ]
             mongo.db.game_categories.insert_many(game_categories)
 
         if mongo.db.game_levels.count_documents({}) == 0:
             game_levels = [
-                # Flip Card Levels
                 {
                     "name": "Easy",
                     "difficulty": 1,
@@ -190,7 +189,6 @@ def init_default_game_data():
                     },
                     "game_type": "flip_card"
                 },
-                # Picture Flash Levels
                 {
                     "name": "Beginner",
                     "difficulty": 1,
@@ -201,7 +199,6 @@ def init_default_game_data():
                     },
                     "game_type": "picture_flash"
                 }
-                # Add other game types...
             ]
             mongo.db.game_levels.insert_many(game_levels)
 
@@ -225,15 +222,11 @@ def init_default_game_data():
                         }
                     ]
                 }
-                # Add more levels...
             ]
             mongo.db.picture_levels.insert_many(picture_levels)
 
     except Exception as e:
         logging.error(f"Game data initialization error: {str(e)}")
-
-
-# ==================== Cognitive Games APIs ====================
 
 @app.route('/api/games/save-result', methods=['POST'])
 @jwt_required()
@@ -253,7 +246,6 @@ def save_game_result():
                 "missing": missing_fields
             }), 400
 
-        # Create game record
         game_record = {
             "user_id": ObjectId(current_user_id),
             "game_category": data['game_category'],
@@ -270,11 +262,9 @@ def save_game_result():
             "details": data.get('details', {})
         }
 
-        # Insert record
         result = mongo.db.game_records.insert_one(game_record)
         record_id = str(result.inserted_id)
 
-        # Update user stats
         update_user_game_stats(current_user_id, game_record)
 
         return jsonify({
@@ -293,7 +283,6 @@ def save_game_result():
 def update_user_game_stats(user_id, game_record):
     """Update user's game statistics"""
     try:
-        # Update overall stats
         mongo.db.user_stats.update_one(
             {"user_id": ObjectId(user_id)},
             {
@@ -311,7 +300,6 @@ def update_user_game_stats(user_id, game_record):
             upsert=True
         )
 
-        # Update best score if current score is higher
         best_score_key = f"best_scores.{game_record['game_type']}"
         mongo.db.user_stats.update_one(
             {
@@ -340,7 +328,6 @@ def get_user_game_stats():
     try:
         current_user_id = get_jwt_identity()
 
-        # Get basic stats
         stats = mongo.db.user_stats.find_one({"user_id": ObjectId(current_user_id)})
         if not stats:
             return jsonify({
@@ -359,7 +346,6 @@ def get_user_game_stats():
                 }
             })
 
-        # Get category stats
         category_stats = {}
         for cat in GameCategory:
             cat_stats = stats.get('stats', {}).get(cat.value, {})
@@ -372,17 +358,14 @@ def get_user_game_stats():
                 "average_score": round(total_score / games_played, 2) if games_played > 0 else 0
             }
 
-        print(f"Fetching stats for user: {current_user_id}")  # Debug log
+        print(f"Fetching stats for user: {current_user_id}") 
 
-
-        # Get recent games
         recent_games = list(mongo.db.game_records.find(
             {"user_id": ObjectId(current_user_id)},
             sort=[("timestamp", -1)],
             limit=5
         ))
 
-        # Format response
         response = {
             "success": True,
             "stats": {
@@ -424,10 +407,8 @@ def get_game_history():
         per_page = request.args.get('per_page', 10, type=int)
         skip = (page - 1) * per_page
 
-        # Get total count
         total = mongo.db.game_records.count_documents({"user_id": ObjectId(current_user_id)})
 
-        # Get paginated results
         games = list(mongo.db.game_records.find(
             {"user_id": ObjectId(current_user_id)},
             sort=[("timestamp", -1)],
@@ -435,7 +416,6 @@ def get_game_history():
             limit=per_page
         ))
 
-        # Format response
         response = {
             "success": True,
             "games": [
@@ -465,9 +445,6 @@ def get_game_history():
             "error": str(e)
         }), 500
 
-
-# Add these to your Flask API
-
 @app.route('/api/game-categories', methods=['GET'])
 def get_game_categories():
     """Get all game categories"""
@@ -484,17 +461,11 @@ def get_game_categories():
             "error": str(e)
         }), 500
 
-
-
-
-
-
 @app.route('/api/signup', methods=['POST'])
 def signup():
     """User registration endpoint with comprehensive validation"""
     data = request.get_json()
     
-    # Required fields check
     required_fields = [
         'firstName', 'lastName', 'email', 
         'password', 'phone', 'specialization',
@@ -508,7 +479,6 @@ def signup():
             'missing': missing_fields
         }), 400
 
-    # Field format validation
     validations = [
         ('firstName', data['firstName'], NAME_REGEX, 'Invalid first name (2-50 letters only)'),
         ('lastName', data['lastName'], NAME_REGEX, 'Invalid last name (2-50 letters only)'),
@@ -520,13 +490,11 @@ def signup():
         if not pattern.match(str(value)):
             return jsonify({'error': error_msg}), 400
 
-    # Password strength check
     if len(data['password']) < 8:
         return jsonify({
             'error': 'Password must be at least 8 characters'
         }), 400
 
-    # Birthday validation
     try:
         birth_date = datetime.strptime(data['birthday'], '%Y-%m-%d')
         age = (datetime.now() - birth_date).days // 365
@@ -537,7 +505,6 @@ def signup():
     except ValueError:
         return jsonify({'error': 'Invalid date format (YYYY-MM-DD required)'}), 400
 
-    # Specialization validation
     specialization = mongo.db.specializations.find_one(
         {"name": data['specialization'].strip()},
         {"_id": 0, "type": 1}
@@ -545,15 +512,12 @@ def signup():
     if not specialization:
         return jsonify({"error": "Invalid specialization"}), 400
 
-    # Gender validation
     if data['gender'].lower() not in GENDERS:
         return jsonify({'error': 'Invalid gender value'}), 400
 
-    # Email uniqueness check
     if mongo.db.users.find_one({'email': data['email'].strip().lower()}):
         return jsonify({'error': 'Email already registered'}), 409
 
-    # Create user document
     user = {
         'firstName': data['firstName'].strip(),
         'lastName': data['lastName'].strip(),
@@ -572,18 +536,13 @@ def signup():
         'lastLogin': None
     }
 
-    # Insert user
     result = mongo.db.users.insert_one(user)
     user_id = str(result.inserted_id)
-    
-    # Generate JWT token
     access_token = create_access_token(identity=user_id)
 
-    # Determine user type
     is_professional = specialization.get('type') == 'professional'
     redirect_path = '/professional-profile' if is_professional else '/profile-settings2'
 
-    # Prepare response
     response_data = {
         'message': 'User registered successfully. Please verify your email.',
         'user': {
@@ -618,11 +577,9 @@ def handle_errors(f):
 @app.route('/api/signup/options', methods=['GET'])
 def signup_options():
     try:
-        # Debug output
         print("\n=== MongoDB Debug ===")
         print("Available collections:", mongo.db.list_collection_names())
         
-        # Case-insensitive collection access
         collection_names = mongo.db.list_collection_names()
         collection_name = next((name for name in collection_names if name.lower() == 'specializations'), None)
         
@@ -667,7 +624,6 @@ def login():
     try:
         data = request.get_json()
         
-        # Basic validation
         if not data or 'email' not in data or 'password' not in data:
             return jsonify({"error": "Email and password are required"}), 400
 
@@ -681,7 +637,6 @@ def login():
         if not check_password_hash(user['password'], password):
             return jsonify({"error": "Invalid credentials"}), 401
 
-        # Generate token for valid credentials
         access_token = create_access_token(identity=str(user['_id']))
         
         return jsonify({
@@ -691,7 +646,6 @@ def login():
                 "email": user['email'],
                 "firstName": user.get('firstName', ''),
                 "lastName": user.get('lastName', '')
-                # Removed accountStatus field
             }
         }), 200
 
@@ -731,23 +685,18 @@ def forgot_password():
         
         user = mongo.db.users.find_one({"email": email})
         if not user:
-            # For security, don't reveal if email doesn't exist
             logger.info(f"Password reset requested for non-existent email: {email}")
             return jsonify({"message": "If this email exists, a reset link has been sent"}), 200
         
-        # Generate secure token
         token = secrets.token_urlsafe(32)
         
-        # Store token with expiration (1 hour)
         reset_tokens[token] = {
             'user_id': str(user['_id']),
             'expires': datetime.utcnow() + timedelta(hours=1)
         }
         
-        # Debugging - print token to console
         logger.info(f"Password reset token for {email}: {token}")
         
-        # Send email
         success, message = send_reset_email(email, token)
         if not success:
             logger.error(f"Failed to send reset email: {message}")
@@ -770,7 +719,6 @@ def reset_password():
         if not token or not new_password:
             return jsonify({"error": "Token and new password are required"}), 400
         
-        # Verify token exists and isn't expired
         token_data = reset_tokens.get(token)
         if not token_data:
             logger.warning(f"Invalid reset token attempt: {token}")
@@ -781,14 +729,12 @@ def reset_password():
             logger.warning(f"Expired reset token attempt: {token}")
             return jsonify({"error": "Token has expired"}), 400
         
-        # Update password
         hashed_password = generate_password_hash(new_password)
         mongo.db.users.update_one(
             {"_id": ObjectId(token_data['user_id'])},
             {"$set": {"password": hashed_password}}
         )
         
-        # Delete used token
         del reset_tokens[token]
         
         logger.info(f"Password reset successful for user: {token_data['user_id']}")
@@ -834,20 +780,16 @@ def get_signup_options():
 def get_user_by_id(user_id):
     """Get user data by ID (protected route)"""
     try:
-        # Verify the requesting user has permission (optional)
         current_user_id = get_jwt_identity()
         
-        # Validate the user_id format
         if not ObjectId.is_valid(user_id):
             return jsonify({"error": "Invalid user ID format"}), 400
 
-        # Find the user in the database
         user = mongo.db.users.find_one({"_id": ObjectId(user_id)})
         
         if not user:
             return jsonify({"error": "User not found"}), 404
 
-        # Prepare the response data (excluding sensitive information)
         user_data = {
             "id": str(user['_id']),
             "firstName": user.get('firstName'),
@@ -859,8 +801,6 @@ def get_user_by_id(user_id):
             "accountStatus": user.get('accountStatus', 'active'),
             "createdAt": user.get('createdAt').isoformat() if user.get('createdAt') else None
         }
-
-        # Optionally include birthday if needed
         if user.get('birthday'):
             user_data['birthday'] = user['birthday'].strftime('%Y-%m-%d')
 
@@ -873,12 +813,10 @@ def get_user_by_id(user_id):
             "details": str(e) if app.debug else None
         }), 500
 
-
 def init_specializations():
     if 'specializations' not in mongo.db.list_collection_names():
         mongo.db.create_collection('specializations')
         
-        # Insert default specializations
         default_specializations = [
             {'name': 'Health Professional', 'type': 'professional'},
             {'name': 'Psychiatrist', 'type': 'professional'},
@@ -889,7 +827,6 @@ def init_specializations():
         ]
         mongo.db.specializations.insert_many(default_specializations)
 
-# Call this during app initialization
 init_specializations()
 
 @app.route('/api/specializations', methods=['GET'])
@@ -910,7 +847,6 @@ def add_specialization():
         current_user_id = get_jwt_identity()
         user = mongo.db.users.find_one({"_id": ObjectId(current_user_id)})
         
-        # Check if user is admin (you need to add admin role to your user model)
         if not user or not user.get('is_admin', False):
             return jsonify({"error": "Unauthorized"}), 403
             
@@ -918,13 +854,12 @@ def add_specialization():
         if not data or 'name' not in data or 'type' not in data:
             return jsonify({"error": "Name and type are required"}), 400
             
-        # Check if specialization already exists
         if mongo.db.specializations.find_one({"name": data['name']}):
             return jsonify({"error": "Specialization already exists"}), 409
             
         new_spec = {
             "name": data['name'],
-            "type": data['type'],  # 'professional' or 'patient'
+            "type": data['type'],  
             "createdAt": datetime.utcnow(),
             "createdBy": current_user_id
         }
@@ -935,8 +870,6 @@ def add_specialization():
     except Exception as e:
         logger.error(f"Error adding specialization: {str(e)}")
         return jsonify({"error": "Failed to add specialization"}), 500
-
-# In your app.py backend file
 
 @app.route('/api/users/<user_id>', methods=['PUT'])
 @jwt_required()
@@ -951,15 +884,12 @@ def update_user(user_id):
         
         if not data:
             return jsonify({"error": "No data provided"}), 400
-
-        # Handle date conversion safely
         if 'birthday' in data:
             try:
-                # Parse the date string (handling both ISO and other formats)
                 if isinstance(data['birthday'], str):
-                    if 'T' in data['birthday']:  # ISO format
+                    if 'T' in data['birthday']:  
                         data['birthday'] = datetime.fromisoformat(data['birthday'].replace('Z', ''))
-                    else:  # Simple date format
+                    else: 
                         data['birthday'] = datetime.strptime(data['birthday'], '%Y-%m-%d')
             except ValueError as e:
                 return jsonify({
@@ -978,12 +908,10 @@ def update_user(user_id):
             {"$set": updates}
         )
 
-        # Return the updated user with proper serialization
         updated_user = mongo.db.users.find_one({"_id": ObjectId(user_id)})
         if not updated_user:
             return jsonify({"error": "User not found"}), 404
 
-        # Convert ObjectId and datetime objects to strings
         updated_user['_id'] = str(updated_user['_id'])
         if 'birthday' in updated_user and isinstance(updated_user['birthday'], datetime):
             updated_user['birthday'] = updated_user['birthday'].isoformat() + 'Z'
@@ -1024,8 +952,6 @@ class JSONEncoder(json.JSONEncoder):
 
 app.json_encoder = JSONEncoder
 
-
-# Helper function for pagination
 def paginate_questions(request, questions):
     page = request.args.get('page', 1, type=int)
     per_page = request.args.get('per_page', 10, type=int)
@@ -1037,11 +963,6 @@ def paginate_questions(request, questions):
 
 app.config["MONGO_URI"] = "mongodb://localhost:27017/iqtest"
 mongo = PyMongo(app)
-# Routes
-
-
-
-# Add to your existing app.py
 
 @app.route('/api/iq-test/results', methods=['GET'])
 @jwt_required()
@@ -1049,9 +970,8 @@ def get_iq_test_results():
     """Get aggregated IQ test results for the user"""
     try:
         current_user_id = get_jwt_identity()
-        print(f"Current user ID: {current_user_id}")  # Debug logging
+        print(f"Current user ID: {current_user_id}") 
 
-        # Get all IQ test results grouped by test type
         pipeline = [
             {"$match": {"user_id": ObjectId(current_user_id), "type": "iq_test"}},
             {"$group": {
@@ -1064,7 +984,6 @@ def get_iq_test_results():
         
         results = list(mongo.db.test_results.aggregate(pipeline))
         
-        # Format response
         formatted_results = []
         for result in results:
             formatted_results.append({
@@ -1096,13 +1015,11 @@ def get_iq_test_history():
         per_page = request.args.get('per_page', 10, type=int)
         skip = (page - 1) * per_page
 
-        # Get total count
         total = mongo.db.test_results.count_documents({
             "user_id": ObjectId(current_user_id),
             "type": "iq_test"
         })
 
-        # Get paginated results
         tests = list(mongo.db.test_results.find(
             {
                 "user_id": ObjectId(current_user_id),
@@ -1113,7 +1030,6 @@ def get_iq_test_history():
             limit=per_page
         ))
 
-        # Format response
         formatted_tests = []
         for test in tests:
             formatted_tests.append({
@@ -1160,7 +1076,6 @@ def save_iq_test_result():
                 "missing": missing_fields
             }), 400
 
-        # Create test record
         test_record = {
             "user_id": ObjectId(current_user_id),
             "type": "iq_test",
@@ -1170,7 +1085,6 @@ def save_iq_test_result():
             "details": data.get('details', {})
         }
 
-        # Insert record
         result = mongo.db.test_results.insert_one(test_record)
         record_id = str(result.inserted_id)
 
@@ -1202,10 +1116,8 @@ def get_questions():
                 'valid_types': ['logical', 'numerical', 'memory']
             }), 400
         
-        # Verify we have enough questions
         category_count = mongo.db.questions.count_documents({"category": test_type})
         if category_count < 16:
-            # Attempt to initialize questions if needed
             Question.initialize_sample_questions()
             category_count = mongo.db.questions.count_documents({"category": test_type})
             if category_count < 16:
@@ -1216,7 +1128,6 @@ def get_questions():
                     'required': 16
                 }), 404
         
-        # Get random 16 questions from the category
         pipeline = [
             {"$match": {"category": test_type}},
             {"$sample": {"size": 16}}
@@ -1224,11 +1135,9 @@ def get_questions():
         
         questions = list(mongo.db.questions.aggregate(pipeline))
         
-        # Convert ObjectId to string and standardize field names
         formatted_questions = []
         for q in questions:
             q['_id'] = str(q['_id'])
-            # Standardize field names
             if 'correctAnswer' in q:
                 q['correct_answer'] = q.pop('correctAnswer')
             if 'memorizationContent' in q:
@@ -1253,12 +1162,9 @@ def get_questions():
 @app.route('/force-init-questions', methods=['GET'])
 def force_init_questions():
     from models.question import Question
-    # Clear existing questions
     mongo.db.questions.delete_many({})
-    # Initialize fresh questions
     success = Question.initialize_sample_questions(force=True)
     
-    # Verify counts
     counts = {
         'total': mongo.db.questions.count_documents({}),
         'logical': mongo.db.questions.count_documents({"category": "logical"}),
@@ -1280,7 +1186,6 @@ def create_question():
         current_user_id = get_jwt_identity()
         user = mongo.db.users.find_one({"_id": ObjectId(current_user_id)})
         
-        # Check if user is admin
         if not user or not user.get('is_admin', False):
             return jsonify({"error": "Unauthorized"}), 403
             
@@ -1302,7 +1207,6 @@ def create_question():
                 'error': 'Correct answer must be one of the options'
             }), 400
             
-        # Prepare question data
         question_data = {
             'question': data['question'],
             'options': data['options'],
@@ -1313,13 +1217,11 @@ def create_question():
             'updated_at': datetime.utcnow()
         }
         
-        # Optional fields
         if 'memorization_content' in data:
             question_data['memorization_content'] = data['memorization_content']
         if 'explanation' in data:
             question_data['explanation'] = data['explanation']
             
-        # Insert question
         result = mongo.db.questions.insert_one(question_data)
         
         return jsonify({
@@ -1355,7 +1257,6 @@ def init_specializations():
     if 'specializations' not in mongo.db.list_collection_names():
         mongo.db.create_collection('specializations')
         
-        # Insert default specializations
         default_specializations = [
             {'name': 'Health Professional', 'type': 'professional'},
             {'name': 'Psychiatrist', 'type': 'professional'},
@@ -1373,7 +1274,6 @@ def get_all_game_categories():
     try:
         categories = list(mongo.db.game_categories.find({}))
         
-        # Convert ObjectId to string and format the response
         formatted_categories = []
         for category in categories:
             category['_id'] = str(category['_id'])
@@ -1411,14 +1311,12 @@ def create_game_category():
                 "missing": missing_fields
             }), 400
             
-        # Validate tab value
         if data['tab'] not in [cat.value for cat in GameCategory]:
             return jsonify({
                 "error": "Invalid game category tab",
                 "valid_tabs": [cat.value for cat in GameCategory]
             }), 400
             
-        # Check if category already exists
         if mongo.db.game_categories.find_one({"tab": data['tab']}):
             return jsonify({
                 "error": "Game category with this tab already exists"
@@ -1471,7 +1369,6 @@ def update_game_category(tab):
             "updated_at": datetime.utcnow()
         }
         
-        # Remove None values
         updates = {k: v for k, v in updates.items() if v is not None}
         
         result = mongo.db.game_categories.update_one(
@@ -1518,14 +1415,12 @@ def add_game_to_category(tab):
                 "missing": missing_fields
             }), 400
             
-        # Validate game type
         if data['type'] not in [t.value for t in SpecificGameType]:
             return jsonify({
                 "error": "Invalid game type",
                 "valid_types": [t.value for t in SpecificGameType]
             }), 400
             
-        # Check if game already exists in category
         category = mongo.db.game_categories.find_one({"tab": tab})
         if not category:
             return jsonify({"error": "Category not found"}), 404
@@ -1571,7 +1466,6 @@ def get_game_levels():
             
         levels = list(mongo.db.game_levels.find({"game_type": game_type}))
         
-        # Convert ObjectId to string
         formatted_levels = []
         for level in levels:
             level['_id'] = str(level['_id'])
@@ -1610,7 +1504,6 @@ def create_game_level():
                 "missing": missing_fields
             }), 400
             
-        # Validate game type
         if data['game_type'] not in [t.value for t in SpecificGameType]:
             return jsonify({
                 "error": "Invalid game type",
@@ -1647,7 +1540,6 @@ def get_picture_levels():
     try:
         levels = list(mongo.db.picture_levels.find({}))
         
-        # Convert ObjectId to string and format the response
         formatted_levels = []
         for level in levels:
             level['_id'] = str(level['_id'])
@@ -1714,11 +1606,9 @@ def create_picture_level():
 def get_professional(professional_id):
     """Get professional profile data"""
     try:
-        # Validate ID format
         if not ObjectId.is_valid(professional_id):
             return jsonify({"error": "Invalid professional ID format"}), 400
 
-        # Find the professional user
         professional = mongo.db.users.find_one(
             {
                 "_id": ObjectId(professional_id),
@@ -1736,7 +1626,6 @@ def get_professional(professional_id):
         if not professional:
             return jsonify({"error": "Professional not found"}), 404
 
-        # Convert ObjectId and datetime to strings
         professional['_id'] = str(professional['_id'])
         if 'birthday' in professional:
             professional['birthday'] = professional['birthday'].isoformat()
@@ -1759,7 +1648,6 @@ def get_all_users():
         current_user_id = get_jwt_identity()
         current_user = mongo.db.users.find_one({"_id": ObjectId(current_user_id)})
         
-        # Check if user is admin
         if not current_user or not current_user.get('is_admin', False):
             return jsonify({"error": "Unauthorized"}), 403
             
@@ -1767,13 +1655,11 @@ def get_all_users():
         per_page = int(request.args.get('per_page', 10))
         skip = (page - 1) * per_page
         
-        # Get users with pagination
         users = list(mongo.db.users.find(
             {},
-            {"password": 0, "resetToken": 0}  # Exclude sensitive fields
+            {"password": 0, "resetToken": 0}  
         ).skip(skip).limit(per_page))
         
-        # Convert ObjectId and datetime to strings
         for user in users:
             user['_id'] = str(user['_id'])
             if 'birthday' in user:
@@ -1783,7 +1669,6 @@ def get_all_users():
             if 'updatedAt' in user:
                 user['updatedAt'] = user['updatedAt'].isoformat()
             
-        # Get total count
         total_users = mongo.db.users.count_documents({})
         
         return jsonify({
@@ -1805,27 +1690,22 @@ def admin_delete_user(user_id):
         current_user_id = get_jwt_identity()
         current_user = mongo.db.users.find_one({"_id": ObjectId(current_user_id)})
         
-        # Check if user is admin
         if not current_user or not current_user.get('is_admin', False):
             return jsonify({"error": "Unauthorized"}), 403
             
-        # Check if user exists
         user = mongo.db.users.find_one({"_id": ObjectId(user_id)})
         if not user:
             return jsonify({"error": "User not found"}), 404
             
-        # Delete the user
         result = mongo.db.users.delete_one({"_id": ObjectId(user_id)})
         
         if result.deleted_count == 1:
-            # Send notification email (in background in a real app)
             send_email(
                 user['email'],
                 "Your Account Has Been Deleted",
                 f"Dear {user.get('firstName', 'User')},\n\nYour account has been deleted by an administrator."
             )
             
-            # Also delete related records (game records, reports, etc.)
             mongo.db.game_records.delete_many({"user_id": ObjectId(user_id)})
             mongo.db.reports.delete_many({"$or": [
                 {"reported_user_id": ObjectId(user_id)},
@@ -1850,16 +1730,13 @@ def report_user(user_id):
         if not data or 'reason' not in data:
             return jsonify({"error": "Reason for report is required"}), 400
             
-        # Check if user is trying to report themselves
         if current_user_id == user_id:
             return jsonify({"error": "You cannot report yourself"}), 400
             
-        # Check if reported user exists
         reported_user = mongo.db.users.find_one({"_id": ObjectId(user_id)})
         if not reported_user:
             return jsonify({"error": "User not found"}), 404
             
-        # Create report
         report = {
             "reported_user_id": ObjectId(user_id),
             "reporter_id": ObjectId(current_user_id),
@@ -1869,17 +1746,14 @@ def report_user(user_id):
             "updated_at": datetime.utcnow()
         }
         
-        # Insert report
         result = mongo.db.reports.insert_one(report)
         
-        # Send notification email to the reported user
         send_email(
             reported_user['email'],
             "You Have Been Reported",
             f"Dear {reported_user.get('firstName', 'User')},\n\nYou have been reported for the following reason:\n\n{data['reason']}\n\nPlease review your behavior."
         )
         
-        # Also notify admin in a real application
         admin_email = os.getenv("ADMIN_EMAIL")
         if admin_email:
             send_email(
@@ -1904,7 +1778,6 @@ def get_reports():
         current_user_id = get_jwt_identity()
         current_user = mongo.db.users.find_one({"_id": ObjectId(current_user_id)})
         
-        # Check if user is admin
         if not current_user or not current_user.get('is_admin', False):
             return jsonify({"error": "Unauthorized"}), 403
             
@@ -1913,24 +1786,20 @@ def get_reports():
         status = request.args.get('status', 'pending')
         skip = (page - 1) * per_page
         
-        # Build query
         query = {}
         if status != 'all':
             query['status'] = status
             
-        # Get reports with pagination
         reports = list(mongo.db.reports.find(
             query,
             sort=[("created_at", -1)]
         ).skip(skip).limit(per_page))
         
-        # Convert ObjectId to string and populate user info
         for report in reports:
             report['_id'] = str(report['_id'])
             report['reported_user_id'] = str(report['reported_user_id'])
             report['reporter_id'] = str(report['reporter_id'])
             
-            # Populate user details (you might want to optimize this in production)
             reported_user = mongo.db.users.find_one(
                 {"_id": ObjectId(report['reported_user_id'])},
                 {"firstName": 1, "lastName": 1, "email": 1}
@@ -1951,7 +1820,6 @@ def get_reports():
                     "email": reporter.get('email')
                 }
             
-        # Get total count
         total_reports = mongo.db.reports.count_documents(query)
         
         return jsonify({
@@ -1968,7 +1836,6 @@ def get_reports():
 def send_email(to_email, subject, body):
     """Helper function to send emails using your existing .env configuration"""
     try:
-        # Skip sending email in development if MAIL_SERVER not configured
         if app.config['ENV'] == 'development' and not os.getenv("MAIL_SERVER"):
             print(f"Would send email to {to_email}: {subject}")
             print(f"Email body:\n{body}")
@@ -1979,7 +1846,6 @@ def send_email(to_email, subject, body):
         msg['From'] = os.getenv("EMAIL_USER", "maysounhamdouni@gmail.com")
         msg['To'] = to_email
         
-        # Use your existing email configuration
         with smtplib.SMTP_SSL(
             os.getenv("MAIL_SERVER", "smtp.gmail.com"),
             int(os.getenv("MAIL_PORT", 465))
@@ -1994,10 +1860,178 @@ def send_email(to_email, subject, body):
         
     except Exception as e:
         print(f"Failed to send email: {str(e)}")
-        # Log the error properly in production
         logger.error(f"Email sending failed: {str(e)}")
         return False
+@app.route('/api/admin/profile', methods=['GET'])
+@jwt_required()
+def get_admin_profile():
+    """Get admin profile data"""
+    try:
+        current_user_id = get_jwt_identity()
+        
+        admin = mongo.db.admins.find_one({"_id": ObjectId(current_user_id)})
+        if not admin:
+            return jsonify({"error": "Admin not found"}), 404
+            
+        admin_data = {
+            "id": str(admin['_id']),
+            "name": admin.get('name', ''),
+            "email": admin.get('email', ''),
+            "dob": admin.get('dob', '').isoformat() if admin.get('dob') else None,
+            "mobile": admin.get('mobile', ''),
+            "address": admin.get('address', ''),
+            "created_at": admin.get('created_at', '').isoformat() if admin.get('created_at') else None,
+            "updated_at": admin.get('updated_at', '').isoformat() if admin.get('updated_at') else None
+        }
+        
+        return jsonify(admin_data), 200
+        
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
     
+@app.route('/api/admin/profile', methods=['PUT'])
+@jwt_required()
+def update_admin_profile():
+    """Update admin profile"""
+    try:
+        current_user_id = get_jwt_identity()
+        data = request.get_json()
+        
+        admin = mongo.db.admins.find_one({"_id": ObjectId(current_user_id)})
+        if not admin:
+            return jsonify({"error": "Admin not found"}), 404
+            
+        update_data = {
+            "name": data.get('name', admin.get('name', '')),
+            "dob": datetime.fromisoformat(data['dob']) if data.get('dob') else admin.get('dob'),
+            "mobile": data.get('mobile', admin.get('mobile', '')),
+            "address": data.get('address', admin.get('address', '')),
+            "updated_at": datetime.utcnow()
+        }
+        
+        result = mongo.db.admins.update_one(
+            {"_id": ObjectId(current_user_id)},
+            {"$set": update_data}
+        )
+        
+        if result.modified_count == 0:
+            return jsonify({"message": "No changes made"}), 200
+            
+        return jsonify({"message": "Profile updated successfully"}), 200
+        
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+@app.route('/api/admin/change-password', methods=['POST'])
+@jwt_required()
+def admin_change_password():
+    """Change admin password"""
+    try:
+        current_user_id = get_jwt_identity()
+        data = request.get_json()
+        
+        required_fields = ['old_password', 'new_password']
+        missing_fields = [field for field in required_fields if field not in data]
+        if missing_fields:
+            return jsonify({"error": f"Missing fields: {', '.join(missing_fields)}"}), 400
+            
+        admin = mongo.db.admins.find_one({"_id": ObjectId(current_user_id)})
+        if not admin:
+            return jsonify({"error": "Admin not found"}), 404
+            
+        if not check_password_hash(admin['password'], data['old_password']):
+            return jsonify({"error": "Old password is incorrect"}), 401
+            
+        hashed_password = generate_password_hash(data['new_password'])
+        result = mongo.db.admins.update_one(
+            {"_id": ObjectId(current_user_id)},
+            {"$set": {
+                "password": hashed_password,
+                "updated_at": datetime.utcnow()
+            }}
+        )
+        
+        return jsonify({"message": "Password updated successfully"}), 200
+        
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+def init_admin_account():
+    """Initialize the default admin account if it doesn't exist"""
+    try:
+        admin_email = os.getenv('DEFAULT_ADMIN_EMAIL', 'admin@example.com')
+        admin_password = os.getenv('DEFAULT_ADMIN_PASSWORD', 'admin123')
+        
+        if not mongo.db.admins.find_one({"email": admin_email}):
+            mongo.db.admins.insert_one({
+                "name": "Admin",
+                "email": admin_email,
+                "password": generate_password_hash(admin_password),
+                "dob": datetime(1990, 1, 1),
+                "mobile": "000-000-0000",
+                "address": "Admin Address",
+                "created_at": datetime.utcnow(),
+                "updated_at": datetime.utcnow()
+            })
+            print("Default admin account created")
+    except Exception as e:
+        print(f"Error initializing admin account: {str(e)}")  
+
+@app.route('/api/admin/login', methods=['POST'])
+def admin_login():
+    print("Admin login endpoint hit!")  
+    data = request.get_json()
+    print("Received data:", data)  
+    if request.method == 'OPTIONS':
+        response = jsonify({'status': 'preflight'})
+        response.headers.add('Access-Control-Allow-Origin', 'http://localhost:4200')
+        response.headers.add('Access-Control-Allow-Headers', 'Content-Type,Authorization')
+        response.headers.add('Access-Control-Allow-Methods', 'POST,OPTIONS')
+        return response
+    
+    if not data or 'email' not in data or 'password' not in data:
+        print("Missing email or password")  
+        return jsonify({"error": "Email and password required"}), 400
+
+    admin = mongo.db.admins.find_one({"email": data['email']})
+    if not admin:
+        print("Admin not found") 
+        return jsonify({"error": "Invalid credentials"}), 401
+
+    if not check_password_hash(admin['password'], data['password']):
+        print("Password mismatch")  
+        return jsonify({"error": "Invalid credentials"}), 401
+
+    access_token = create_access_token(identity=str(admin['_id']))
+    print("Login successful, token generated")  
+    
+    return jsonify({
+        "access_token": access_token,
+        "admin": {
+            "id": str(admin['_id']),
+            "name": admin.get('name'),
+            "email": admin.get('email')
+        }
+    }), 200
+print("Admin exists:", bool(mongo.db.admins.find_one({"email": "maysounhamdouni@gmail.com"})))
+print("Collections:", mongo.db.list_collection_names())
+
+
+@app.route('/api/admin/logout', methods=['POST'])
+@jwt_required()
+def admin_logout():
+    """Admin logout endpoint"""
+    try:
+        return jsonify({"message": "Logged out successfully"}), 200
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+@app.after_request
+def after_request(response):
+    response.headers.add('Access-Control-Allow-Origin', 'http://localhost:4200')
+    response.headers.add('Access-Control-Allow-Headers', 'Content-Type,Authorization')
+    response.headers.add('Access-Control-Allow-Methods', 'GET,PUT,POST,DELETE,OPTIONS')
+    return response
 
 @app.before_request
 def initialize_data():
@@ -2008,6 +2042,7 @@ def initialize_data():
         Question.initialize_sample_questions()
         
         init_default_game_data() 
+        init_admin_account()
         
         mongo.db.users.create_index("email", unique=True)
         mongo.db.game_records.create_index([("user_id", 1)])
@@ -2055,4 +2090,5 @@ def initialize_data():
         logger.error(f"Initialization error: {str(e)}")
 
 if __name__ == '__main__':
+    app.run(debug=True)
     app.run(host='0.0.0.0', port=5000, debug=True)  

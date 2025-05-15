@@ -1,6 +1,10 @@
 import uuid
 from bson.objectid import ObjectId
-from datetime import datetime
+from flask_pymongo import PyMongo
+from werkzeug.security import generate_password_hash, check_password_hash
+import jwt
+from datetime import datetime, timedelta
+from config import Config
 
 def create_user(email, hashed_password):
     return {
@@ -15,7 +19,7 @@ def generate_reset_token():
     return str(uuid.uuid4())
 
 class DatabaseModel:
-    mongo = None  # Will be set by app.py
+    mongo = None  
 
 class Question(DatabaseModel):
     def __init__(self, question, options, correctAnswer, difficulty, category, 
@@ -182,3 +186,65 @@ class UserStats(DatabaseModel):
         
         return cls.mongo.db.user_stats.find_one({'_id': stats['_id']})
     
+class Admin:
+    @staticmethod
+    def initialize_default_admin():
+        """Create default admin account if it doesn't exist"""
+        if not mongo.db.admins.find_one({'email': Config.DEFAULT_ADMIN_EMAIL}): # type: ignore
+            mongo.db.admins.insert_one({ # type: ignore
+                'name': 'Admin',
+                'email': Config.DEFAULT_ADMIN_EMAIL,
+                'password': generate_password_hash(Config.DEFAULT_ADMIN_PASSWORD),
+                'dob': '1970-01-01',
+                'mobile': '000-000-0000',
+                'address': 'Admin Address',
+                'created_at': datetime.utcnow(),
+                'updated_at': datetime.utcnow()
+            })
+
+    @staticmethod
+    def authenticate(email, password):
+        admin = mongo.db.admins.find_one({'email': email}) # type: ignore
+        if admin and check_password_hash(admin['password'], password):
+            return admin
+        return None
+
+    @staticmethod
+    def get_by_id(admin_id):
+        return mongo.db.admins.find_one({'_id': admin_id}) # type: ignore
+
+    @staticmethod
+    def update_profile(admin_id, data):
+        update_data = {
+            'name': data.get('name'),
+            'dob': data.get('dob'),
+            'mobile': data.get('mobile'),
+            'address': data.get('address'),
+            'updated_at': datetime.utcnow()
+        }
+        return mongo.db.admins.update_one( # type: ignore
+            {'_id': admin_id},
+            {'$set': update_data}
+        )
+
+    @staticmethod
+    def change_password(admin_id, old_password, new_password):
+        admin = mongo.db.admins.find_one({'_id': admin_id}) # type: ignore
+        if admin and check_password_hash(admin['password'], old_password):
+            mongo.db.admins.update_one( # type: ignore
+                {'_id': admin_id},
+                {'$set': {
+                    'password': generate_password_hash(new_password),
+                    'updated_at': datetime.utcnow()
+                }}
+            )
+            return True
+        return False
+
+    @staticmethod
+    def generate_token(admin_id):
+        payload = {
+            'admin_id': str(admin_id),
+            'exp': datetime.utcnow() + timedelta(days=1)
+        }
+        return jwt.encode(payload, Config.JWT_SECRET_KEY, algorithm='HS256')

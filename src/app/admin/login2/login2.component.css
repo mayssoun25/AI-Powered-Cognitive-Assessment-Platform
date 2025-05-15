@@ -1,0 +1,59 @@
+/* login2.component.css */
+.login-body {
+  background-color: #f0f2f5;
+}
+
+.login-wrapper {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+}
+
+.loginbox {
+  background: #fff;
+  border-radius: 10px;
+  box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+  display: flex;
+  max-width: 900px;
+  width: 100%;
+}
+
+.login-left {
+  flex: 1;
+  background-color: #4e73df;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+}
+
+.login-right {
+  flex: 1;
+  padding: 40px;
+}
+
+.login-right-wrap {
+  max-width: 400px;
+  margin: 0 auto;
+}
+
+.account-subtitle {
+  color: #6c757d;
+  margin-bottom: 1.5rem;
+}
+
+.input-group-append button {
+  border-color: #ced4da;
+  background-color: #f8f9fa;
+}
+
+.alert-danger {
+  margin-bottom: 1rem;
+}
+
+/* Loading spinner */
+.fa-spinner {
+  margin-right: 5px;
+}
