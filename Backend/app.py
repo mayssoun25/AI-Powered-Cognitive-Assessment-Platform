@@ -46,6 +46,7 @@ CORS(app, resources={
         
         "methods": ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
         "allow_headers": ["Authorization", "Content-Type"],
+        "expose_headers": ["Authorization"],
         "supports_credentials": True
     },
      r"/questions": {"origins": "http://localhost:4200"}  
@@ -688,94 +689,26 @@ def login():
     except Exception as e:
         return jsonify({"error": "Login failed", "details": str(e)}), 500
     
-    
-@app.route('/api/auth/resend-activation', methods=['POST'])
-def resend_activation():
-    try:
-        data = request.get_json()
-        email = data.get('email')
-        
-        if not email:
-            return jsonify({"success": False, "error": "Email is required"}), 400
 
-        user = mongo.db.users.find_one({"email": email})
-        
-        if not user:
-            return jsonify({"success": False, "error": "Email not found"}), 404
-            
-        if user.get('account_active', False):
-            return jsonify({"success": False, "error": "Account is already active"}), 400
-            
-        # Generate new activation token
-        activation_token = secrets.token_urlsafe(32)
-        expiration = datetime.utcnow() + timedelta(hours=24)
-        
-        mongo.db.users.update_one(
-            {"email": email},
-            {"$set": {
-                "activation_token": activation_token,
-                "activation_expires": expiration
-            }}
-        )
-        
-        send_activation_email(email, activation_token) # type: ignore
-        
-        return jsonify({
-            "success": True,
-            "message": "Activation email sent successfully"
-        })
-        
-    except Exception as e:
-        print(f"Error resending activation: {str(e)}")
-        return jsonify({"success": False, "error": str(e)}), 500
-    
-def send_activation_email(email: str, token: str):
-    activation_link = f"https://yourdomain.com/activate?token={token}"
-    
-    subject = "Account Activation Required"
-    body = f"""
-    <h2>Activate Your Account</h2>
-    <p>Please click the link below to activate your account:</p>
-    <a href="{activation_link}">Activate Account</a>
-    <p>This link will expire in 24 hours.</p>
-    """
-    
-    # Implement your email sending logic here
-    # Example using Flask-Mail:
-    msg = Message(subject, recipients=[email])
-    msg.html = body
-    email.send(msg)
+@app.route('/api/verify-token', methods=['GET'])
+@jwt_required()
+def verify_token():
+    current_user = get_jwt_identity()
+    return jsonify({
+        "success": True,
+        "user_id": current_user,
+        "message": "Token is valid"
+    }), 200
 
-
-@app.route('/api/auth/activate', methods=['POST'])
-def activate_account():
-    try:
-        token = request.json.get('token')
-        
-        if not token:
-            return jsonify({"success": False, "error": "Token is required"}), 400
-            
-        user = mongo.db.users.find_one({"activation_token": token})
-        
-        if not user:
-            return jsonify({"success": False, "error": "Invalid token"}), 400
-            
-        if user.get('activation_expires') < datetime.utcnow():
-            return jsonify({"success": False, "error": "Token expired"}), 400
-            
-        mongo.db.users.update_one(
-            {"_id": user["_id"]},
-            {"$set": {"account_active": True},
-             "$unset": {"activation_token": "", "activation_expires": ""}}
-        )
-        
-        return jsonify({"success": True, "message": "Account activated successfully"})
-        
-    except Exception as e:
-        return jsonify({"success": False, "error": str(e)}), 500
-
-
-
+@app.route('/api/auth/refresh', methods=['POST'])
+@jwt_required(refresh=True)
+def refresh_token():
+    current_user = get_jwt_identity()
+    new_token = create_access_token(identity=current_user)
+    return jsonify({
+        "success": True,
+        "access_token": new_token
+    }), 200
 
 @app.route('/api/forgot-password', methods=['POST'])
 def forgot_password():
@@ -1107,7 +1040,8 @@ def get_iq_test_results():
     """Get aggregated IQ test results for the user"""
     try:
         current_user_id = get_jwt_identity()
-        
+        print(f"Current user ID: {current_user_id}")  # Debug logging
+
         # Get all IQ test results grouped by test type
         pipeline = [
             {"$match": {"user_id": ObjectId(current_user_id), "type": "iq_test"}},
@@ -1698,7 +1632,7 @@ def create_game_level():
             "error": str(e)
         }), 500
 
-@app.route('/api/games/picture-levels', methods=['GET'])
+@app.route('/api/games/picture-levels', methods=['GET' , 'OPTIONS'])
 def get_picture_levels():
     """Get all picture levels"""
     try:

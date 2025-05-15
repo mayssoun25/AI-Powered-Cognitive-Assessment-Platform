@@ -14,6 +14,40 @@
         <p><strong>Correct Answers:</strong> {{(score / 100 * totalQuestions) | number:'1.0-0'}}/{{totalQuestions}}</p>
       </div>
       
+  <!-- Add new sections for history and stats -->
+  <div class="history-section" *ngIf="testType">
+  <h3>Your {{ getTestTypeName(testType) }} History</h3>
+  
+  <div *ngIf="isLoading" class="loading">Loading history...</div>
+  <div *ngIf="error" class="error">{{ error }}</div>
+  
+  <ul *ngIf="!isLoading && (testHistory?.length ?? 0) > 0">
+    <li *ngFor="let test of testHistory ?? []">
+      {{ test.timestamp | date }} - Score: {{ test.score }}%
+    </li>
+  </ul>
+  <div *ngIf="!isLoading && testHistory?.length === 0">
+    No previous tests recorded
+  </div>
+</div>
+<div class="stats-section" *ngIf="testType">
+  <h3>Your Statistics</h3>
+  
+  <div *ngIf="isLoading && !testStats">Loading statistics...</div>
+  <div *ngIf="error" class="error">{{ error }}</div>
+  
+  <div *ngIf="(testStats?.length ?? 0) > 0">
+    <div *ngFor="let stat of testStats">
+      Average Score: {{ stat.average_score | number:'1.0-1' }}%<br>
+      Tests Taken: {{ stat.count }}
+    </div>
+  </div>
+  
+  <div *ngIf="!isLoading && testStats?.length === 0">
+    No statistics available
+  </div>
+</div>
+
       <div class="results-actions">
         <button (click)="retryTest.emit()" class="action-button retry-button">
           Retry This Test

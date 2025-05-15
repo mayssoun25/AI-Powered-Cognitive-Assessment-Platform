@@ -76,4 +76,21 @@
 
  
 </body>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const toggleBtn = document.getElementById('toggle_btn');
+    const sidebar = document.querySelector('.sidebar');
+
+    toggleBtn?.addEventListener('click', () => {
+      sidebar.classList.toggle('active');
+    });
+
+    const mobileBtn = document.getElementById('mobile_btn');
+    mobileBtn?.addEventListener('click', () => {
+      sidebar.classList.toggle('active');
+    });
+  });
+</script>
+
 </html>

@@ -1,0 +1,13 @@
+:root {
+  --sidebar-width: 260px;
+  --primary: #4e73df;
+  --primary-light: #e8f0fe;
+  --white: #ffffff;
+  --dark: #343a40;
+  --gray: #6c757d;
+  --gray-light: #dee2e6;
+  --light: #f8f9fa;
+  --success: #28a745;
+  --danger: #dc3545;
+  --warning: #ffc107;
+}

@@ -1,8 +1,9 @@
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
-import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { HeaderComponent } from '../header/header.component';
+import { SidebarComponent } from '../sidebar/sidebar.component';
 
 interface DashboardStat {
   title: string;
@@ -41,7 +42,7 @@ interface Badge {
   templateUrl: './dashboard.component.html',
   styleUrls: ['./dashboard.component.css'],
   standalone: true,
-  imports: [CommonModule, FormsModule]
+  imports: [CommonModule, FormsModule, HeaderComponent, SidebarComponent]
 })
 export class DashboardComponent implements OnInit {
   // Dashboard statistics
@@ -145,29 +146,23 @@ export class DashboardComponent implements OnInit {
   constructor(private router: Router) { }
 
   ngOnInit(): void {
-    // Initialize charts here
     this.initCharts();
   }
 
-  private initCharts(): void {
-    // Morris Area Chart
-    // You'll need to implement this based on your chart library
+   private initCharts(): void {
     console.log('Initializing charts...');
-    
-    // Chart.js initialization would go here
-    // Example:
-    // this.initCognitiveChart();
-    // this.initProgressChart();
+    // Chart initialization logic
   }
 
-  handleSearch(event: Event): void {
-    event.preventDefault();
+  handleSearch(searchTerm: string): void {
+    console.log('Search initiated for:', searchTerm);
     // Implement search functionality
-    console.log('Search initiated');
   }
 
-  logout(): void {
-    // Implement logout logic
+
+
+
+    handleLogout(): void {
     console.log('Logging out...');
     this.router.navigate(['/admin/login']);
   }

@@ -1,0 +1,94 @@
+<header class="header">
+  <!-- Logo -->
+  <div class="header-left">
+    <a routerLink="/admin/dashboard" class="logo">
+      <img src="assets/dash/images/cognivista.png" alt="Cognivista Logo">
+    </a>
+    <a routerLink="/admin/dashboard" class="logo logo-small">
+      <img src="assets/dash/images/C.png" alt="Cognivista Icon" width="30" height="30">
+    </a>
+  </div>
+  <!-- /Logo -->
+  
+
+  
+  <div class="top-nav-search">
+    <form (submit)="onSearch($event)">
+      <input type="search" class="form-control" placeholder="Search here" aria-label="Search">
+      <button class="btn" type="submit" aria-label="Search">
+        <i class="fa fa-search"></i>
+      </button>
+    </form>
+  </div>
+  
+  <!-- Mobile Menu Toggle -->
+  <button class="mobile_btn" id="mobile_btn" aria-expanded="false" aria-controls="sidebar">
+    <i class="fa fa-bars"></i>
+  </button>
+  <!-- /Mobile Menu Toggle -->
+  
+  <!-- Header Right Menu -->
+  <ul class="nav user-menu">
+
+    <!-- Notifications -->
+    <li class="nav-item dropdown noti-dropdown">
+      <a href="#" class="dropdown-toggle nav-link" data-bs-toggle="dropdown" aria-expanded="false" role="button">
+        <i class="fe fe-bell"></i> <span class="badge badge-pill">3</span>
+        <span class="visually-hidden">Notifications</span>
+      </a>
+      <div class="dropdown-menu notifications" aria-labelledby="notificationsDropdown">
+        <div class="topnav-dropdown-header">
+          <span class="notification-title">Notifications</span>
+          <a href="javascript:void(0)" class="clear-noti">Clear All</a>
+        </div>
+        <div class="noti-content">
+          <ul class="notification-list">
+            <li class="notification-message">
+              <a href="#">
+                <div class="media">
+                  <span class="avatar avatar-sm">
+                    <img class="avatar-img rounded-circle" alt="Dr. Ruby Perrin" src="assets/dash/images/male-silhouette.jpg">
+                  </span>
+                  <div class="media-body">
+                    <p class="noti-details"><span class="noti-title">Dr. Ruby Perrin</span> Schedule <span class="noti-title">her appointment</span></p>
+                    <p class="noti-time"><span class="notification-time">4 mins ago</span></p>
+                  </div>
+                </div>
+              </a>
+            </li>
+            <!-- Other notification items similarly updated -->
+          </ul>
+        </div>
+        <div class="topnav-dropdown-footer">
+          <a href="#">View all Notifications</a>
+        </div>
+      </div>
+    </li>
+    <!-- /Notifications -->
+    
+    <!-- User Menu -->
+    <li class="nav-item dropdown has-arrow">
+      <a href="#" class="dropdown-toggle nav-link" data-bs-toggle="dropdown" aria-expanded="false" role="button">
+        <span class="user-img"><img class="rounded-circle" src="assets/dash/images/male-silhouette.jpg" width="31" alt="Ryan Taylor profile picture"></span>
+        <span class="visually-hidden">User menu</span>
+      </a>
+      <div class="dropdown-menu">
+        <div class="user-header">
+          <div class="avatar avatar-sm">
+            <img src="assets/dash/images/male-silhouette.jpg" alt="Ryan Taylor" class="avatar-img rounded-circle">
+          </div>
+          <div class="user-text">
+            <h6>Ryan Taylor</h6>
+            <p class="text-muted mb-0">Administrator</p>
+          </div>
+        </div>
+        <a class="dropdown-item" routerLink="/admin/profile">My Profile</a>
+        <a class="dropdown-item" routerLink="/admin/settings">Settings</a>
+        <a class="dropdown-item" routerLink="/admin/login" (click)="onLogout()">Logout</a>
+      </div>
+    </li>
+    <!-- /User Menu -->
+    
+  </ul>
+  <!-- /Header Right Menu -->
+</header>

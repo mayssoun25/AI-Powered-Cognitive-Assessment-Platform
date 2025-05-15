@@ -49,20 +49,17 @@ export class UserScoresHistoryComponent implements OnInit {
     this.loadUserData();
   }
 
- loadUserData(): void {
-  // Get the current user object
+loadUserData(): void {
   const currentUser = this.authService.getCurrentUser();
   
-  if (!currentUser || !currentUser.id) {
+  if (!currentUser) {
     this.error = 'User not authenticated';
     this.isLoading = false;
     return;
   }
 
-  const userId = currentUser.id;
-
-  // Load scores data
-  this.scoresService.getUserScores(userId).subscribe({
+  // Load scores data - no need to pass user ID
+  this.scoresService.getUserScores().subscribe({
     next: (scores) => {
       this.scores = scores;
       this.calculateAverageScore();
@@ -74,8 +71,8 @@ export class UserScoresHistoryComponent implements OnInit {
     }
   });
 
-  // Load history data
-  this.scoresService.getUserHistory(userId).subscribe({
+  // Load history data - no need to pass user ID
+  this.scoresService.getUserHistory().subscribe({
     next: (history) => {
       this.history = history;
       this.isLoading = false;

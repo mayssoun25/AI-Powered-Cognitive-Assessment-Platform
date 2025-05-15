@@ -1,0 +1,56 @@
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-inner slimscroll">
+    <nav id="sidebar-menu" class="sidebar-menu">
+      <ul>
+        <li class="menu-title"> 
+          <span>Main</span>
+        </li>
+        <li class="active"> 
+          <a routerLink="/admin/dashboard"><i class="fe fe-home"></i> <span>Dashboard</span></a>
+        </li>
+        <li> 
+          <a routerLink="/admin/patient-list"><i class="fe fe-user"></i> <span>Patients</span></a>
+        </li>
+        <li> 
+          <a routerLink="/admin/reviews"><i class="fe fe-star-o"></i> <span>Reviews</span></a>
+        </li>
+        <li> 
+          <a routerLink="/admin/settings"><i class="fe fe-vector"></i> <span>Settings</span></a>
+        </li>
+        <li class="submenu">
+          <a href="#" data-bs-toggle="collapse" data-bs-target="#reports-submenu" aria-expanded="false">
+            <i class="fe fe-document"></i> <span>Reports</span> <span class="menu-arrow"></span>
+          </a>
+          <ul class="collapse" id="reports-submenu">
+            <li><a routerLink="/admin/invoice-report">Invoice Reports</a></li>
+          </ul>
+        </li>
+        <li class="menu-title"> 
+          <span>Pages</span>
+        </li>
+        <li> 
+          <a routerLink="/admin/profile"><i class="fe fe-user-plus"></i> <span>Profile</span></a>
+        </li>
+        <li class="submenu">
+          <a href="#" data-bs-toggle="collapse" data-bs-target="#auth-submenu" aria-expanded="false">
+            <i class="fe fe-document"></i> <span>Authentication</span> <span class="menu-arrow"></span>
+          </a>
+          <ul class="collapse" id="auth-submenu">
+            <li><a routerLink="/admin/login">Login</a></li>
+            <li><a routerLink="/admin/register">Register</a></li>
+            <li><a routerLink="/admin/forgot-password">Forgot Password</a></li>
+          </ul>
+        </li>
+        <li class="submenu">
+          <a href="#" data-bs-toggle="collapse" data-bs-target="#error-submenu" aria-expanded="false">
+            <i class="fe fe-warning"></i> <span>Error Pages</span> <span class="menu-arrow"></span>
+          </a>
+          <ul class="collapse" id="error-submenu">
+            <li><a routerLink="/admin/error-404">404 Error</a></li>
+            <li><a routerLink="/admin/error-500">500 Error</a></li>
+          </ul>
+        </li>
+      </ul>
+    </nav>
+  </div>
+</aside>

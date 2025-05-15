@@ -6,10 +6,6 @@ import { HTTP_INTERCEPTORS, HttpClientModule } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { JwtHelperService, JWT_OPTIONS } from '@auth0/angular-jwt';
 import { CommonModule } from '@angular/common';
-import { WelcomeComponent } from './iq-test/welcome-page/welcome-page.component';
-import { TestSelectionComponent } from './iq-test/test-selection/test-selection.component';
-import { TestPageComponent } from './iq-test/test-page/test-page.component';
-import { ResultsComponent } from './iq-test/results-page/results-page.component';
 import { AuthInterceptor } from './login/auth.interceptor';
 
 
@@ -22,7 +18,12 @@ import { AuthInterceptor } from './login/auth.interceptor';
     provide: HTTP_INTERCEPTORS,
     useClass: AuthInterceptor,
     multi: true
-  }
+  },
+  {
+      provide: HTTP_INTERCEPTORS,
+      useClass: AuthInterceptor,
+      multi: true
+    }
   ],
   declarations: [
 

@@ -1,183 +1,36 @@
+ <!-- Header -->
+  <app-header 
+    (search)="handleSearch($event)" 
+    (logout)="handleLogout()">
+  </app-header>
 <!-- Main Wrapper -->
 <div class="main-wrapper">
   
-	<!-- Header -->
-	<header class="header">
-	  
-	  <!-- Logo -->
-	  <div class="header-left">
-		<a routerLink="/admin/dashboard" class="logo">
-		  <img src="assets/dash/images/cognivista.png" alt="Cognivista Logo">
-		</a>
-		<a routerLink="/admin/dashboard" class="logo logo-small">
-		  <img src="assets/dash/images/C.png" alt="Cognivista Icon" width="30" height="30">
-		</a>
-	  </div>
-	  <!-- /Logo -->
-	  
-	  <button type="button" id="toggle_btn" aria-label="Toggle menu">
-		<i class="fe fe-text-align-left"></i>
-	  </button>
-	  
-	  <div class="top-nav-search">
-		<form (submit)="handleSearch($event)">
-		  <input type="search" class="form-control" placeholder="Search here" aria-label="Search">
-		  <button class="btn" type="submit" aria-label="Search">
-			<i class="fa fa-search"></i>
-		  </button>
-		</form>
-	  </div>
-	  
-	  <!-- Mobile Menu Toggle -->
-	  <button class="mobile_btn" id="mobile_btn" aria-expanded="false" aria-controls="sidebar">
-		<i class="fa fa-bars"></i>
-	  </button>
-	  <!-- /Mobile Menu Toggle -->
-	  
-	  <!-- Header Right Menu -->
-	  <ul class="nav user-menu">
+
+
+    <!-- Sidebar -->
+  <app-sidebar></app-sidebar>
   
-		<!-- Notifications -->
-		<li class="nav-item dropdown noti-dropdown">
-		  <a href="#" class="dropdown-toggle nav-link" data-bs-toggle="dropdown" aria-expanded="false" role="button">
-			<i class="fe fe-bell"></i> <span class="badge badge-pill">3</span>
-			<span class="visually-hidden">Notifications</span>
-		  </a>
-		  <div class="dropdown-menu notifications" aria-labelledby="notificationsDropdown">
-			<div class="topnav-dropdown-header">
-			  <span class="notification-title">Notifications</span>
-			  <a href="javascript:void(0)" class="clear-noti">Clear All</a>
-			</div>
-			<div class="noti-content">
-			  <ul class="notification-list">
-				<li class="notification-message">
-				  <a href="#">
-					<div class="media">
-					  <span class="avatar avatar-sm">
-						<img class="avatar-img rounded-circle" alt="Dr. Ruby Perrin" src="assets/dash/images/male-silhouette.jpg">
-					  </span>
-					  <div class="media-body">
-						<p class="noti-details"><span class="noti-title">Dr. Ruby Perrin</span> Schedule <span class="noti-title">her appointment</span></p>
-						<p class="noti-time"><span class="notification-time">4 mins ago</span></p>
-					  </div>
-					</div>
-				  </a>
-				</li>
-				<!-- Other notification items similarly updated -->
-			  </ul>
-			</div>
-			<div class="topnav-dropdown-footer">
-			  <a href="#">View all Notifications</a>
-			</div>
-		  </div>
-		</li>
-		<!-- /Notifications -->
-		
-		<!-- User Menu -->
-		<li class="nav-item dropdown has-arrow">
-		  <a href="#" class="dropdown-toggle nav-link" data-bs-toggle="dropdown" aria-expanded="false" role="button">
-			<span class="user-img"><img class="rounded-circle" src="assets/dash/images/male-silhouette.jpg" width="31" alt="Ryan Taylor profile picture"></span>
-			<span class="visually-hidden">User menu</span>
-		  </a>
-		  <div class="dropdown-menu">
-			<div class="user-header">
-			  <div class="avatar avatar-sm">
-				<img src="assets/dash/images/male-silhouette.jpg" alt="Ryan Taylor" class="avatar-img rounded-circle">
-			  </div>
-			  <div class="user-text">
-				<h6>Ryan Taylor</h6>
-				<p class="text-muted mb-0">Administrator</p>
-			  </div>
-			</div>
-			<a class="dropdown-item" routerLink="/admin/profile">My Profile</a>
-			<a class="dropdown-item" routerLink="/admin/settings">Settings</a>
-			<a class="dropdown-item" routerLink="/admin/login" (click)="logout()">Logout</a>
-		  </div>
-		</li>
-		<!-- /User Menu -->
-		
-	  </ul>
-	  <!-- /Header Right Menu -->
-	  
-	</header>
-	<!-- /Header -->
+
+  
 	
-	<!-- Sidebar -->
-	<aside class="sidebar" id="sidebar">
-	  <div class="sidebar-inner slimscroll">
-		<nav id="sidebar-menu" class="sidebar-menu">
-		  <ul>
-			<li class="menu-title"> 
-			  <span>Main</span>
-			</li>
-			<li class="active"> 
-			  <a routerLink="/admin/dashboard"><i class="fe fe-home"></i> <span>Dashboard</span></a>
-			</li>
-			<li> 
-			  <a routerLink="/admin/patient-list"><i class="fe fe-user"></i> <span>Patients</span></a>
-			</li>
-			<li> 
-			  <a routerLink="/admin/reviews"><i class="fe fe-star-o"></i> <span>Reviews</span></a>
-			</li>
-			<li> 
-			  <a routerLink="/admin/settings"><i class="fe fe-vector"></i> <span>Settings</span></a>
-			</li>
-			<li class="submenu">
-			  <a href="#" data-bs-toggle="collapse" data-bs-target="#reports-submenu" aria-expanded="false">
-				<i class="fe fe-document"></i> <span>Reports</span> <span class="menu-arrow"></span>
-			  </a>
-			  <ul class="collapse" id="reports-submenu">
-				<li><a routerLink="/admin/invoice-report">Invoice Reports</a></li>
-			  </ul>
-			</li>
-			<li class="menu-title"> 
-			  <span>Pages</span>
-			</li>
-			<li> 
-			  <a routerLink="/admin/profile"><i class="fe fe-user-plus"></i> <span>Profile</span></a>
-			</li>
-			<li class="submenu">
-			  <a href="#" data-bs-toggle="collapse" data-bs-target="#auth-submenu" aria-expanded="false">
-				<i class="fe fe-document"></i> <span>Authentication</span> <span class="menu-arrow"></span>
-			  </a>
-			  <ul class="collapse" id="auth-submenu">
-				<li><a routerLink="/admin/login">Login</a></li>
-				<li><a routerLink="/admin/register">Register</a></li>
-				<li><a routerLink="/admin/forgot-password">Forgot Password</a></li>
-			  </ul>
-			</li>
-			<li class="submenu">
-			  <a href="#" data-bs-toggle="collapse" data-bs-target="#error-submenu" aria-expanded="false">
-				<i class="fe fe-warning"></i> <span>Error Pages</span> <span class="menu-arrow"></span>
-			  </a>
-			  <ul class="collapse" id="error-submenu">
-				<li><a routerLink="/admin/error-404">404 Error</a></li>
-				<li><a routerLink="/admin/error-500">500 Error</a></li>
-			  </ul>
-			</li>
-		  </ul>
-		</nav>
-	  </div>
-	</aside>
-	<!-- /Sidebar -->
-	
-	<!-- Page Wrapper -->
-	<main class="page-wrapper">
-	  <div class="content container-fluid">
-		<!-- Page Header -->
-		<div class="page-header">
-		  <div class="row">
-			<div class="col-sm-12">
-			  <h1 class="page-title">Welcome to Cognitive Assessment Dashboard</h1>
-			  <nav aria-label="breadcrumb">
-				<ol class="breadcrumb">
-				  <li class="breadcrumb-item active" aria-current="page">Dashboard</li>
-				</ol>
-			  </nav>
-			</div>
-		  </div>
-		</div>
-		<!-- /Page Header -->
+	 <!-- Page Wrapper -->
+  <main class="page-wrapper">
+    <div class="content container-fluid">
+      <!-- Page Header -->
+      <div class="page-header">
+        <div class="row">
+          <div class="col-sm-12">
+            <h1 class="page-title">Welcome to Cognitive Assessment Dashboard</h1>
+            <nav aria-label="breadcrumb">
+              <ol class="breadcrumb">
+                <li class="breadcrumb-item active" aria-current="page">Dashboard</li>
+              </ol>
+            </nav>
+          </div>
+        </div>
+      </div>
+      <!-- /Page Header -->
   
 		<div class="row">
 		  <!-- Dashboard cards updated with dynamic data -->

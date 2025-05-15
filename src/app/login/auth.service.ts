@@ -2,16 +2,26 @@ import { Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable, BehaviorSubject, throwError, of } from 'rxjs';
-import { tap, catchError, switchMap, finalize } from 'rxjs/operators';
+import { tap, catchError, switchMap, finalize, map } from 'rxjs/operators';
 import { User, AuthResponse, ErrorResponse, UserUpdateResponse, Professional, ProfessionalUpdateResponse, RefreshTokenResponse } from './auth.model';
 
 @Injectable({
   providedIn: 'root'
 })
 export class AuthService {
-  getCurrentUserId() {
-    throw new Error('Method not implemented.');
+isTokenExpired(token: string): boolean {
+  try {
+    const decoded: any = jwtDecode(token);
+    return decoded.exp < Date.now() / 1000;
+  } catch {
+    return true;
   }
+}
+
+getCurrentUserId(): string | null {
+  const user = this.currentUserSubject.value;
+  return user?.id || user?._id || null;
+}
   public apiUrl = 'http://127.0.0.1:5000/api';
   private currentUserSubject = new BehaviorSubject<User | Professional | null>(null);
   public currentUser$ = this.currentUserSubject.asObservable();
@@ -21,6 +31,35 @@ export class AuthService {
   constructor(private http: HttpClient, private router: Router) {
     this.loadInitialUser();
   }
+
+  private handleUnauthorized(): Observable<boolean> {
+  if (this.isRefreshing) {
+    return of(false); 
+  }
+  
+  this.isRefreshing = true;
+  return this.refreshToken().pipe(
+    map(() => true),
+    finalize(() => this.isRefreshing = false),
+    catchError(() => {
+      this.logout(); 
+      return of(false);
+    })
+  );
+}
+
+
+getAuthHeaders(): HttpHeaders {
+  const token = this.getToken();
+  if (!token) {
+    throw new Error('No authentication token available');
+  }
+  return new HttpHeaders({
+    'Authorization': `Bearer ${token}`,
+    'Content-Type': 'application/json'
+  });
+}
+
 
   private loadInitialUser(): void {
     const userJson = localStorage.getItem('user');
@@ -51,6 +90,8 @@ login(email: string, password: string): Observable<AuthResponse> {
   }).pipe(
     tap({
       next: (response) => {
+        console.log('Login response:', response); // Debug log
+
         if (!response.access_token || !response.user) {
           throw new Error('Invalid server response');
         }
@@ -196,38 +237,42 @@ login(email: string, password: string): Observable<AuthResponse> {
     );
   }
 
-  private refreshToken(): Observable<RefreshTokenResponse> {
-    if (this.refreshTokenQueue) {
-      return this.refreshTokenQueue;
-    }
-
-    const refreshToken = localStorage.getItem('refresh_token');
-    if (!refreshToken) {
-      this.clearAuth();
-      return throwError(() => this.createError('Authentication Error', 'Session expired'));
-    }
-
-    this.refreshTokenQueue = this.http.post<RefreshTokenResponse>(
-      `${this.apiUrl}/auth/refresh`, 
-      { refresh_token: refreshToken }
-    ).pipe(
-      tap(response => {
-        if (response.access_token) {
-          localStorage.setItem('access_token', response.access_token);
-        }
-      }),
-      catchError(error => {
-        this.clearAuth();
-        return throwError(() => this.handleAuthError(error));
-      }),
-      finalize(() => {
-        this.refreshTokenQueue = null;
-      })
-    );
-
-    return this.refreshTokenQueue;
+refreshToken(): Observable<RefreshTokenResponse> {
+  const refreshToken = localStorage.getItem('refresh_token');
+  if (!refreshToken) {
+    this.clearAuth();
+    return throwError(() => ({ error: 'No refresh token available' }));
   }
 
+  return this.http.post<RefreshTokenResponse>(
+    `${this.apiUrl}/auth/refresh`,
+    { refresh_token: refreshToken }
+  ).pipe(
+    tap(response => {
+      if (response.access_token) {
+        localStorage.setItem('access_token', response.access_token);
+        console.log('Token refreshed successfully');
+      }
+    }),
+    catchError(error => {
+      this.clearAuth();
+      console.error('Token refresh failed:', error);
+      return throwError(() => error);
+    })
+  );
+}
+
+verifyToken(): Observable<boolean> {
+  const token = this.getToken();
+  if (!token || this.isTokenExpired(token)) {
+    return of(false);
+  }
+
+  return this.http.get(`${this.apiUrl}/verify-token`).pipe(
+    map(() => true),
+    catchError(() => of(false))
+  );
+}
   updateProfessional(professionalData: Partial<Professional>): Observable<ProfessionalUpdateResponse> {
     if (!professionalData || typeof professionalData !== 'object') {
       return throwError(() => this.createError('Validation Error', 'Invalid professional data'));
@@ -379,4 +424,10 @@ login(email: string, password: string): Observable<AuthResponse> {
     );
   }
 
+  
+
 }
+function jwtDecode(token: string): any {
+  throw new Error('Function not implemented.');
+}
+
