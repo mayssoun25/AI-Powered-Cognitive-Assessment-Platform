@@ -28,7 +28,7 @@ export class Login2Component {
     this.isLoading = true;
     this.errorMessage = '';
 
-    this.http.post<any>(`${environment.apiUrl}/admin/login`, this.loginData)
+    this.http.post<any>(`${environment.apiUrl}/api/admin/login`, this.loginData)
       .subscribe({
         next: (response) => {
           localStorage.setItem('admin_token', response.access_token);

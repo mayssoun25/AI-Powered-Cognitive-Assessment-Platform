@@ -1,0 +1,82 @@
+import { Injectable } from '@angular/core';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { Observable, catchError, throwError } from 'rxjs';
+import { environment } from '../../environments/environment';
+
+@Injectable({
+  providedIn: 'root'
+})
+export class AdminService {
+  private apiUrl = `${environment.apiUrl}/api/admin`;
+
+  constructor(private http: HttpClient) { }
+
+  private getAuthHeaders(): HttpHeaders {
+    const token = localStorage.getItem('admin_token');
+    return new HttpHeaders({
+      'Authorization': `Bearer ${token}`
+    });
+  }
+
+  getProfile(): Observable<any> {
+    return this.http.get(`${this.apiUrl}/profile`, { 
+      headers: this.getAuthHeaders() 
+    }).pipe(
+      catchError(error => {
+        console.error('Failed to get admin profile:', error);
+        throw error;
+      })
+    );
+  }
+
+  updateProfile(profileData: any): Observable<any> {
+    return this.http.put(`${this.apiUrl}/profile`, profileData, { 
+      headers: this.getAuthHeaders() 
+    }).pipe(
+      catchError(error => {
+        console.error('Failed to update admin profile:', error);
+        throw error;
+      })
+    );
+  }
+
+changePassword(passwordData: { current_password: string, new_password: string }): Observable<any> {
+  // Validate on client side first
+  if (!passwordData.current_password || !passwordData.new_password) {
+    return throwError(() => new Error('Current and new password are required'));
+  }
+
+  if (passwordData.new_password.length < 8) {
+    return throwError(() => new Error('Password must be at least 8 characters'));
+  }
+
+  return this.http.post(`${this.apiUrl}/change-password`, {
+    current_password: passwordData.current_password,
+    new_password: passwordData.new_password
+  }, { 
+    headers: this.getAuthHeaders() 
+  }).pipe(
+    catchError(error => {
+      console.error('Failed to change password:', error);
+      let errorMsg = 'Failed to change password';
+      if (error.status === 400) {
+        errorMsg = error.error?.error || 'Invalid request';
+      } else if (error.status === 401) {
+        errorMsg = 'Current password is incorrect';
+      }
+      return throwError(() => new Error(errorMsg));
+    })
+  );
+}
+
+  logout(): Observable<any> {
+    return this.http.post(`${this.apiUrl}/logout`, {}, { 
+      headers: this.getAuthHeaders() 
+    }).pipe(
+      catchError(error => {
+        console.error('Failed to logout:', error);
+        throw error;
+      })
+    );
+  }
+}

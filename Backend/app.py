@@ -50,21 +50,17 @@ app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(hours=24)
 
 CORS(app, resources={
     r"/api/*": {
-        "origins": ["http://localhost:4200"],
-        
+        "origins": ["*"],
         "methods": ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
         "allow_headers": ["Authorization", "Content-Type"],
-        "expose_headers": ["Authorization"],
         "supports_credentials": True
     },
-    r"/questions": {"origins": "http://localhost:4200"}  ,
     r"/api/admin/*": {
-        "origins": ["http://localhost:4200"],
+        "origins": ["*"],
         "methods": ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
         "allow_headers": ["Authorization", "Content-Type"],
         "supports_credentials": True
     }
-
 })
 
 mongo = PyMongo(app)
@@ -1862,103 +1858,135 @@ def send_email(to_email, subject, body):
         print(f"Failed to send email: {str(e)}")
         logger.error(f"Email sending failed: {str(e)}")
         return False
-@app.route('/api/admin/profile', methods=['GET'])
+@app.route('/api/admin/profile', methods=['GET', 'PUT'])
 @jwt_required()
-def get_admin_profile():
-    """Get admin profile data"""
+def admin_profile():
     try:
         current_user_id = get_jwt_identity()
         
-        admin = mongo.db.admins.find_one({"_id": ObjectId(current_user_id)})
-        if not admin:
-            return jsonify({"error": "Admin not found"}), 404
+        if not ObjectId.is_valid(current_user_id):
+            return jsonify({"error": "Invalid admin ID format"}), 400
+
+        # Handle GET request
+        if request.method == 'GET':
+            admin = mongo.db.admins.find_one({"_id": ObjectId(current_user_id)})
+            if not admin:
+                return jsonify({"error": "Admin not found"}), 404
+                
+            admin_data = {
+                "id": str(admin['_id']),
+                "name": admin.get('name', ''),
+                "email": admin.get('email', ''),
+                "dob": admin.get('dob', '').isoformat() if admin.get('dob') else None,
+                "mobile": admin.get('mobile', ''),
+                "address": admin.get('address', '')
+            }
+            return jsonify(admin_data), 200
             
-        admin_data = {
-            "id": str(admin['_id']),
-            "name": admin.get('name', ''),
-            "email": admin.get('email', ''),
-            "dob": admin.get('dob', '').isoformat() if admin.get('dob') else None,
-            "mobile": admin.get('mobile', ''),
-            "address": admin.get('address', ''),
-            "created_at": admin.get('created_at', '').isoformat() if admin.get('created_at') else None,
-            "updated_at": admin.get('updated_at', '').isoformat() if admin.get('updated_at') else None
-        }
-        
-        return jsonify(admin_data), 200
-        
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
-    
-@app.route('/api/admin/profile', methods=['PUT'])
-@jwt_required()
-def update_admin_profile():
-    """Update admin profile"""
-    try:
-        current_user_id = get_jwt_identity()
-        data = request.get_json()
-        
-        admin = mongo.db.admins.find_one({"_id": ObjectId(current_user_id)})
-        if not admin:
-            return jsonify({"error": "Admin not found"}), 404
+        # Handle PUT request
+        elif request.method == 'PUT':
+            data = request.get_json()
+            update_data = {
+                "name": data.get('name'),
+                "dob": datetime.fromisoformat(data['dob']) if data.get('dob') else None,
+                "mobile": data.get('mobile'),
+                "address": data.get('address'),
+                "updated_at": datetime.utcnow()
+            }
             
-        update_data = {
-            "name": data.get('name', admin.get('name', '')),
-            "dob": datetime.fromisoformat(data['dob']) if data.get('dob') else admin.get('dob'),
-            "mobile": data.get('mobile', admin.get('mobile', '')),
-            "address": data.get('address', admin.get('address', '')),
-            "updated_at": datetime.utcnow()
-        }
-        
-        result = mongo.db.admins.update_one(
-            {"_id": ObjectId(current_user_id)},
-            {"$set": update_data}
-        )
-        
-        if result.modified_count == 0:
-            return jsonify({"message": "No changes made"}), 200
+            # Remove None values
+            update_data = {k: v for k, v in update_data.items() if v is not None}
             
-        return jsonify({"message": "Profile updated successfully"}), 200
-        
+            result = mongo.db.admins.update_one(
+                {"_id": ObjectId(current_user_id)},
+                {"$set": update_data}
+            )
+            
+            if result.modified_count == 0:
+                return jsonify({"message": "No changes made"}), 200
+                
+            return jsonify({"message": "Profile updated successfully"}), 200
+            
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
 @app.route('/api/admin/change-password', methods=['POST'])
 @jwt_required()
 def admin_change_password():
-    """Change admin password"""
+    """Change admin password with proper validation"""
     try:
         current_user_id = get_jwt_identity()
         data = request.get_json()
         
-        required_fields = ['old_password', 'new_password']
+        # Validate required fields
+        required_fields = ['current_password', 'new_password']
         missing_fields = [field for field in required_fields if field not in data]
         if missing_fields:
-            return jsonify({"error": f"Missing fields: {', '.join(missing_fields)}"}), 400
+            return jsonify({
+                "success": False,
+                "error": f"Missing required fields: {', '.join(missing_fields)}"
+            }), 400
             
+        # Validate password length
+        if len(data['new_password']) < 8:
+            return jsonify({
+                "success": False,
+                "error": "Password must be at least 8 characters"
+            }), 400
+            
+        # Find admin
         admin = mongo.db.admins.find_one({"_id": ObjectId(current_user_id)})
         if not admin:
-            return jsonify({"error": "Admin not found"}), 404
+            return jsonify({
+                "success": False,
+                "error": "Admin not found"
+            }), 404
             
-        if not check_password_hash(admin['password'], data['old_password']):
-            return jsonify({"error": "Old password is incorrect"}), 401
+        # Verify current password
+        if not check_password_hash(admin['password'], data['current_password']):
+            return jsonify({
+                "success": False,
+                "error": "Current password is incorrect"
+            }), 401
             
+        # Update password
         hashed_password = generate_password_hash(data['new_password'])
         result = mongo.db.admins.update_one(
             {"_id": ObjectId(current_user_id)},
-            {"$set": {
-                "password": hashed_password,
-                "updated_at": datetime.utcnow()
-            }}
+            {
+                "$set": {
+                    "password": hashed_password,
+                    "updated_at": datetime.utcnow()
+                }
+            }
         )
         
-        return jsonify({"message": "Password updated successfully"}), 200
-        
+        if result.modified_count == 1:
+            return jsonify({
+                "success": True,
+                "message": "Password updated successfully"
+            }), 200
+        else:
+            return jsonify({
+                "success": False,
+                "error": "Failed to update password"
+            }), 500
+            
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
-
+        logger.error(f"Password change error: {str(e)}")
+        return jsonify({
+            "success": False,
+            "error": "An unexpected error occurred"
+        }), 500
+    
 def init_admin_account():
     """Initialize the default admin account if it doesn't exist"""
     try:
+        # Create admins collection if it doesn't exist
+        if 'admins' not in mongo.db.list_collection_names():
+            mongo.db.create_collection('admins')
+            print("Created 'admins' collection")
+
         admin_email = os.getenv('DEFAULT_ADMIN_EMAIL', 'admin@example.com')
         admin_password = os.getenv('DEFAULT_ADMIN_PASSWORD', 'admin123')
         
@@ -1973,9 +2001,12 @@ def init_admin_account():
                 "created_at": datetime.utcnow(),
                 "updated_at": datetime.utcnow()
             })
-            print("Default admin account created")
+            print(f"Default admin account created with email: {admin_email}")
+        else:
+            print("Admin account already exists")
     except Exception as e:
-        print(f"Error initializing admin account: {str(e)}")  
+        print(f"Error initializing admin account: {str(e)}")
+
 
 @app.route('/api/admin/login', methods=['POST'])
 def admin_login():
@@ -2023,6 +2054,42 @@ def admin_logout():
     """Admin logout endpoint"""
     try:
         return jsonify({"message": "Logged out successfully"}), 200
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+@app.route('/api/admin/debug', methods=['GET'])
+def admin_debug():
+    """Debug endpoint to check admin collection"""
+    try:
+        admin_count = mongo.db.admins.count_documents({})
+        admins = list(mongo.db.admins.find({}, {'password': 0}).limit(5))
+        
+        for admin in admins:
+            admin['_id'] = str(admin['_id'])
+            if 'dob' in admin and isinstance(admin['dob'], datetime):
+                admin['dob'] = admin['dob'].isoformat()
+        
+        return jsonify({
+            "admin_count": admin_count,
+            "sample_admins": admins,
+            "collections": mongo.db.list_collection_names()
+        }), 200
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+@app.route('/api/admin/check', methods=['GET'])
+def check_admin_collection():
+    """Temporary endpoint to verify admin collection"""
+    try:
+        collections = mongo.db.list_collection_names()
+        admin_exists = 'admins' in collections
+        admin_count = mongo.db.admins.count_documents({}) if admin_exists else 0
+        
+        return jsonify({
+            "admin_collection_exists": admin_exists,
+            "admin_count": admin_count,
+            "collections": collections
+        }), 200
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 

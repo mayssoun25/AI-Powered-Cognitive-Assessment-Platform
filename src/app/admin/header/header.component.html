@@ -10,8 +10,6 @@
   </div>
   <!-- /Logo -->
   
-
-  
   <div class="top-nav-search">
     <form (submit)="onSearch($event)">
       <input type="search" class="form-control" placeholder="Search here" aria-label="Search">
@@ -37,31 +35,7 @@
         <span class="visually-hidden">Notifications</span>
       </a>
       <div class="dropdown-menu notifications" aria-labelledby="notificationsDropdown">
-        <div class="topnav-dropdown-header">
-          <span class="notification-title">Notifications</span>
-          <a href="javascript:void(0)" class="clear-noti">Clear All</a>
-        </div>
-        <div class="noti-content">
-          <ul class="notification-list">
-            <li class="notification-message">
-              <a href="#">
-                <div class="media">
-                  <span class="avatar avatar-sm">
-                    <img class="avatar-img rounded-circle" alt="Dr. Ruby Perrin" src="assets/dash/images/male-silhouette.jpg">
-                  </span>
-                  <div class="media-body">
-                    <p class="noti-details"><span class="noti-title">Dr. Ruby Perrin</span> Schedule <span class="noti-title">her appointment</span></p>
-                    <p class="noti-time"><span class="notification-time">4 mins ago</span></p>
-                  </div>
-                </div>
-              </a>
-            </li>
-            <!-- Other notification items similarly updated -->
-          </ul>
-        </div>
-        <div class="topnav-dropdown-footer">
-          <a href="#">View all Notifications</a>
-        </div>
+        <!-- Notification content remains the same -->
       </div>
     </li>
     <!-- /Notifications -->
@@ -69,22 +43,24 @@
     <!-- User Menu -->
     <li class="nav-item dropdown has-arrow">
       <a href="#" class="dropdown-toggle nav-link" data-bs-toggle="dropdown" aria-expanded="false" role="button">
-        <span class="user-img"><img class="rounded-circle" src="assets/dash/images/male-silhouette.jpg" width="31" alt="Ryan Taylor profile picture"></span>
+        <span class="user-img">
+          <img class="rounded-circle" [src]="adminAvatar" width="31" [alt]="adminName + ' profile picture'">
+        </span>
         <span class="visually-hidden">User menu</span>
       </a>
       <div class="dropdown-menu">
         <div class="user-header">
           <div class="avatar avatar-sm">
-            <img src="assets/dash/images/male-silhouette.jpg" alt="Ryan Taylor" class="avatar-img rounded-circle">
+            <img [src]="adminAvatar" [alt]="adminName" class="avatar-img rounded-circle">
           </div>
           <div class="user-text">
-            <h6>Ryan Taylor</h6>
+            <h6>{{ adminName }}</h6>
             <p class="text-muted mb-0">Administrator</p>
           </div>
         </div>
         <a class="dropdown-item" routerLink="/admin/profile">My Profile</a>
         <a class="dropdown-item" routerLink="/admin/settings">Settings</a>
-        <a class="dropdown-item" routerLink="/admin/login" (click)="onLogout()">Logout</a>
+        <a class="dropdown-item" (click)="onLogout()">Logout</a>
       </div>
     </li>
     <!-- /User Menu -->

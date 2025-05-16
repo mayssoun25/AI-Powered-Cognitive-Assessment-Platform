@@ -1,13 +1,10 @@
-
-
-
-
 /* ===== Main Layout Structure ===== */
 .main-wrapper {
   display: flex;
   min-height: 100vh;
   position: relative;
   padding-top: var(--header-height);
+  width: 100%;
 }
 
 /* ===== Header Styles ===== */
@@ -91,16 +88,18 @@
   cursor: pointer;
 }
 
-
+/* ===== Updated Page Wrapper ===== */
 .page-wrapper {
   margin-left: var(--sidebar-width);
-  margin-top: 70px;  
+  margin-top: 70px;
   padding: 20px;
-  transition: all 0.3s;
+  width: calc(100% - var(--sidebar-width));
   min-height: calc(100vh - 70px);
   background-color: #f5f6fa;
+  flex: 1;
 }
 
+/* ===== Page Header ===== */
 .page-header {
   background: #fff;
   border-radius: 5px;
@@ -224,12 +223,15 @@
   background: transparent;
 }
 
-/* Profile Content Tabs */
+/* ===== Updated Profile Content Tabs ===== */
 .profile-tab-cont {
   background: #fff;
   border-radius: 5px;
   padding: 20px;
   box-shadow: 0 0 15px rgba(0, 0, 0, 0.03);
+  max-width: 900px;
+  margin: 0 auto;
+  width: 100%;
 }
 
 .card {
@@ -293,47 +295,52 @@
   .header-left {
     min-width: auto;
   }
-  
+
   .sidebar {
     transform: translateX(-100%);
     z-index: 1002;
   }
-  
+
   .sidebar.active {
     transform: translateX(0);
   }
-  
+
   .page-wrapper {
     margin-left: 0;
     width: 100%;
   }
-  
+
   .mobile_btn {
     display: block;
   }
-  
+
   .profile-header {
     flex-direction: column;
     text-align: center;
   }
-  
+
   .profile-image {
     padding-right: 0;
     margin-bottom: 20px;
   }
-  
+
   .profile-user-info {
     margin-bottom: 20px;
     text-align: center;
   }
-  
+
   .profile-btn {
     margin-left: 0;
     width: 100%;
   }
-  
+
   .profile-btn .btn {
     width: 100%;
+  }
+
+  .profile-tab-cont {
+    max-width: 100%;
+    padding: 15px;
   }
 }
 
@@ -341,7 +348,7 @@
   .top-nav-search {
     display: none;
   }
-  
+
   .nav-tabs .nav-link {
     padding: 12px 15px;
     font-size: 14px;
@@ -352,16 +359,16 @@
   .header {
     padding: 0 15px;
   }
-  
+
   .page-wrapper {
     padding: 15px;
   }
-  
+
   .card-title {
     flex-direction: column;
     align-items: flex-start;
   }
-  
+
   .edit-link {
     margin-top: 10px;
   }
