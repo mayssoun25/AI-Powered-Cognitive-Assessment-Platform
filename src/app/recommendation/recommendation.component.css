@@ -1,0 +1,81 @@
+/* src/app/components/recommendation/recommendation.component.css */
+.recommendation-container {
+  padding: 30px;
+  max-width: 1200px;
+  margin: 0 auto;
+  background-color: var(--background-color);
+  font-family: var(--font-family);
+  color: #0d47a1;
+}
+
+.loading-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px;
+  border-radius: var(--border-radius);
+  background-color: var(--primary-light);
+  box-shadow: var(--card-shadow);
+}
+
+.recommendation-card,
+.feedback-card {
+  background-color: #ffffff;
+  border-radius: var(--border-radius);
+  padding: 20px;
+  margin-bottom: 24px;
+  box-shadow: var(--card-shadow);
+  transition: box-shadow var(--transition-speed) ease;
+}
+
+.recommendation-card:hover,
+.feedback-card:hover {
+  box-shadow: 0 6px 16px rgba(25, 118, 210, 0.15);
+}
+
+.recommendation-section {
+  margin-bottom: 24px;
+}
+
+.game-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 20px;
+}
+
+.game-card {
+  cursor: pointer;
+  padding: 20px;
+  border-radius: var(--border-radius);
+  border: 1px solid #e0e0e0;
+  background-color: #fafafa;
+  transition: transform var(--transition-speed), box-shadow var(--transition-speed);
+}
+
+.game-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 6px 16px rgba(25, 118, 210, 0.2);
+}
+
+.game-card.selected {
+  background-color: var(--primary-light);
+  border: 2px solid var(--primary-color);
+}
+
+.game-icon {
+  font-size: 2.5em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--primary-color);
+  margin-bottom: 10px;
+}
+
+.feedback-section {
+  margin-bottom: 20px;
+}
+
+.full-width {
+  width: 100%;
+}

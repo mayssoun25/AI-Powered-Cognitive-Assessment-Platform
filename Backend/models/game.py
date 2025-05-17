@@ -95,15 +95,13 @@ class CognitiveGamesModel:
         self.game_categories = self._load_or_initialize(self.categories_file, self._default_categories)
         self.game_levels = self._load_or_initialize(self.levels_file, self._default_levels)
         self.picture_levels = self._load_or_initialize(self.picture_levels_file, self._default_picture_levels)
-
-    def _load_or_initialize(self, file_path: Path, default_factory):
+    def _load_or_initialize(self, file_path: Path, default_data):
         if file_path.exists():
             with open(file_path, 'r', encoding='utf-8') as f:
                 return json.load(f)
         else:
-            data = default_factory()
-            self._save_data(file_path, data)
-            return data
+            self._save_data(file_path, default_data)
+            return default_data
 
     def _save_data(self, file_path: Path, data):
         with open(file_path, 'w', encoding='utf-8') as f:

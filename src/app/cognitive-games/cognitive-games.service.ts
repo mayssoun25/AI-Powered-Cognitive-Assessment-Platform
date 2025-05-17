@@ -14,7 +14,9 @@ export class CognitiveGamesService {
 
   constructor(
     private http: HttpClient,
-    private authService: AuthService
+    private authService: AuthService,
+
+
   ) { }
 
   private getHeaders(): HttpHeaders {
@@ -50,14 +52,14 @@ export class CognitiveGamesService {
 
   // Get game levels for a specific game type
   getGameLevels(gameType: string): Observable<any> {
-    return this.http.get(`${this.apiUrl}/api/game-levels?game_type=${gameType}`, { headers: this.getHeaders() }).pipe(
+    return this.http.get(`${this.apiUrl}/api/game/levels`, { headers: this.getHeaders() }).pipe(
       catchError(this.handleError)
     );
   }
 
   // Get picture levels
   getPictureLevels(): Observable<any> {
-    return this.http.get(`${this.apiUrl}/api/picture-levels`, { headers: this.getHeaders() }).pipe(
+    return this.http.get(`${this.apiUrl}/api/games/picture-levels`, { headers: this.getHeaders() }).pipe(
       catchError(this.handleError)
     );
   }

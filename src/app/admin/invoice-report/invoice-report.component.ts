@@ -4,62 +4,77 @@ import { SidebarComponent } from '../sidebar/sidebar.component';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ReportService } from './report.service';
-
+import { AuthService } from '../../login/auth.service'; // Add this import
+import { Router } from '@angular/router'; // Add this import
 
 @Component({
   selector: 'app-invoice-report',
   templateUrl: './invoice-report.component.html',
   styleUrls: ['./invoice-report.component.css'],
-   standalone: true,
-  imports: [ HeaderComponent, SidebarComponent, CommonModule, FormsModule ],
+  standalone: true,
+  imports: [HeaderComponent, SidebarComponent, CommonModule, FormsModule],
 })
 export class InvoiceReportComponent {
-isAdmin: any;
-  authService: any;
-  currentPage: number | undefined;
-  totalPages: any;
-  toastr: any;
+  errorMessage: string | undefined;
+  pagination: any;
 openDeleteModal(_t35: any) {
 throw new Error('Method not implemented.');
 }
+  isAdmin = false;
+  currentPage: number | undefined;
+  totalPages: any;
   users: any[] = [];
   reportReason: string = '';
   userToReport: any;
   isLoading = false;
-  router: any;
 
-  constructor(private reportService: ReportService) {}
+  constructor(
+    private reportService: ReportService,
+    private authService: AuthService, // Inject AuthService
+    private router: Router // Inject Router
+  ) {}
 
   ngOnInit() {
-  this.checkAdminStatus();
-  this.loadUsers();
-}
-  loadUsers(page: number = 1, searchTerm: string = ''): void {
-    this.isLoading = true;
-    
-    this.reportService.getUsers(page, 10, searchTerm).subscribe({
-      next: (response) => {
-        this.users = response.users.map((user: any) => ({
-          ...user,
-          score: this.calculateUserScore(user) 
-        }));
-        this.currentPage = page;
-        this.totalPages = response.total_pages;
-        this.isLoading = false;
-      },
-      error: (err) => {
-        console.error('Error loading users:', err);
-        this.isLoading = false;
-        this.toastr.error('Failed to load users', 'Error');
+    this.checkAdminStatus();
+    this.loadUsers(1, '');
+  }
+
+loadUsers(page: number = 1, searchTerm: string = '') {
+  this.isLoading = true;
+  this.errorMessage = undefined;
+
+  this.reportService.getUsers(page, 10, searchTerm).subscribe({
+    next: (response) => {
+      this.users = response.users || [];
+      this.pagination = {
+        currentPage: response.page || page,
+        totalPages: response.total_pages || 1,
+        totalItems: response.total || this.users.length
+      };
+      this.isLoading = false;
+    },
+    error: (err) => {
+      console.error('Error loading users:', err);
+      this.isLoading = false;
+      this.errorMessage = err.message;
+      
+      // Special handling for pagination errors
+      if (err.message.includes('Invalid page')) {
+        // Reset to first page
+        this.loadUsers(1, searchTerm);
       }
-    });
+    }
+  });
+}
+  searchTerm(page: number, arg1: number, searchTerm: any) {
+    throw new Error('Method not implemented.');
   }
 
   private calculateUserScore(user: any): number {
     return user.gameStats?.averageScore || 0;
   }
 
- openReportModal(user: any) {
+  openReportModal(user: any) {
     this.userToReport = user;
     this.reportReason = '';
     // Show modal logic
@@ -83,38 +98,41 @@ throw new Error('Method not implemented.');
     }
   }
 
-
-deleteUser(user: any) {
-  if (confirm(`Are you sure you want to delete ${user.name}? This action cannot be undone.`)) {
-    this.reportService.deleteUser(user._id).subscribe({
-      next: () => {
-        // Remove the user from the local array or refresh the list
-        this.users = this.users.filter(u => u._id !== user._id);
-        alert('User deleted successfully');
-      },
-      error: (err) => {
-        console.error('Error deleting user:', err);
-        alert('Failed to delete user');
-      }
-    });
+  deleteUser(user: any) {
+    if (confirm(`Are you sure you want to delete ${user.name}? This action cannot be undone.`)) {
+      this.reportService.deleteUser(user._id).subscribe({
+        next: () => {
+          this.users = this.users.filter(u => u._id !== user._id);
+          alert('User deleted successfully');
+        },
+        error: (err) => {
+          console.error('Error deleting user:', err);
+          alert('Failed to delete user');
+        }
+      });
+    }
   }
-}
 
-checkAdminStatus() {
-  // Implement how you check admin status (from JWT, user service, etc.)
-  // This is a simplified example:
-  this.authService.getCurrentUser().subscribe((user: { isAdmin: boolean; }) => {
-    this.isAdmin = user?.isAdmin || false;
-  });
-}
+  checkAdminStatus() {
+    // Check admin status using the injected authService
+    const currentUser = this.authService.getCurrentUser();
+    if (currentUser && 'isAdmin' in currentUser) {
+      this.isAdmin = (currentUser as any).isAdmin || false;
+    } else {
+      this.isAdmin = false;
+    }
+  }
 
-
- handleSearch(searchTerm: string): void {
+  handleSearch(searchTerm: string): void {
     console.log('Search initiated for:', searchTerm);
-    // Implement search functionality
+    this.loadUsers(1, searchTerm);
   }
-    handleLogout(): void {
-    console.log('Logging out...');
+
+  handleLogout(): void {
+    this.authService.logout();
     this.router.navigate(['/admin/login']);
   }
 }
+
+
+ 

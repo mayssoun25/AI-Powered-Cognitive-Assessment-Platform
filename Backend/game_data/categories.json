@@ -1,0 +1,74 @@
+[
+  {
+    "name": "Memory",
+    "description": "Improve your memory skills with these games",
+    "icon": "🧠",
+    "tab": "memory",
+    "games": [
+      {
+        "name": "Flip Card Memory",
+        "type": "flip_card",
+        "description": "Match pairs of cards to test your memory"
+      },
+      {
+        "name": "Picture Flash",
+        "type": "picture_flash",
+        "description": "Remember details from flashed pictures"
+      }
+    ]
+  },
+  {
+    "name": "Attention",
+    "description": "Enhance your focus and attention",
+    "icon": "👀",
+    "tab": "attention",
+    "games": [
+      {
+        "name": "Eagle Eye",
+        "type": "eagle_eye",
+        "description": "Identify matching birds quickly"
+      },
+      {
+        "name": "Color Challenge",
+        "type": "color_match",
+        "description": "Advanced color recognition and reaction game"
+      }
+    ]
+  },
+  {
+    "name": "Problem Solving",
+    "description": "Challenge your problem-solving abilities",
+    "icon": "🧩",
+    "tab": "problem_solving",
+    "games": [
+      {
+        "name": "Pet Detective",
+        "type": "pet_detective",
+        "description": "Use clues to identify the correct pet"
+      },
+      {
+        "name": "Word Bubbles",
+        "type": "word_bubbles",
+        "description": "Form words from given letters"
+      }
+    ]
+  },
+  {
+    "name": "Speed",
+    "description": "Test and improve your reaction time",
+    "icon": "⚡",
+    "tab": "speed",
+    "games": [
+      {
+        "name": "Speed Match",
+        "type": "speed_match",
+        "description": "Quickly match symbols"
+      },
+      {
+        "name": "Lost in Migration",
+        "type": "lost_in_migration",
+        "description": "Identify bird directions quickly"
+      }
+    ]
+  }
+]

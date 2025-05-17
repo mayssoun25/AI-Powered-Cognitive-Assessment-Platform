@@ -309,7 +309,7 @@ verifyToken(): Observable<boolean> {
   }
 
 
-  private storeAuthData(token: string, user: User | Professional, refreshToken?: string): void {
+  public storeAuthData(token: string, user: User | Professional, refreshToken?: string): void {
   if (!token || !user) {
     console.error('Attempted to store invalid auth data');
     return;
@@ -430,4 +430,5 @@ verifyToken(): Observable<boolean> {
 function jwtDecode(token: string): any {
   throw new Error('Function not implemented.');
 }
+
 

@@ -1,0 +1,302 @@
+[
+  {
+    "name": "Easy",
+    "viewTime": 10,
+    "questionsCount": 3,
+    "scoreMultiplier": 1,
+    "images": [
+      {
+        "url": "assets/memory-game/easy/mountains-lake.jpg",
+        "questions": [
+          {
+            "question": "Was there any mountains?",
+            "options": [
+              "Yes",
+              "No"
+            ],
+            "correctAnswer": "Yes"
+          },
+          {
+            "question": "Is there snow visible on the mountain?",
+            "options": [
+              "Yes",
+              "No"
+            ],
+            "correctAnswer": "No"
+          },
+          {
+            "question": "What body of water is in the foreground?",
+            "options": [
+              "Lake",
+              "River",
+              "Ocean",
+              "Pond"
+            ],
+            "correctAnswer": "Lake"
+          },
+          {
+            "question": "Are there any man-made structures visible?",
+            "options": [
+              "Yes",
+              "No"
+            ],
+            "correctAnswer": "No"
+          }
+        ]
+      },
+      {
+        "url": "assets/memory-game/easy/tropical-beach.jpg",
+        "questions": [
+          {
+            "question": "What is the primary color of the water?",
+            "options": [
+              "Blue",
+              "Green",
+              "Gray",
+              "Brown"
+            ],
+            "correctAnswer": "Blue"
+          },
+          {
+            "question": "Are there any boats visible on the water?",
+            "options": [
+              "Yes",
+              "No"
+            ],
+            "correctAnswer": "No"
+          },
+          {
+            "question": "Was there any trees?",
+            "options": [
+              "Yes",
+              "No"
+            ],
+            "correctAnswer": "Yes"
+          },
+          {
+            "question": "Is the sun setting or rising?",
+            "options": [
+              "Setting",
+              "Rising",
+              "Neither",
+              "Cannot tell"
+            ],
+            "correctAnswer": "Setting"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Medium",
+    "viewTime": 7,
+    "questionsCount": 4,
+    "scoreMultiplier": 1.5,
+    "images": [
+      {
+        "url": "assets/memory-game/medium/Flowers.jpg",
+        "questions": [
+          {
+            "question": "What is the dominant flower color in the painting?",
+            "options": [
+              "Blue",
+              "Red",
+              "Yellow",
+              "Purple"
+            ],
+            "correctAnswer": "Red"
+          },
+          {
+            "question": "Is there fog visible in the scene?",
+            "options": [
+              "Yes",
+              "No"
+            ],
+            "correctAnswer": "Yes"
+          },
+          {
+            "question": "The flowers most resemble",
+            "options": [
+              "Poppies",
+              "Roses",
+              "Tulips",
+              "Abstract shapes"
+            ],
+            "correctAnswer": "Tulips"
+          },
+          {
+            "question": "Some flowers appear",
+            "options": [
+              "Freshly bloomed",
+              "Starting to wilt",
+              "Fully dried",
+              "Impossible to tell"
+            ],
+            "correctAnswer": "Freshly bloomed"
+          }
+        ]
+      },
+      {
+        "url": "assets/memory-game/medium/house.jpg",
+        "questions": [
+          {
+            "question": "What is the primary color of the sofa?",
+            "options": [
+              "Blue",
+              "Beige",
+              "Green",
+              "Patterned"
+            ],
+            "correctAnswer": "Blue"
+          },
+          {
+            "question": "What type of trees are reflecting in the water?",
+            "options": [
+              "Pine",
+              "Oak",
+              "Maple",
+              "Birch"
+            ],
+            "correctAnswer": "Pine"
+          },
+          {
+            "question": "How many cushions are on the main seating?",
+            "options": [
+              "2",
+              "3",
+              "5",
+              "None"
+            ],
+            "correctAnswer": "3"
+          },
+          {
+            "question": "This living room style is best described as:",
+            "options": [
+              "Industrial",
+              "Modern Scandinavian",
+              "Traditional",
+              "Bohemian"
+            ],
+            "correctAnswer": "Traditional"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Hard",
+    "viewTime": 5,
+    "questionsCount": 5,
+    "scoreMultiplier": 2,
+    "images": [
+      {
+        "url": "assets/memory-game/hard/street.jpeg",
+        "questions": [
+          {
+            "question": "What is the dominant color of the building facades?",
+            "options": [
+              "Red brick",
+              "Gray concrete",
+              "Yellow stucco",
+              "Glass panels"
+            ],
+            "correctAnswer": "Yellow stucco"
+          },
+          {
+            "question": "Where is the crosswalk located?",
+            "options": [
+              "Near the center of the image",
+              "Far left side",
+              "Not visible",
+              "Next to a traffic light"
+            ],
+            "correctAnswer": "Next to a traffic light"
+          },
+          {
+            "question": "The tallest building is positioned:",
+            "options": [
+              "On the left edge",
+              "In the background",
+              "Directly center",
+              "No tall buildings"
+            ],
+            "correctAnswer": "On the left edge"
+          },
+          {
+            "question": "This street is likely in:",
+            "options": [
+              "A rural area",
+              "A downtown district",
+              "A residential suburb",
+              "An industrial zone"
+            ],
+            "correctAnswer": "A downtown district"
+          },
+          {
+            "question": "The time of day appears to be:",
+            "options": [
+              "Sunrise",
+              "Midday",
+              "Night",
+              "Dusk"
+            ],
+            "correctAnswer": "Midday"
+          }
+        ]
+      },
+      {
+        "url": "assets/memory-game/hard/train-station.jpg",
+        "questions": [
+          {
+            "question": "How many train platforms are visible?",
+            "options": [
+              "1",
+              "2",
+              "+4",
+              "None"
+            ],
+            "correctAnswer": "2"
+          },
+          {
+            "question": "How many people are using phones?",
+            "options": [
+              "None",
+              "1",
+              "Most passengers",
+              "Can't see"
+            ],
+            "correctAnswer": "1"
+          },
+          {
+            "question": "The station building is:",
+            "options": [
+              "Small wooden structure",
+              "Modern glass tower",
+              "Underground",
+              "Repurposed warehouse"
+            ],
+            "correctAnswer": "Repurposed warehouse"
+          },
+          {
+            "question": "What is the color of the traffic light?",
+            "options": [
+              "Green",
+              "Red",
+              "Orange",
+              "Can't tell"
+            ],
+            "correctAnswer": "Red"
+          },
+          {
+            "question": "Is there a clock visible?",
+            "options": [
+              "Yes",
+              "No"
+            ],
+            "correctAnswer": "No"
+          }
+        ]
+      }
+    ]
+  }
+]

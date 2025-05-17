@@ -1,0 +1,290 @@
+{
+  "flip_card": [
+    {
+      "name": "Easy",
+      "difficulty": 1,
+      "description": "4 pairs (4x4 grid)",
+      "settings": {
+        "pairs": 4,
+        "gridColumns": 4,
+        "timeLimit": 120
+      }
+    },
+    {
+      "name": "Medium",
+      "difficulty": 2,
+      "description": "8 pairs (4x4 grid)",
+      "settings": {
+        "pairs": 8,
+        "gridColumns": 4,
+        "timeLimit": 180
+      }
+    },
+    {
+      "name": "Hard",
+      "difficulty": 3,
+      "description": "12 pairs (6x6 grid)",
+      "settings": {
+        "pairs": 12,
+        "gridColumns": 6,
+        "timeLimit": 240
+      }
+    },
+    {
+      "name": "Expert",
+      "difficulty": 4,
+      "description": "16 pairs (8x8 grid)",
+      "settings": {
+        "pairs": 16,
+        "gridColumns": 8,
+        "timeLimit": 300
+      }
+    }
+  ],
+  "picture_flash": [
+    {
+      "name": "Easy",
+      "difficulty": 1,
+      "description": "10s view time, 3 questions",
+      "settings": {
+        "viewTime": 10,
+        "questionsCount": 3
+      }
+    },
+    {
+      "name": "Medium",
+      "difficulty": 2,
+      "description": "7s view time, 4 questions",
+      "settings": {
+        "viewTime": 7,
+        "questionsCount": 4
+      }
+    },
+    {
+      "name": "Hard",
+      "difficulty": 3,
+      "description": "5s view time, 5 questions",
+      "settings": {
+        "viewTime": 5,
+        "questionsCount": 5
+      }
+    }
+  ],
+  "eagle_eye": [
+    {
+      "name": "Beginner",
+      "difficulty": 1,
+      "description": "1 target bird",
+      "settings": {
+        "targetCount": 1,
+        "totalBirds": 12,
+        "timeLimit": 60
+      }
+    },
+    {
+      "name": "Intermediate",
+      "difficulty": 2,
+      "description": "1-2 target birds",
+      "settings": {
+        "targetCount": 2,
+        "totalBirds": 16,
+        "timeLimit": 60
+      }
+    },
+    {
+      "name": "Advanced",
+      "difficulty": 3,
+      "description": "1-3 target birds",
+      "settings": {
+        "targetCount": 3,
+        "totalBirds": 20,
+        "timeLimit": 60
+      }
+    },
+    {
+      "name": "Expert",
+      "difficulty": 4,
+      "description": "2-4 target birds",
+      "settings": {
+        "targetCount": 4,
+        "totalBirds": 24,
+        "timeLimit": 60
+      }
+    }
+  ],
+  "color_match": [
+    {
+      "name": "Level 1",
+      "difficulty": 1,
+      "description": "Word matching only",
+      "settings": {
+        "mode": "word",
+        "timeLimit": 40
+      }
+    },
+    {
+      "name": "Level 2",
+      "difficulty": 2,
+      "description": "Color matching only",
+      "settings": {
+        "mode": "color",
+        "timeLimit": 35
+      }
+    },
+    {
+      "name": "Level 3",
+      "difficulty": 3,
+      "description": "Word or color matching",
+      "settings": {
+        "mode": "word_or_color",
+        "timeLimit": 30
+      }
+    },
+    {
+      "name": "Level 4",
+      "difficulty": 4,
+      "description": "Match or no-match",
+      "settings": {
+        "mode": "both",
+        "timeLimit": 30
+      }
+    }
+  ],
+  "pet_detective": [
+    {
+      "name": "Easy",
+      "difficulty": 1,
+      "description": "3 clues, 5 options",
+      "settings": {
+        "clueCount": 3,
+        "optionsCount": 5
+      }
+    },
+    {
+      "name": "Medium",
+      "difficulty": 2,
+      "description": "2 clues, 6 options",
+      "settings": {
+        "clueCount": 2,
+        "optionsCount": 6
+      }
+    },
+    {
+      "name": "Hard",
+      "difficulty": 3,
+      "description": "1 clue, 8 options",
+      "settings": {
+        "clueCount": 1,
+        "optionsCount": 8
+      }
+    }
+  ],
+  "word_bubbles": [
+    {
+      "name": "Easy",
+      "difficulty": 1,
+      "description": "4 letters, 2-3 words",
+      "settings": {
+        "letterCount": 4,
+        "minWords": 2,
+        "timeLimit": 120
+      }
+    },
+    {
+      "name": "Medium",
+      "difficulty": 2,
+      "description": "5 letters, 3-4 words",
+      "settings": {
+        "letterCount": 5,
+        "minWords": 3,
+        "timeLimit": 120
+      }
+    },
+    {
+      "name": "Hard",
+      "difficulty": 3,
+      "description": "6 letters, 4-5 words",
+      "settings": {
+        "letterCount": 6,
+        "minWords": 4,
+        "timeLimit": 120
+      }
+    }
+  ],
+  "speed_match": [
+    {
+      "name": "Slow",
+      "difficulty": 1,
+      "description": "3s per symbol",
+      "settings": {
+        "symbolTime": 3000,
+        "timeLimit": 60
+      }
+    },
+    {
+      "name": "Medium",
+      "difficulty": 2,
+      "description": "2s per symbol",
+      "settings": {
+        "symbolTime": 2000,
+        "timeLimit": 60
+      }
+    },
+    {
+      "name": "Fast",
+      "difficulty": 3,
+      "description": "1s per symbol",
+      "settings": {
+        "symbolTime": 1000,
+        "timeLimit": 60
+      }
+    },
+    {
+      "name": "Lightning",
+      "difficulty": 4,
+      "description": "0.5s per symbol",
+      "settings": {
+        "symbolTime": 500,
+        "timeLimit": 60
+      }
+    }
+  ],
+  "lost_in_migration": [
+    {
+      "name": "Easy",
+      "difficulty": 1,
+      "description": "Slow speed",
+      "settings": {
+        "speed": 1,
+        "timeLimit": 60
+      }
+    },
+    {
+      "name": "Medium",
+      "difficulty": 2,
+      "description": "Medium speed",
+      "settings": {
+        "speed": 1.5,
+        "timeLimit": 60
+      }
+    },
+    {
+      "name": "Hard",
+      "difficulty": 3,
+      "description": "Fast speed",
+      "settings": {
+        "speed": 2,
+        "timeLimit": 60
+      }
+    },
+    {
+      "name": "Expert",
+      "difficulty": 4,
+      "description": "Very fast speed",
+      "settings": {
+        "speed": 3,
+        "timeLimit": 60
+      }
+    }
+  ]
+}

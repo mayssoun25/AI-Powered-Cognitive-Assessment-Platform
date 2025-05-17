@@ -46,14 +46,15 @@ export class AuthInterceptor implements HttpInterceptor {
     );
   }
 
-  private addToken(request: HttpRequest<any>, token: string): HttpRequest<any> {
-    console.log('[Interceptor] Adding token to request headers');
-    return request.clone({
-      setHeaders: {
-        Authorization: `Bearer ${token}`
-      }
-    });
-  }
+private addToken(request: HttpRequest<any>, token: string): HttpRequest<any> {
+  console.log('[Interceptor] Adding token to headers:', token);
+  return request.clone({
+    setHeaders: {
+      Authorization: `Bearer ${token}`
+    },
+    withCredentials: true  // Ensure credentials are included
+  });
+}
 
   private handle401Error(request: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
     if (!this.isRefreshing) {

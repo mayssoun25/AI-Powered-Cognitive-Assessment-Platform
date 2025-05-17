@@ -1,5 +1,6 @@
 import { NgModule } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
+import { BrowserAnimationsModule } from '@angular/platform-browser/animations'; // Required for Angular Material
 import { AppRoutingModule } from './app-routing.module';
 import { ReactiveFormsModule } from '@angular/forms';
 import { HTTP_INTERCEPTORS, HttpClientModule } from '@angular/common/http';
@@ -7,6 +8,7 @@ import { FormsModule } from '@angular/forms';
 import { JwtHelperService, JWT_OPTIONS } from '@auth0/angular-jwt';
 import { CommonModule } from '@angular/common';
 import { AuthInterceptor } from './login/auth.interceptor';
+
 
 
 
@@ -26,18 +28,16 @@ import { AuthInterceptor } from './login/auth.interceptor';
     }
   ],
   declarations: [
+    ],
 
-
-    // other components
-  ],
   imports: [
     BrowserModule,
     AppRoutingModule,
     ReactiveFormsModule,
     HttpClientModule,
     FormsModule,
-    CommonModule
-    // other modules
+    CommonModule,
+    BrowserAnimationsModule,  
 
   ],
  

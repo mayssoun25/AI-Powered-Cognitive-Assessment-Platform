@@ -31,6 +31,7 @@ import { ProfileComponent } from './admin/profile/profile.component';
 import { RegisterComponent } from './admin/register/register.component';
 import { ReviewsComponent } from './admin/reviews/reviews.component';
 import { TestPageComponent } from './iq-test/test-page/test-page.component';
+import { RecommendationComponent } from './recommendation/recommendation.component';
 
 // Export routes for potential standalone use
 export const appRoutes: Routes = [
@@ -79,6 +80,7 @@ export const appRoutes: Routes = [
 
   // User scores
   { path: 'user-scores-history', component: UserScoresHistoryComponent },
+  { path: 'recommendations', component: RecommendationComponent },
 
   // Admin routes
   { path: 'admin', redirectTo: 'admin/dashboard', pathMatch: 'full' },

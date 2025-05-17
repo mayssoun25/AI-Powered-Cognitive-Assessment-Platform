@@ -85,7 +85,8 @@
         "serve": {
           "builder": "@angular-devkit/build-angular:dev-server",
           "options": {
-            "buildTarget": "projetpfe:build"
+            "buildTarget": "projetpfe:build",
+            "proxyConfig": "proxy.conf.json"
             
           },
           "configurations": {
@@ -127,6 +128,6 @@
     }
   },
   "cli": {
-    "analytics": false
   }
+
 }

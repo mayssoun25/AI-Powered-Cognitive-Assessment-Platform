@@ -1,0 +1,91 @@
+<app-header></app-header>
+<div class="recommendation-container">
+  <mat-card *ngIf="isLoading" class="loading-card">
+    <mat-progress-spinner mode="indeterminate"></mat-progress-spinner>
+    <p>Loading personalized recommendations...</p>
+  </mat-card>
+
+  <div *ngIf="!isLoading && recommendations">
+    <mat-card class="recommendation-card">
+      <mat-card-header>
+        <mat-card-title>Your Personalized Recommendations</mat-card-title>
+        <mat-card-subtitle>Based on your performance and history</mat-card-subtitle>
+      </mat-card-header>
+
+      <mat-card-content>
+        <div class="recommendation-section">
+          <h3>Focus Areas</h3>
+          <mat-chip>
+
+
+            <mat-chip *ngFor="let category of recommendations.recommended_categories" color="primary" selected>
+              {{ category | titlecase }}
+            </mat-chip>
+          </mat-chip>
+        </div>
+
+        <div class="recommendation-section">
+          <h3>Recommended Games</h3>
+          <div class="game-grid">
+            <mat-card *ngFor="let game of recommendations.recommended_games" 
+                     class="game-card" 
+                     [class.selected]="selectedGames.includes(game.game_type)"
+                     (click)="toggleGameSelection(game.game_type)">
+              <mat-card-header>
+                <div mat-card-avatar class="game-icon">{{ getGameIcon(game.game_type) }}</div>
+                <mat-card-title>{{ game.game_type | titlecase }}</mat-card-title>
+                <mat-card-subtitle>{{ game.reason }}</mat-card-subtitle>
+              </mat-card-header>
+            </mat-card>
+          </div>
+        </div>
+
+        <div class="recommendation-section">
+          <h3>Suggested Difficulty Levels</h3>
+          <mat-list>
+            <mat-list-item *ngFor="let category of recommendations.recommended_categories">
+              <span mat-line>{{ category | titlecase }}: {{ recommendations.suggested_difficulty_levels[category] | titlecase }}</span>
+            </mat-list-item>
+          </mat-list>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+ <mat-card class="feedback-card">
+    <mat-card-header>
+      <mat-card-title>Feedback</mat-card-title>
+      <mat-card-subtitle>Which recommendations will you try?</mat-card-subtitle>
+    </mat-card-header>
+
+    <mat-card-content>
+      <!-- Proper slider implementation for standalone -->
+      <div class="feedback-section">
+        <mat-label>Rating (1-5)</mat-label>
+        <mat-slider min="1" max="5" step="1" thumbLabel>
+          <input matSliderThumb [(ngModel)]="feedbackRating" name="feedbackRating">
+        </mat-slider>
+      </div>
+
+      <!-- Proper textarea implementation for standalone -->
+      <div class="feedback-section">
+        <mat-form-field appearance="fill" class="full-width">
+          <mat-label>Comments</mat-label>
+          <textarea 
+            matInput 
+            [(ngModel)]="feedbackComment" 
+            name="feedbackComment"
+            cdkTextareaAutosize
+            cdkAutosizeMinRows="3"
+            cdkAutosizeMaxRows="5">
+          </textarea>
+        </mat-form-field>
+      </div>
+
+      <button mat-raised-button color="primary" (click)="submitFeedback()">
+        Submit Feedback
+      </button>
+    </mat-card-content>
+  </mat-card>
+  </div>
+</div>
+<app-footer></app-footer>

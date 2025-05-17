@@ -7,6 +7,7 @@ import { environment } from './environments/environment';
 import { JwtHelperService, JwtModule } from '@auth0/angular-jwt';
 import { importProvidersFrom } from '@angular/core';
 import { appRoutes } from './app/app-routing.module'; // Import the exported routes
+import { provideAnimations } from '@angular/platform-browser/animations'; // Required for Material
 
 // Enable production mode if needed
 if (environment.production) {
@@ -30,6 +31,8 @@ bootstrapApplication(AppComponent, {
         }
       })
     ),
-    JwtHelperService
+    JwtHelperService,
+     provideAnimations() // Must include this
+
   ]
 }).catch(err => console.error(err));

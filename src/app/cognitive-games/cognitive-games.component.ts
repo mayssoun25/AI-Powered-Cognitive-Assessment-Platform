@@ -179,7 +179,7 @@ export class CognitiveGamesComponent implements OnInit, OnDestroy {
       scoreMultiplier: 1,
       images: [
         {
-          url: 'assets/memory-game/easy/montains-lake.jpg',
+          url: 'assets/dash/images/montains-lake.jpg',
           questions: [
             {
               question: 'Was there any mountains ?',
@@ -204,7 +204,7 @@ export class CognitiveGamesComponent implements OnInit, OnDestroy {
           ]
         },
         {
-          url: 'assets/memory-game/easy/troppical-beach.jpg',
+          url: 'assets/dash/images/troppical-beach.jpg',
           questions: [
             {
               question: 'What is the primary color of the water?',
@@ -237,7 +237,7 @@ export class CognitiveGamesComponent implements OnInit, OnDestroy {
       scoreMultiplier: 1.5,
       images: [
         {
-          url: 'assets/memory-game/medium/Flowers.jpg',
+          url: 'assets/dash/images/Flowers.jpg',
           questions: [
             {
               question: 'What is the dominant flower color in the painting?',
@@ -262,7 +262,7 @@ export class CognitiveGamesComponent implements OnInit, OnDestroy {
           ]
         },
         {
-          url: 'assets/memory-game/medium/house.jpg',
+          url: 'assets/dash/images/house.jpg',
           questions: [
             {
               question: 'What is the primary color of the sofa?',
@@ -295,7 +295,7 @@ export class CognitiveGamesComponent implements OnInit, OnDestroy {
       scoreMultiplier: 2,
       images: [
         {
-          url: 'assets/memory-game/hard/street.jpeg',
+          url: 'assets/dash/images/street.jpeg',
           questions: [
             {
               question: 'What is the dominant color of the building facades?',
@@ -325,7 +325,7 @@ export class CognitiveGamesComponent implements OnInit, OnDestroy {
           ]
         },
         {
-          url: 'assets/memory-game/hard/train-station.jpg',
+          url: 'assets/dash/images/train-station.jpg',
           questions: [
             {
               question: 'How many train platforms are visible?',
@@ -460,37 +460,30 @@ ngOnInit(): void {
   private loadInitialData(): void {
   // Load game categories from backend
   this.gamesService.getGameCategories().subscribe({
-    next: (categories: string | any[]) => {
+    next: (categories: any) => {
       if (categories && categories.length > 0) {
-        if (Array.isArray(categories)) {
-          this.gameCategories = categories;
-        } else {
-          console.error('Invalid data format for game categories:', categories);
-        }
+        this.gameCategories = categories;
       }
-      // Use local data if API fails or returns empty
     },
     error: (err: any) => {
-      console.error('Failed to load game categories', err);
+      console.error('Failed to load game categories, using local data', err);
     }
   });
 
   // Load picture levels from backend
   this.gamesService.getPictureLevels().subscribe({
-    next: (levels: string | any[]) => {
+    next: (levels: any) => {
       if (levels && levels.length > 0) {
-        if (Array.isArray(levels)) {
-          this.pictureLevels = levels;
-        } else {
-          console.error('Invalid data format for picture levels:', levels);
-        }
-      }
+        this.pictureLevels = levels;
+      } 
     },
     error: (err: any) => {
-      console.error('Failed to load picture levels', err);
+      console.error('Failed to load picture levels, using local data', err);
     }
   });
 }
+
+
 
   // ==================== TRACK BY FUNCTIONS ====================
   trackByTab(index: number, item: any): any { return item.tab; }
@@ -1516,20 +1509,21 @@ showLevelSelect(tab: GameTab, index: number): void {
   
   if (gameType) {
     this.gamesService.getGameLevels(gameType).subscribe({
-      next: (levels: GameLevel[]) => {
+      next: (levels: any) => {
         this.currentLevels = levels || this.gameLevels[gameType as SpecificGameType];
+        this.currentView = 'level_select';
       },
       error: (err: any) => {
-        console.error('Failed to load game levels', err);
+        console.error('Failed to load game levels, using local data', err);
         this.currentLevels = this.gameLevels[gameType as SpecificGameType];
+        this.currentView = 'level_select';
       }
     });
+  } else {
+    this.currentView = 'level_select';
   }
-  
-  this.currentView = 'level_select';
   this.initializeFloatingIcons();
 }
-
 
 
 
