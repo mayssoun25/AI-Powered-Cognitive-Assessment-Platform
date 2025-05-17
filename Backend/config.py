@@ -9,7 +9,6 @@ class Config:
     SECRET_KEY = os.getenv('SECRET_KEY', 'dev-key-for-testing-only')
     BCRYPT_LOG_ROUNDS = 12
     
-    MONGO_URI = os.getenv('MONGO_URI', 'mongodb://localhost:27017/cognitive_platform')
     
 class Config:
 

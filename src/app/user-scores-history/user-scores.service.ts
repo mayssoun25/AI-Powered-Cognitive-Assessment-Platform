@@ -61,7 +61,7 @@ export class UserScoresService {
 getUserScores(): Observable<Score[]> {
   return forkJoin({
     gameStats: this.http.get<UserStats>(`${this.apiUrl}/games/user-stats`),
-    iqResults: this.http.get<IQTestResult[]>(`${this.apiUrl}/iq-test/results`)
+    iqResults: this.http.get<IQTestResult[]>(`${this.apiUrl}/iqtest/test_results`)
   }).pipe(
       map(({gameStats, iqResults}) => {
         const gameScores = Object.entries(gameStats.stats).map(([category, catStats]) => ({
@@ -94,7 +94,7 @@ getUserScores(): Observable<Score[]> {
 getUserHistory(): Observable<HistoryItem[]> {
   return forkJoin({
     gameHistory: this.http.get<{games: GameRecord[]}>(`${this.apiUrl}/games/history`),
-    iqHistory: this.http.get<IQTestResult[]>(`${this.apiUrl}/iq-test/history`)
+    iqHistory: this.http.get<IQTestResult[]>(`${this.apiUrl}/iqtest/history`)
   }).pipe(
       map(({gameHistory, iqHistory}) => {
         const gameItems = gameHistory.games.map(game => ({

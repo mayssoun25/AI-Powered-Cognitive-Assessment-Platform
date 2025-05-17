@@ -50,9 +50,12 @@ load_dotenv()
 app = Flask(__name__)
 
 app.config.from_object(Config)
-app.config["MONGO_URI"] = os.getenv('MONGO_URI', 'mongodb://localhost:27017/projetpfe')
-app.config["JWT_SECRET_KEY"] = "your-very-secure-secret-key"  # Change this!
+app.config["MONGO_URI"] = "mongodb://localhost:27017/iqtest" 
+app.config["JWT_SECRET_KEY"] = "your-very-secure-secret-key" 
 app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(hours=24)
+mongo = PyMongo(app) 
+
+
 
 CORS(app, resources={
     r"/api/*": {
@@ -1357,14 +1360,13 @@ def paginate_questions(request, questions):
     paginated_questions = questions[start:end]
     return paginated_questions
 
-app.config["MONGO_URI"] = "mongodb://localhost:27017/iqtest"
-mongo = PyMongo(app)
 
-@app.route('/api/iq-test/results', methods=['GET'])
+@app.route('/api/iqtest/test_results', methods=['GET'])
 @jwt_required()
 def get_iq_test_results():
     """Get aggregated IQ test results for the user"""
     try:
+        
         current_user_id = get_jwt_identity()
         print(f"Current user ID: {current_user_id}") 
 
@@ -1401,7 +1403,7 @@ def get_iq_test_results():
             "error": str(e)
         }), 500
 
-@app.route('/api/iq-test/history', methods=['GET'])
+@app.route('/api/iqtest/history', methods=['GET'])
 @jwt_required()
 def get_iq_test_history():
     """Get paginated IQ test history for the user"""
@@ -1454,22 +1456,21 @@ def get_iq_test_history():
             "error": str(e)
         }), 500
 
-@app.route('/api/iq-test/save-result', methods=['POST'])
+@app.route('/api/iqtest/save-result', methods=['POST'])
 @jwt_required()
 def save_iq_test_result():
-    """Save IQ test result with detailed analytics"""
     try:
         current_user_id = get_jwt_identity()
         data = request.get_json()
-
-        required_fields = ['test_type', 'score']
-        missing_fields = [field for field in required_fields if field not in data]
         
-        if missing_fields:
+        # Debug print the incoming data
+        print("Received data to save:", data)
+        
+        # Validate required fields
+        if not data or 'test_type' not in data or 'score' not in data:
             return jsonify({
                 "success": False,
-                "error": "Missing required fields",
-                "missing": missing_fields
+                "error": "Missing required fields (test_type and score)"
             }), 400
 
         test_record = {
@@ -1480,22 +1481,39 @@ def save_iq_test_result():
             "timestamp": datetime.utcnow(),
             "details": data.get('details', {})
         }
-
+        
+        # Debug output
+        print("Attempting to save:", test_record)
+        
+        # Force collection creation if it doesn't exist
+        if 'test_results' not in mongo.db.list_collection_names():
+            mongo.db.create_collection('test_results')
+        
         result = mongo.db.test_results.insert_one(test_record)
-        record_id = str(result.inserted_id)
-
+        
+        # Verify insertion
+        saved_record = mongo.db.test_results.find_one({"_id": result.inserted_id})
+        print("Saved record:", saved_record)
+        
         return jsonify({
             "success": True,
-            "message": "IQ test result saved successfully",
-            "record_id": record_id
+            "record_id": str(result.inserted_id)
         }), 201
-
+        
     except Exception as e:
-        logging.error(f"Error saving IQ test result: {str(e)}")
+        print("SAVE ERROR:", str(e))
         return jsonify({
             "success": False,
             "error": str(e)
         }), 500
+    
+@app.route('/api/debug/db', methods=['GET'])
+def debug_db():
+    return jsonify({
+        "collections": mongo.db.list_collection_names(),
+        "test_results_count": mongo.db.test_results.count_documents({}),
+        "test_results_sample": list(mongo.db.test_results.find().limit(5))
+    })
 
 
 @app.route('/api/questions', methods=['GET'])
@@ -2517,5 +2535,6 @@ def check_admin_collection():
         return jsonify({"error": str(e)}), 500
 
 if __name__ == '__main__':
+    init_specializations()
     app.run(debug=True)
-    app.run(host='0.0.0.0', port=5000, debug=True)  
+    app.run(host='0.0.0.0', port=5000, debug=True) 

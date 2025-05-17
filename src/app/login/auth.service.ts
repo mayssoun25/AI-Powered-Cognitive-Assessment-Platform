@@ -27,7 +27,7 @@ getCurrentUserId(): string | null {
   public currentUser$ = this.currentUserSubject.asObservable();
   private isRefreshing = false;
   private refreshTokenQueue: Observable<RefreshTokenResponse> | null = null;
-
+  
   constructor(private http: HttpClient, private router: Router) {
     this.loadInitialUser();
   }

@@ -66,7 +66,7 @@ private getHeaders() {
   // Get IQ test results (averages by test type)
 getTestResults(): Observable<IQTestStats[]> {
   return this.http.get<{results: IQTestStats[]}>(
-    `${this.apiUrl}/iq-test/results`,
+    `${this.apiUrl}/iqtest/test_results`,
     { 
       headers: this.getAuthHeaders() 
     }
@@ -90,9 +90,9 @@ private getAuthHeaders() {
   // Get paginated IQ test history
 getTestHistory(): Observable<IQTestHistoryItem[]> {
   return this.http.get<{tests: IQTestHistoryItem[]}>(
-    `${this.apiUrl}/iq-test/history`,
+    `${this.apiUrl}/iqtest/history`,
     { 
-      headers: this.authService.getAuthHeaders()  // Add auth headers
+      headers: this.getAuthHeaders()  // Use local method instead of authService
     }
   ).pipe(
       map(response => response.tests),
@@ -109,24 +109,32 @@ getTestHistory(): Observable<IQTestHistoryItem[]> {
 
   // Save IQ test result
   saveTestResult(testData: {
-    test_type: string;
-    score: number;
-    details?: any;
-  }): Observable<{success: boolean, record_id?: string}> {
-    return this.http.post<{success: boolean, record_id: string}>(
-      `${this.apiUrl}/iq-test/save-result`,
-      testData
-    ).pipe(
-      map(response => ({
-        success: response.success,
-        record_id: response.record_id
-      })),
-      catchError(error => {
-        console.error('Error saving test result:', error);
-        return of({success: false});
-      })
-    );
-  }
+  test_type: string;
+  score: number;
+  details?: any;
+}): Observable<{success: boolean, record_id?: string, error?: any}> {
+  return this.http.post<{success: boolean, record_id: string}>(
+    `${this.apiUrl}/iqtest/save-result`,
+    testData,
+    { headers: this.getAuthHeaders() }
+  ).pipe(
+    map(response => ({
+      success: response.success,
+      record_id: response.record_id
+    })),
+    catchError(error => {
+      console.error('Error saving test result:', error);
+      if (error.status === 401) {
+        console.warn('Authentication expired');
+        // Consider adding token refresh logic here
+      }
+      return of({
+        success: false,
+        error: error.error?.message || 'Failed to save test results'
+      });
+    })
+  );
+}
 
 
   // Get comprehensive IQ test data (results + history)

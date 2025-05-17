@@ -32,8 +32,40 @@ export class ResultsComponent {
 
   ngOnInit(): void {
     if (this.testType) {
+      this.saveCurrentTestResult(); 
       this.loadTestData();
     }
+  }
+
+   private saveCurrentTestResult(): void {
+      if (!this.authService.isAuthenticated()) {
+    console.warn('Not authenticated - skipping save');
+    return;
+  }
+    console.log('Attempting to save test result:', {
+      test_type: this.testType,
+      score: this.score
+    });
+
+    this.iqTestService.saveTestResult({
+      test_type: this.testType,
+      score: this.score,
+      details: {
+        totalQuestions: this.totalQuestions,
+        timestamp: new Date().toISOString()
+      }
+    }).subscribe({
+      next: (response) => {
+        if (response.success) {
+          console.log('Test result saved successfully:', response.record_id);
+        } else {
+          console.warn('Failed to save test result:', response.error);
+        }
+      },
+      error: (err) => {
+        console.error('Error saving test result:', err);
+      }
+    });
   }
 
   loadTestData(): void {
