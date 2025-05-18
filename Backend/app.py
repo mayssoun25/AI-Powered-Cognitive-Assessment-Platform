@@ -2461,6 +2461,7 @@ def admin_login():
     print("Admin login endpoint hit!")  
     data = request.get_json()
     print("Received data:", data)  
+    
     if request.method == 'OPTIONS':
         response = jsonify({'status': 'preflight'})
         response.headers.add('Access-Control-Allow-Origin', 'http://localhost:4200')
@@ -2490,10 +2491,16 @@ def admin_login():
             "id": str(admin['_id']),
             "name": admin.get('name'),
             "email": admin.get('email'),
-            "is_admin": True  
-
+            "is_admin": True,
+            "permissions": {
+                "dashboard": True,
+                "users": True,
+                "content": True,
+                "analytics": True
+            }
         }
     }), 200
+
 print("Admin exists:", bool(mongo.db.admins.find_one({"email": "maysounhamdouni@gmail.com"})))
 print("Collections:", mongo.db.list_collection_names())
 
@@ -2543,6 +2550,482 @@ def check_admin_collection():
         }), 200
     except Exception as e:
         return jsonify({"error": str(e)}), 500
+
+
+# =============================================
+# ADMIN DASHBOARD ENDPOINTS
+# =============================================
+
+@app.route('/api/admin/dashboard/stats', methods=['GET'])
+@jwt_required()
+def get_admin_dashboard_stats():
+    """Get all statistics for admin dashboard"""
+    try:
+        current_user_id = get_jwt_identity()
+        admin = mongo.db.admins.find_one({"_id": ObjectId(current_user_id)})
+        
+        if not admin or not admin.get('is_admin', False):
+            return jsonify({"error": "Unauthorized"}), 403
+
+        # Calculate total users
+        total_users = mongo.db.users.count_documents({})
+        
+        # Calculate tests completed (game records + iq tests)
+        tests_completed = mongo.db.game_records.count_documents({}) + \
+                         mongo.db.test_results.count_documents({"type": "iq_test"})
+        
+        # Calculate badges awarded
+        badges_awarded = mongo.db.user_stats.aggregate([
+            {"$group": {
+                "_id": None,
+                "total": {"$sum": {"$size": {"$ifNull": ["$badges", []]}}}
+            }}
+        ]).next().get('total', 0)
+        
+        # Calculate average improvement
+        avg_improvement = mongo.db.user_stats.aggregate([
+            {"$group": {
+                "_id": None,
+                "avg": {"$avg": "$improvement_rate"}
+            }}
+        ]).next().get('avg', 0)
+        
+        # Format as percentage
+        avg_improvement_pct = round(avg_improvement * 100, 1) if avg_improvement else 0
+
+        return jsonify({
+            "success": True,
+            "stats": {
+                "total_users": total_users,
+                "tests_completed": tests_completed,
+                "badges_awarded": badges_awarded,
+                "average_improvement": f"{avg_improvement_pct}%"
+            }
+        })
+
+    except Exception as e:
+        logging.error(f"Error getting dashboard stats: {str(e)}")
+        return jsonify({
+            "success": False,
+            "error": str(e)
+        }), 500
+
+@app.route('/api/admin/dashboard/recent-users', methods=['GET'])
+@jwt_required()
+def get_recent_users():
+    """Get recently active users for admin dashboard"""
+    try:
+        current_user_id = get_jwt_identity()
+        admin = mongo.db.admins.find_one({"_id": ObjectId(current_user_id)})
+        
+        if not admin or not admin.get('is_admin', False):
+            return jsonify({"error": "Unauthorized"}), 403
+
+        # Get last 5 active users
+        recent_users = list(mongo.db.users.aggregate([
+            {"$match": {"lastLogin": {"$exists": True}}},
+            {"$sort": {"lastLogin": -1}},
+            {"$limit": 5},
+            {"$project": {
+                "_id": 0,
+                "id": {"$toString": "$_id"},
+                "name": {"$concat": ["$firstName", " ", "$lastName"]},
+                "email": 1,
+                "lastActive": "$lastLogin",
+                "avatar": {"$ifNull": ["$profilePicture", "/assets/dash/images/male-silhouette.jpg"]}
+            }}
+        ]))
+
+        # Get badges for each user
+        for user in recent_users:
+            user_stats = mongo.db.user_stats.find_one(
+                {"user_id": ObjectId(user['id'])},
+                {"badges": 1}
+            )
+            user['badges'] = []
+            if user_stats and 'badges' in user_stats:
+                user['badges'] = [
+                    {"name": badge['name'], "color": badge.get('color', 'primary')}
+                    for badge in user_stats['badges'][:2]  # Limit to 2 badges for display
+                ]
+
+        return jsonify({
+            "success": True,
+            "users": recent_users
+        })
+
+    except Exception as e:
+        logging.error(f"Error getting recent users: {str(e)}")
+        return jsonify({
+            "success": False,
+            "error": str(e)
+        }), 500
+
+@app.route('/api/admin/dashboard/exercise-performance', methods=['GET'])
+@jwt_required()
+def get_exercise_performance():
+    """Get exercise performance data for admin dashboard"""
+    try:
+        current_user_id = get_jwt_identity()
+        admin = mongo.db.admins.find_one({"_id": ObjectId(current_user_id)})
+        
+        if not admin or not admin.get('is_admin', False):
+            return jsonify({"error": "Unauthorized"}), 403
+
+        # Get performance by exercise type
+        exercises = list(mongo.db.game_records.aggregate([
+            {"$group": {
+                "_id": "$game_type",
+                "attempts": {"$sum": 1},
+                "avgScore": {"$avg": "$score"},
+                "improvement": {
+                    "$avg": {
+                        "$divide": [
+                            {"$subtract": ["$score", {"$ifNull": ["$previous_score", 0]}]},
+                            {"$max": [1, {"$ifNull": ["$previous_score", 1]}]}
+                        ]
+                    }
+                }
+            }},
+            {"$project": {
+                "type": "$_id",
+                "attempts": 1,
+                "avgScore": {"$round": ["$avgScore", 1]},
+                "improvement": {"$round": [{"$multiply": ["$improvement", 100]}, 1]},
+                "_id": 0
+            }},
+            {"$sort": {"attempts": -1}},
+            {"$limit": 5}
+        ]))
+
+        return jsonify({
+            "success": True,
+            "exercises": exercises
+        })
+
+    except Exception as e:
+        logging.error(f"Error getting exercise performance: {str(e)}")
+        return jsonify({
+            "success": False,
+            "error": str(e)
+        }), 500
+
+@app.route('/api/admin/dashboard/badges', methods=['GET'])
+@jwt_required()
+def get_badges_data():
+    """Get badges data for admin dashboard"""
+    try:
+        current_user_id = get_jwt_identity()
+        admin = mongo.db.admins.find_one({"_id": ObjectId(current_user_id)})
+        
+        if not admin or not admin.get('is_admin', False):
+            return jsonify({"error": "Unauthorized"}), 403
+
+        # Get top 5 most awarded badges
+        badges = list(mongo.db.user_stats.aggregate([
+            {"$unwind": "$badges"},
+            {"$group": {
+                "_id": "$badges.name",
+                "usersEarned": {"$sum": 1},
+                "description": {"$first": "$badges.description"},
+                "color": {"$first": "$badges.color"},
+                "criteria": {"$first": "$badges.criteria"}
+            }},
+            {"$sort": {"usersEarned": -1}},
+            {"$limit": 5},
+            {"$project": {
+                "name": "$_id",
+                "usersEarned": 1,
+                "description": 1,
+                "color": 1,
+                "criteria": 1,
+                "_id": 0
+            }}
+        ]))
+
+        return jsonify({
+            "success": True,
+            "badges": badges
+        })
+
+    except Exception as e:
+        logging.error(f"Error getting badges data: {str(e)}")
+        return jsonify({
+            "success": False,
+            "error": str(e)
+        }), 500
+
+@app.route('/api/admin/dashboard/cognitive-chart', methods=['GET'])
+@jwt_required()
+def get_cognitive_chart_data():
+    """Get data for cognitive performance chart"""
+    try:
+        current_user_id = get_jwt_identity()
+        admin = mongo.db.admins.find_one({"_id": ObjectId(current_user_id)})
+        
+        if not admin or not admin.get('is_admin', False):
+            return jsonify({"error": "Unauthorized"}), 403
+
+        # Get average scores by category
+        categories = ['memory', 'attention', 'problem_solving', 'speed']
+        data = []
+        
+        for category in categories:
+            avg_score = mongo.db.user_stats.aggregate([
+                {"$match": {f"stats.{category}.games_played": {"$gt": 0}}},
+                {"$group": {
+                    "_id": None,
+                    "avg": {
+                        "$avg": {
+                            "$divide": [
+                                f"$stats.{category}.total_score",
+                                f"$stats.{category}.games_played"
+                            ]
+                        }
+                    }
+                }}
+            ])
+            
+            try:
+                score = round(avg_score.next()['avg'], 1)
+            except StopIteration:
+                score = 0
+                
+            data.append(score)
+
+        return jsonify({
+            "success": True,
+            "labels": ["Memory", "Problem Solving", "Attention", "Flexibility"],
+            "data": data
+        })
+
+    except Exception as e:
+        logging.error(f"Error getting cognitive chart data: {str(e)}")
+        return jsonify({
+            "success": False,
+            "error": str(e)
+        }), 500
+
+@app.route('/api/admin/dashboard/user-growth', methods=['GET'])
+@jwt_required()
+def get_user_growth_data():
+    """Get user growth data for line chart"""
+    try:
+        current_user_id = get_jwt_identity()
+        admin = mongo.db.admins.find_one({"_id": ObjectId(current_user_id)})
+        
+        if not admin or not admin.get('is_admin', False):
+            return jsonify({"error": "Unauthorized"}), 403
+
+        # Get user growth by month
+        growth = list(mongo.db.users.aggregate([
+            {"$project": {
+                "year": {"$year": "$createdAt"},
+                "month": {"$month": "$createdAt"}
+            }},
+            {"$group": {
+                "_id": {
+                    "year": "$year",
+                    "month": "$month"
+                },
+                "count": {"$sum": 1}
+            }},
+            {"$sort": {"_id.year": 1, "_id.month": 1}},
+            {"$limit": 12},
+            {"$project": {
+                "year": "$_id.year",
+                "month": "$_id.month",
+                "count": 1,
+                "_id": 0
+            }}
+        ]))
+
+        # Format for chart
+        labels = []
+        values = []
+        for entry in growth:
+            month_name = datetime(1900, entry['month'], 1).strftime('%b')
+            labels.append(f"{month_name} {entry['year']}")
+            values.append(entry['count'])
+
+        return jsonify({
+            "success": True,
+            "labels": labels,
+            "data": values
+        })
+
+    except Exception as e:
+        logging.error(f"Error getting user growth data: {str(e)}")
+        return jsonify({
+            "success": False,
+            "error": str(e)
+        }), 500
+
+@app.route('/api/admin/dashboard/activity-distribution', methods=['GET'])
+@jwt_required()
+def get_activity_distribution():
+    """Get activity distribution for area chart"""
+    try:
+        current_user_id = get_jwt_identity()
+        admin = mongo.db.admins.find_one({"_id": ObjectId(current_user_id)})
+        
+        if not admin or not admin.get('is_admin', False):
+            return jsonify({"error": "Unauthorized"}), 403
+
+        # Get activity by category
+        activity = list(mongo.db.game_records.aggregate([
+            {"$group": {
+                "_id": {
+                    "quarter": {
+                        "$concat": [
+                            {"$toString": {"$year": "$timestamp"}},
+                            " Q",
+                            {"$toString": {"$ceil": {"$divide": [{"$month": "$timestamp"}, 3]}}}
+                        ]
+                    },
+                    "category": "$game_category"
+                },
+                "count": {"$sum": 1}
+            }},
+            {"$sort": {"_id.quarter": 1}},
+            {"$group": {
+                "_id": "$_id.quarter",
+                "categories": {
+                    "$push": {
+                        "category": "$_id.category",
+                        "count": "$count"
+                    }
+                }
+            }},
+            {"$sort": {"_id": 1}},
+            {"$limit": 4}
+        ]))
+
+        # Format for chart
+        categories = ['memory', 'attention', 'problem_solving', 'speed']
+        labels = []
+        series = {cat: [] for cat in categories}
+        
+        for entry in activity:
+            labels.append(entry['_id'])
+            for cat in categories:
+                count = 0
+                for item in entry['categories']:
+                    if item['category'] == cat:
+                        count = item['count']
+                        break
+                series[cat].append(count)
+
+        return jsonify({
+            "success": True,
+            "labels": labels,
+            "series": [
+                {"name": "Memory", "data": series['memory']},
+                {"name": "Attention", "data": series['attention']},
+                {"name": "Problem Solving", "data": series['problem_solving']},
+                {"name": "Speed", "data": series['speed']}
+            ]
+        })
+
+    except Exception as e:
+        logging.error(f"Error getting activity distribution: {str(e)}")
+        return jsonify({
+            "success": False,
+            "error": str(e)
+        }), 500
+    
+def get_user_activity_stats():
+    """Helper to get user activity statistics"""
+    # Active users (logged in last 7 days)
+    week_ago = datetime.utcnow() - timedelta(days=7)
+    active_users = mongo.db.users.count_documents({
+        "lastLogin": {"$gte": week_ago}
+    })
+    
+    # New users this month
+    start_of_month = datetime.utcnow().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    new_users = mongo.db.users.count_documents({
+        "createdAt": {"$gte": start_of_month}
+    })
+    
+    return {
+        "active_users": active_users,
+        "new_users": new_users
+    }
+
+def get_performance_trends():
+    """Helper to get performance trends"""
+    # Calculate average improvement rate
+    improvement = mongo.db.user_stats.aggregate([
+        {"$match": {"improvement_rate": {"$exists": True}}},
+        {"$group": {
+            "_id": None,
+            "avg": {"$avg": "$improvement_rate"}
+        }}
+    ])
+    
+    try:
+        avg_improvement = round(improvement.next()['avg'] * 100, 1)
+    except StopIteration:
+        avg_improvement = 0
+    
+    # Get best performing category
+    categories = ['memory', 'attention', 'problem_solving', 'speed']
+    best_category = None
+    best_score = 0
+    
+    for category in categories:
+        avg = mongo.db.user_stats.aggregate([
+            {"$match": {f"stats.{category}.games_played": {"$gt": 0}}},
+            {"$group": {
+                "_id": None,
+                "avg": {
+                    "$avg": {
+                        "$divide": [
+                            f"$stats.{category}.total_score",
+                            f"$stats.{category}.games_played"
+                        ]
+                    }
+                }
+            }}
+        ])
+        
+        try:
+            score = avg.next()['avg']
+            if score > best_score:
+                best_score = score
+                best_category = category
+        except StopIteration:
+            continue
+    
+    return {
+        "avg_improvement": avg_improvement,
+        "best_category": best_category.replace('_', ' ').title() if best_category else "N/A",
+        "best_score": round(best_score, 1)
+    }
+
+
+def create_dashboard_indexes():
+    """Create indexes for dashboard performance"""
+    try:
+        # Indexes for users collection
+        mongo.db.users.create_index([("lastLogin", -1)])
+        mongo.db.users.create_index([("createdAt", -1)])
+        
+        # Indexes for game_records collection
+        mongo.db.game_records.create_index([("timestamp", -1)])
+        mongo.db.game_records.create_index([("game_type", 1)])
+        mongo.db.game_records.create_index([("game_category", 1)])
+        
+        # Indexes for user_stats collection
+        mongo.db.user_stats.create_index([("improvement_rate", -1)])
+        
+        print("Dashboard indexes created successfully")
+    except Exception as e:
+        print(f"Error creating dashboard indexes: {str(e)}")
+
+# Call this function when your app starts
+create_dashboard_indexes()
 
 if __name__ == '__main__':
     init_specializations()

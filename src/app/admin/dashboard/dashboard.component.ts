@@ -4,6 +4,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HeaderComponent } from '../header/header.component';
 import { SidebarComponent } from '../sidebar/sidebar.component';
+import { Chart } from 'chart.js';
 
 interface DashboardStat {
   title: string;
@@ -12,7 +13,11 @@ interface DashboardStat {
   iconClass: string;
   progress: number;
   progressClass: string;
+
 }
+
+declare var Morris: any;
+
 
 interface RecentUser {
   name: string;
@@ -159,7 +164,23 @@ export class DashboardComponent implements OnInit {
     // Implement search functionality
   }
 
-
+private initChartJS(): void {
+  const ctx = document.getElementById('cognitiveChart') as HTMLCanvasElement;
+  if (ctx) {
+    new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: ['Memory', 'Problem Solving', 'Attention', 'Flexibility'],
+        datasets: [{
+          label: 'Average Score',
+          data: [85, 72, 68, 79],
+          backgroundColor: 'rgba(54, 162, 235, 0.5)'
+        }]
+      },
+      options: { responsive: true }
+    });
+  }
+}
 
 
     handleLogout(): void {
@@ -167,9 +188,7 @@ export class DashboardComponent implements OnInit {
     this.router.navigate(['/admin/login']);
   }
 
-  // Additional methods for chart initialization
   private initCognitiveChart(): void {
-    // Initialize cognitive performance chart
   }
 
   private initProgressChart(): void {
@@ -177,18 +196,64 @@ export class DashboardComponent implements OnInit {
  }
 
 
- ngAfterViewInit() {
-   (window as any).Morris.Area({
-     element: 'morris-area-chart',
-     data: [
-       { period: '2023 Q1', value1: 10, value2: 20 },
-       { period: '2023 Q2', value1: 15, value2: 25 },
-       { period: '2023 Q3', value1: 20, value2: 30 }
-     ],
-     xkey: '...',
-     ykeys: ['...'],
-     labels: ['...']
-   });
- }
+ private initMorrisCharts(): void {
+  // Area Chart
+  this.initChart({
+    element: 'morrisArea',
+    type: 'Area',
+    data: [
+      { period: '2023 Q1', value1: 10, value2: 20 },
+      { period: '2023 Q2', value1: 15, value2: 25 }
+    ],
+    xkey: 'period',
+    ykeys: ['value1', 'value2'],
+    labels: ['Series A', 'Series B']
+  });
+
+  // Line Chart
+  this.initChart({
+    element: 'morrisLine',
+    type: 'Line',
+    data: [
+      { year: '2020', value: 20 },
+      { year: '2021', value: 35 },
+      { year: '2022', value: 45 }
+    ],
+    xkey: 'year',
+    ykeys: ['value'],
+    labels: ['Users']
+  });
+}
+
+private initChart(config: {
+  element: string;
+  type: 'Area' | 'Line' | 'Bar' | 'Donut';
+  data: any[];
+  xkey: string;
+  ykeys: string[];
+  labels: string[];
+}): void {
+  setTimeout(() => {
+    const element = document.getElementById(config.element);
+    if (!element) {
+      console.error(`Element #${config.element} not found`);
+      return;
+    }
+
+    try {
+      new Morris[config.type]({
+        element: config.element,
+        data: config.data,
+        xkey: config.xkey,
+        ykeys: config.ykeys,
+        labels: config.labels,
+        resize: true
+      });
+    } catch (error) {
+      console.error(`Error initializing Morris ${config.type} Chart:`, error);
+    }
+  });
+}
+
 
 }

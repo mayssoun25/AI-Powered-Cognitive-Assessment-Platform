@@ -29,9 +29,10 @@ import { Login2Component } from './admin/login2/login2.component';
 import { PatientListComponent } from './admin/patient-list/patient-list.component';
 import { ProfileComponent } from './admin/profile/profile.component';
 import { RegisterComponent } from './admin/register/register.component';
-import { ReviewsComponent } from './admin/reviews/reviews.component';
 import { TestPageComponent } from './iq-test/test-page/test-page.component';
 import { RecommendationComponent } from './recommendation/recommendation.component';
+import { HealthProDashboardComponent } from './professional-dashboard/professional-dashboard.component';
+import { AddQuestionComponent } from './create-test/create-test.component';
 
 // Export routes for potential standalone use
 export const appRoutes: Routes = [
@@ -74,7 +75,7 @@ export const appRoutes: Routes = [
 
     ]
   },
-
+  {path: 'add-test' , component: AddQuestionComponent},
   // Cognitive games
   { path: 'cognitive-games', component: CognitiveGamesComponent },
 
@@ -94,8 +95,7 @@ export const appRoutes: Routes = [
   { path: 'admin/patient-list', component: PatientListComponent },
   { path: 'admin/profile', component: ProfileComponent },
   { path: 'admin/register', component: RegisterComponent },
-  { path: 'admin/reviews', component: ReviewsComponent },
-
+  { path: 'healthprodashboard' , component: HealthProDashboardComponent},
  
   // Fallback route (404 handling)
   { path: '**', redirectTo: 'admin/error-404' }

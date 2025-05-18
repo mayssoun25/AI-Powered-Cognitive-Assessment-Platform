@@ -1,0 +1,206 @@
+<!-- Header -->
+<app-header></app-header>
+
+<!-- Main Wrapper -->
+<div class="main-wrapper">
+  
+  <!-- Page Wrapper -->
+  <main class="page-wrapper">
+    <div class="content container-fluid">
+      <!-- Page Header -->
+      <div class="page-header">
+        <div class="row">
+          <div class="col-sm-12">
+            <h1 class="page-title">Welcome to Cognitive Assessment Dashboard</h1>
+            <nav aria-label="breadcrumb">
+              <ol class="breadcrumb">
+                <li class="breadcrumb-item active" aria-current="page">Dashboard</li>
+              </ol>
+            </nav>
+          </div>
+        </div>
+      </div>
+      <!-- /Page Header -->
+  
+      <div class="row">
+        <!-- Dashboard cards updated with dynamic data -->
+        <div class="col-xl-3 col-sm-6 col-12" *ngFor="let stat of stats">
+          <div class="card">
+            <div class="card-body">
+              <div class="dash-widget-header">
+                <span class="dash-widget-icon" [ngClass]="stat.iconClass">
+                  <i [class]="stat.icon"></i>
+                </span>
+                <div class="dash-count">
+                  <h3>{{ stat.count }}</h3>
+                </div>
+              </div>
+              <div class="dash-widget-info">
+                <h6 class="text-muted">{{ stat.title }}</h6>
+                <div class="progress progress-sm">
+                  <div class="progress-bar" [ngClass]="stat.progressClass" [style.width.%]="stat.progress"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+  
+      <!-- Charts Section -->
+      <div class="row">
+        <div class="col-md-6">
+          <div class="card card-chart">
+            <div class="card-header">
+              <h2 class="card-title">Patient Activity</h2>
+            </div>
+            <div class="card-body">
+              <div id="morrisArea" class="chart-height"></div>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="card card-chart">
+            <div class="card-header">
+              <h2 class="card-title">Assessment Completion</h2>
+            </div>
+            <div class="card-body">
+              <div id="morrisLine" class="chart-height"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+  
+      <!-- Cognitive Performance Section -->
+      <div class="row">
+        <div class="col-md-12 col-lg-6">
+          <div class="card card-chart">
+            <div class="card-header">
+              <h2 class="card-title">Cognitive Performance by Category</h2>
+            </div>
+            <div class="card-body">
+              <canvas id="cognitiveChart" aria-label="Cognitive Performance Chart" role="img"></canvas>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-12 col-lg-6">
+          <div class="card card-chart">
+            <div class="card-header">
+              <h2 class="card-title">Patient Progress Over Time</h2>
+            </div>
+            <div class="card-body">
+              <canvas id="progressChart" aria-label="Patient Progress Chart" role="img"></canvas>
+            </div>
+          </div>
+        </div>    
+      </div>
+  
+      <!-- Recent Assessments and Exercise Performance -->
+      <div class="row">
+        <div class="col-md-6 d-flex">
+          <div class="card card-table flex-fill">
+            <div class="card-header">
+              <h2 class="card-title">Recent Assessments</h2>
+            </div>
+            <div class="card-body">
+              <div class="table-responsive">
+                <table class="table table-hover table-center mb-0">
+                  <thead>
+                    <tr>
+                      <th scope="col">Patient ID</th>
+                      <th scope="col">Assessment Type</th>
+                      <th scope="col">Date</th>
+                      <th scope="col">Score</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr *ngFor="let assessment of recentAssessments">
+                      <td>PT-{{ assessment.patientId }}</td>
+                      <td>{{ assessment.type }}</td>
+                      <td>{{ assessment.date }}</td>
+                      <td>
+                        <span class="badge" [ngClass]="getScoreBadgeClass(assessment.score)">
+                          {{ assessment.score }}%
+                        </span>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="col-md-6 d-flex">
+          <div class="card card-table flex-fill">
+            <div class="card-header">
+              <h2 class="card-title">Exercise Performance</h2>
+            </div>
+            <div class="card-body">
+              <div class="table-responsive">
+                <table class="table table-hover table-center mb-0">
+                  <thead>
+                    <tr>
+                      <th scope="col">Exercise Type</th>
+                      <th scope="col">Attempts</th>
+                      <th scope="col">Avg Score</th>
+                      <th scope="col">Improvement</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr *ngFor="let exercise of exercises">
+                      <td>{{ exercise.type }}</td>
+                      <td>{{ exercise.attempts | number }}</td>
+                      <td>{{ exercise.avgScore }}%</td>
+                      <td>
+                        <i class="fe fe-trending-up text-success me-1"></i>
+                        {{ exercise.improvement }}%
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+  
+      <!-- Patient Insights Section -->
+      <div class="row">
+        <div class="col-md-12">
+          <div class="card card-table">
+            <div class="card-header">
+              <h2 class="card-title">Patient Insights</h2>
+            </div>
+            <div class="card-body">
+              <div class="table-responsive">
+                <table class="table table-hover table-center mb-0">
+                  <thead>
+                    <tr>
+                      <th scope="col">Cognitive Area</th>
+                      <th scope="col">Average Score</th>
+                      <th scope="col">Trend</th>
+                      <th scope="col">Recommendations</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr *ngFor="let insight of patientInsights">
+                      <td>{{ insight.area }}</td>
+                      <td>{{ insight.avgScore }}%</td>
+                      <td>
+                        <i [class]="insight.trendIcon" [ngClass]="insight.trendClass"></i>
+                        {{ insight.trendValue }}%
+                      </td>
+                      <td>{{ insight.recommendation }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>            
+  </main>
+  <!-- /Page Wrapper -->
+</div>
+<!-- /Main Wrapper -->
