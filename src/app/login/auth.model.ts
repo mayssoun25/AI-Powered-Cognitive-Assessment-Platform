@@ -41,6 +41,7 @@ refresh_token: string;
   user: User | Professional;
   redirect_to?: string;
   is_professional?: boolean;
+  admin?: Admin;
 }
 
 export interface ErrorResponse {
@@ -62,4 +63,10 @@ export interface ProfessionalUpdateResponse extends UserUpdateResponse {
 
 export interface ProfessionalAuthResponse extends AuthResponse {
   user: Professional;
+}
+
+export interface Admin {
+  _id: string;
+  email: string;
+  name: string;
 }

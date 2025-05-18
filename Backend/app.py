@@ -1,6 +1,7 @@
 from functools import wraps
 from mailbox import Message
 import os
+from pydoc import pager
 import re
 import secrets
 import logging
@@ -2058,64 +2059,69 @@ def get_professional(professional_id):
 @app.route('/api/admin/users', methods=['GET', 'OPTIONS'])
 @jwt_required()
 def get_all_users():
-    # Handle CORS preflight
+    """Get paginated list of all users (admin only)"""
+    # Handle CORS preflight request
     if request.method == 'OPTIONS':
-        return jsonify({'status': 'ok'}), 200
+        response = jsonify({'status': 'ok'})
+        response.headers.add('Access-Control-Allow-Headers', 'Content-Type,Authorization')
+        response.headers.add('Access-Control-Allow-Methods', 'GET,OPTIONS')
+        return response, 200
 
     try:
-        # Debug print all incoming data
-        print("\n=== INCOMING REQUEST ===")
-        print(f"Method: {request.method}")
-        print(f"Headers: {dict(request.headers)}")
-        print(f"Args: {request.args.to_dict()}")
-        print(f"JWT Identity: {get_jwt_identity()}")
+        current_user_id = get_jwt_identity()
+        
+        # Verify admin status
+        current_user = mongo.db.users.find_one(
+            {"_id": ObjectId(current_user_id)},
+            {"is_admin": 1, "email": 1}
+        )
+        
+        if not current_user or not current_user.get('is_admin', False):
+            return jsonify({
+                "success": False,
+                "error": "Admin privileges required",
+                "code": 403
+            }), 403
 
-        # Parameter validation
+        # Get pagination parameters
         try:
-            page = int(request.args.get('page', '1'))
-            per_page = int(request.args.get('per_page', '10'))
+            page = int(request.args.get('page', 1))
+            per_page = int(request.args.get('per_page', 10))
             if page < 1 or per_page < 1 or per_page > 100:
                 raise ValueError
         except ValueError:
             return jsonify({
-                "status": "error",
-                "code": 422,
-                "message": "Invalid pagination parameters",
+                "success": False,
+                "error": "Invalid pagination parameters",
                 "details": {
                     "requirements": {
                         "page": "integer >= 1",
                         "per_page": "integer between 1-100"
                     },
-                    "received": request.args.to_dict()
-                }
+                    "received": {
+                        "page": request.args.get('page'),
+                        "per_page": request.args.get('per_page')
+                    }
+                },
+                "code": 422
             }), 422
 
-        # Admin check (with dev bypass)
-        current_user_id = get_jwt_identity()
-        if os.getenv('FLASK_ENV') != 'development':
-            current_user = mongo.db.users.find_one(
-                {"_id": ObjectId(current_user_id)},
-                {"is_admin": 1}
-            )
-            if not current_user or not current_user.get('is_admin', False):
-                return jsonify({
-                    "status": "error",
-                    "code": 403,
-                    "message": "Admin privileges required"
-                }), 403
-
-        # Build query with optional search
-        query = {}
+        # Handle search query
         search_term = request.args.get('search', '').strip()
+        query = {}
         if search_term:
             query['$or'] = [
-                {'name': {'$regex': search_term, '$options': 'i'}},
-                {'email': {'$regex': search_term, '$options': 'i'}},
-                {'username': {'$regex': search_term, '$options': 'i'}}
+                {'firstName': {'$regex': search_term, '$options': 'i'}},
+                {'lastName': {'$regex': search_term, '$options': 'i'}},
+                {'email': {'$regex': search_term, '$options': 'i'}}
             ]
 
-        # Pagination
+        # Calculate pagination values
         skip = (page - 1) * per_page
+        total_users = mongo.db.users.count_documents(query)
+        total_pages = (total_users + per_page - 1) // per_page
+
+        # Get users with sensitive fields excluded
         users_cursor = mongo.db.users.find(
             query,
             {
@@ -2126,36 +2132,38 @@ def get_all_users():
             }
         ).skip(skip).limit(per_page)
 
-        users = list(users_cursor)
-        total_users = mongo.db.users.count_documents(query)
-
-        # Convert ObjectId and dates to strings
-        for user in users:
+        # Format the response
+        users = []
+        for user in users_cursor:
             user['_id'] = str(user['_id'])
-            for date_field in ['birthday', 'createdAt', 'updatedAt', 'lastLogin']:
-                if user.get(date_field) and isinstance(user[date_field], datetime):
-                    user[date_field] = user[date_field].isoformat()
+            if 'birthday' in user and isinstance(user['birthday'], datetime):
+                user['birthday'] = user['birthday'].isoformat()
+            if 'createdAt' in user and isinstance(user['createdAt'], datetime):
+                user['createdAt'] = user['createdAt'].isoformat()
+            if 'updatedAt' in user and isinstance(user['updatedAt'], datetime):
+                user['updatedAt'] = user['updatedAt'].isoformat()
+            users.append(user)
 
         return jsonify({
-            "status": "success",
+            "success": True,
             "data": {
                 "users": users,
                 "pagination": {
                     "total": total_users,
                     "page": page,
                     "per_page": per_page,
-                    "total_pages": (total_users + per_page - 1) // per_page
+                    "total_pages": total_pages
                 }
             }
         }), 200
 
     except Exception as e:
-        print(f"\n!!! SERVER ERROR !!!\n{str(e)}\n")
+        logging.error(f"Error in get_all_users: {str(e)}", exc_info=True)
         return jsonify({
-            "status": "error",
-            "code": 500,
-            "message": "Internal server error",
-            "error": str(e)
+            "success": False,
+            "error": "Internal server error",
+            "details": str(e) if app.debug else None,
+            "code": 500
         }), 500
     
 @app.route('/api/users/<user_id>/report', methods=['POST'])
@@ -2481,7 +2489,9 @@ def admin_login():
         "admin": {
             "id": str(admin['_id']),
             "name": admin.get('name'),
-            "email": admin.get('email')
+            "email": admin.get('email'),
+            "is_admin": True  
+
         }
     }), 200
 print("Admin exists:", bool(mongo.db.admins.find_one({"email": "maysounhamdouni@gmail.com"})))
