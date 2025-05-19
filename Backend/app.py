@@ -3027,6 +3027,138 @@ def create_dashboard_indexes():
 # Call this function when your app starts
 create_dashboard_indexes()
 
+@app.route('/api/questions/add-test', methods=['POST'])
+@jwt_required()
+def add_test_question():
+    """
+    Add a new test question to the database
+    Required fields:
+    - question: string
+    - options: array of strings
+    - correct_answer: string (must be one of the options)
+    - difficulty: integer (1-3)
+    - category: string (logical, numerical, memory)
+    - evaluation_method: string (binary, partial)
+    - points: integer (default 1)
+    """
+    try:
+        current_user_id = get_jwt_identity()
+        print(f"Attempting to add question as user: {current_user_id}")  # Debug log
+
+        user = mongo.db.users.find_one({"_id": ObjectId(current_user_id)})
+        print(f"User found: {user}")  # Debug log
+       
+        # Check if user is admin or has appropriate permissions
+        if not user or user.get('role') != 'professional':  # 👈 Updated condition
+            print(f"Access denied. User role: {user.get('role') if user else 'None'}")  # Debug log
+
+            return jsonify({
+                "success": False,
+                "error": "Unauthorized - Professional privileges required"  # 👈 Updated error
+            }), 403
+
+        data = request.get_json()
+        
+        # Validate required fields
+        required_fields = [
+            'question', 
+            'options', 
+            'correct_answer', 
+            'difficulty', 
+            'category'
+        ]
+        missing_fields = [field for field in required_fields if field not in data]
+        
+        if missing_fields:
+            return jsonify({
+                "success": False,
+                "error": "Missing required fields",
+                "missing": missing_fields
+            }), 400
+
+        # Validate question data
+        if len(data['question']) < 10:
+            return jsonify({
+                "success": False,
+                "error": "Question must be at least 10 characters long"
+            }), 400
+
+        if len(data['options']) < 2:
+            return jsonify({
+                "success": False,
+                "error": "At least 2 options are required"
+            }), 400
+
+        if data['correct_answer'] not in data['options']:
+            return jsonify({
+                "success": False,
+                "error": "Correct answer must be one of the provided options"
+            }), 400
+
+        if data['difficulty'] not in [1, 2, 3]:
+            return jsonify({
+                "success": False,
+                "error": "Difficulty must be 1 (easy), 2 (medium), or 3 (hard)"
+            }), 400
+
+        valid_categories = ['logical', 'numerical', 'memory']
+        if data['category'] not in valid_categories:
+            return jsonify({
+                "success": False,
+                "error": f"Invalid category. Must be one of: {', '.join(valid_categories)}"
+            }), 400
+
+        # Set default values for optional fields
+        evaluation_method = data.get('evaluation_method', 'binary')
+        points = data.get('points', 1)
+        explanation = data.get('explanation', '')
+        memorization_content = data.get('memorization_content', '')
+
+        # Create question document
+        question_data = {
+            "question": data['question'],
+            "options": data['options'],
+            "correct_answer": data['correct_answer'],
+            "difficulty": data['difficulty'],
+            "category": data['category'],
+            "evaluation_method": evaluation_method,
+            "points": points,
+            "explanation": explanation,
+            "memorization_content": memorization_content,
+            "created_by": ObjectId(current_user_id),
+            "created_at": datetime.utcnow(),
+            "updated_at": datetime.utcnow(),
+            "is_active": True,
+            "times_used": 0,
+            "success_rate": 0.0
+        }
+
+        # Insert into database
+        result = mongo.db.questions.insert_one(question_data)
+        question_id = str(result.inserted_id)
+
+        # Return success response
+        return jsonify({
+            "success": True,
+            "message": "Question added successfully",
+            "question_id": question_id,
+            "question": {
+                "id": question_id,
+                "question": data['question'],
+                "category": data['category'],
+                "difficulty": data['difficulty']
+            }
+        }), 201
+
+    except Exception as e:
+        logging.error(f"Error adding test question: {str(e)}")
+        return jsonify({
+            "success": False,
+            "error": "An error occurred while adding the question",
+            "details": str(e)
+        }), 500
+    
+
 if __name__ == '__main__':
     init_specializations()
     app.run(debug=True)

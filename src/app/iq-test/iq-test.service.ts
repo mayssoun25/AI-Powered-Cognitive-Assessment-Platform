@@ -40,9 +40,13 @@ private getHeaders() {
   });
 }
   getQuestions(category: string): Observable<any> {
+      console.log(`Fetching questions for category: ${category}`);
+
     return this.http.get(`${this.apiUrl}/questions?type=${category}`).pipe(
       map((response: any) => {
+        console.log('Questions response:', response);
         if (!response.success) {
+          console.log(`Received ${response.questions.length} questions`);
           throw new Error(response.error || 'Failed to load questions');
         }
 

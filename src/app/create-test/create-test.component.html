@@ -1,44 +1,124 @@
+<app-header></app-header>
+
 <div class="container">
-  <h2>Ajouter un exercice</h2>
+  <h2>Add New Test Question</h2>
+  
+  <form [formGroup]="questionForm" (ngSubmit)="onSubmit()" class="question-form">
+    <!-- Success/Error Messages -->
+    <div *ngIf="successMessage" class="alert alert-success">
+      {{ successMessage }}
+    </div>
+    <div *ngIf="errorMessage" class="alert alert-danger">
+      {{ errorMessage }}
+    </div>
 
-  <form [formGroup]="questionForm" (ngSubmit)="onSubmit()">
+    <!-- Title -->
     <div class="form-group">
-      <label for="title">Titre</label>
+      <label for="title">Title</label>
       <input type="text" id="title" formControlName="title" class="form-control">
+      <div *ngIf="questionForm.get('title')?.invalid && questionForm.get('title')?.touched" class="text-danger">
+        <div *ngIf="questionForm.get('title')?.errors?.['required']">Title is required</div>
+        <div *ngIf="questionForm.get('title')?.errors?.['minlength']">Title must be at least 10 characters</div>
+      </div>
     </div>
 
+    <!-- Description -->
     <div class="form-group">
-      <label for="description">Description</label>
-      <textarea id="description" formControlName="description" class="form-control" rows="3"></textarea>
+      <label for="description">Description (Optional)</label>
+      <textarea id="description" formControlName="description" class="form-control" rows="2"></textarea>
     </div>
 
+    <!-- Question -->
     <div class="form-group">
-      <label for="question">Question</label>
+      <label for="question">Question Text</label>
       <textarea id="question" formControlName="question" class="form-control" rows="3"></textarea>
+      <div *ngIf="questionForm.get('question')?.invalid && questionForm.get('question')?.touched" class="text-danger">
+        <div *ngIf="questionForm.get('question')?.errors?.['required']">Question is required</div>
+        <div *ngIf="questionForm.get('question')?.errors?.['minlength']">Question must be at least 10 characters</div>
+      </div>
     </div>
 
+    <!-- Options -->
     <div class="form-group">
-      <label for="evaluationMethod">Méthode d'évaluation</label>
-      <select id="evaluationMethod" formControlName="evaluationMethod" class="form-control">
-        <option value="binary">Réponse correcte/incorrecte</option>
-        <option value="partial">Points partiels</option>
-        <option value="weighted">Pondéré par difficulté</option>
+      <label>Options</label>
+      <div formArrayName="options">
+        <div *ngFor="let option of options.controls; let i = index" class="option-row">
+          <div class="input-group mb-2">
+            <input type="text" [formControlName]="i" class="form-control">
+            <button type="button" class="btn btn-danger" (click)="removeOption(i)" [disabled]="options.length <= 2">
+              Remove
+            </button>
+          </div>
+          <div *ngIf="options.at(i).invalid && options.at(i).touched" class="text-danger">
+            Option is required
+          </div>
+        </div>
+      </div>
+      <button type="button" class="btn btn-secondary" (click)="addOption()">Add Option</button>
+    </div>
+
+    <!-- Correct Answer -->
+    <div class="form-group">
+      <label for="correctAnswer">Correct Answer</label>
+      <select id="correctAnswer" formControlName="correctAnswer" class="form-control">
+        <option value="">Select correct answer</option>
+        <option *ngFor="let option of questionForm.value.options; let i = index" [value]="option">
+          Option {{i + 1}}: {{option}}
+        </option>
+      </select>
+      <div *ngIf="questionForm.get('correctAnswer')?.invalid && questionForm.get('correctAnswer')?.touched" class="text-danger">
+        Please select the correct answer
+      </div>
+    </div>
+
+    <!-- Category -->
+    <div class="form-group">
+      <label for="category">Category</label>
+      <select id="category" formControlName="category" class="form-control">
+        <option value="">Select category</option>
+        <option *ngFor="let category of categories" [value]="category">
+          {{ category | titlecase }}
+        </option>
+      </select>
+      <div *ngIf="questionForm.get('category')?.invalid && questionForm.get('category')?.touched" class="text-danger">
+        Please select a category
+      </div>
+    </div>
+
+    <!-- Difficulty -->
+    <div class="form-group">
+      <label for="difficulty">Difficulty</label>
+      <select id="difficulty" formControlName="difficulty" class="form-control">
+        <option *ngFor="let diff of difficulties" [value]="diff.value">
+          {{ diff.label }}
+        </option>
       </select>
     </div>
 
+    <!-- Evaluation Method -->
     <div class="form-group">
-      <label for="points">Nombre de points pour chaque réponse correct</label>
-      <input type="number" id="points" formControlName="points" class="form-control">
+      <label for="evaluationMethod">Evaluation Method</label>
+      <select id="evaluationMethod" formControlName="evaluationMethod" class="form-control">
+        <option *ngFor="let method of evaluationMethods" [value]="method">
+          {{ method | titlecase }}
+        </option>
+      </select>
     </div>
 
-    <div class="button-group">
-      <button type="button" class="btn btn-secondary" (click)="cancel()">Annuler</button>
-      <button type="submit" class="btn btn-primary" [disabled]="!questionForm.valid">Ajouter</button>
-    </div>
-  </form>
-
-  <div class="section-divider">
-    <hr>
-    <h3>Professionnel de santé</h3>
-  </div>
+    <!-- Points -->
+    <div class="form-group">
+      <label for="points">Points</label>
+<div class="form-actions mt-4 p-3 bg-light rounded">
+  <button type="submit" class="btn btn-success px-4" [disabled]="isLoading">
+    <span *ngIf="isLoading" class="spinner-border spinner-border-sm me-2"></span>
+    {{ isLoading ? 'Saving...' : 'Add Question' }}
+  </button>
+  <button type="button" class="btn btn-danger px-4 ms-2" (click)="cancel()">
+    Cancel
+  </button>
 </div>
+</div>
+</form>
+</div>
+
+<app-footer></app-footer>
