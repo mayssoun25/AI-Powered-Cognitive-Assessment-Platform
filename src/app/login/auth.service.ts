@@ -155,9 +155,21 @@ login(email: string, password: string): Observable<AuthResponse> {
     return localStorage.getItem('access_token');
   }
 
-  getCurrentUser(): User | Professional | null {
-    return this.currentUserSubject.value;
+getCurrentUser(): User | Professional | null {
+  // Ensure we always return a properly parsed user
+  const userJson = localStorage.getItem('user');
+  if (userJson && !this.currentUserSubject.value) {
+    try {
+      const user = JSON.parse(userJson);
+      this.currentUserSubject.next(user);
+      return user;
+    } catch (e) {
+      console.error('Failed to parse user data:', e);
+      return null;
+    }
   }
+  return this.currentUserSubject.value;
+}
 
   isProfessional(): boolean {
     const user = this.getCurrentUser();

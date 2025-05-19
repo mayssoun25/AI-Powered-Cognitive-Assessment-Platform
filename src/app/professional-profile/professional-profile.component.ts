@@ -67,7 +67,7 @@ interface ExperienceForm {
     FormsModule,
     ReactiveFormsModule,
     HeaderComponent,
-    FooterComponent
+    FooterComponent,
   ],
   providers: [DatePipe]
 })
@@ -103,41 +103,56 @@ export class ProfessionalProfileComponent implements OnInit {
   }
 
 ngOnInit(): void {
+  
   if (!this.authService.getToken()) {
     console.error('Profile access denied - no token found');
     this.router.navigate(['/login']);
+    
     return;
   }
+  
+  // Add a small delay to ensure auth state is initialized
+  setTimeout(() => {
     this.verifyAuthAndLoadProfile();
+  }, 100);
 
+  
 }
 
- private verifyAuthAndLoadProfile(): void {
+
+
+private verifyAuthAndLoadProfile(): void {
+  // First check authentication state
   if (!this.authService.isAuthenticated()) {
     this.handleError('Please login to access this page');
     this.redirectToLogin();
     return;
   }
 
+  // Then get user data
   const currentUser = this.authService.getCurrentUser();
-  if (!currentUser?._id) {
-    this.handleError('User information not available');
+  console.log('Current User Data:', currentUser); // Debug log
+  
+  // Handle both id and _id cases
+  const userId = currentUser?.id || currentUser?.id;
+  if (!userId) {
+    this.handleError('User information not available. Please login again.');
+    this.authService.clearAuth();
     this.redirectToLogin();
     return;
   }
 
-  this.loadProfessional(currentUser._id);
+  this.fetchProfessionalData(userId);
 }
 
-  loadProfessional(id: string): void {
-    this.fetchProfessionalData(id);
-  }
 
-  private fetchProfessionalData(userId: string): void {
+private fetchProfessionalData(userId: string): void {
   this.isLoading = true;
   this.error = null;
 
-  this.professionalService.getProfessional(userId).subscribe({
+  this.professionalService.getProfessional(userId).pipe(
+    finalize(() => this.isLoading = false) // Add finalize here
+  ).subscribe({
     next: (response) => {
       if (!response) {
         this.handleError('Empty response from server');
@@ -149,14 +164,11 @@ ngOnInit(): void {
       this.initializeForm();
     },
     error: (err) => {
-      if (err.message === 'Session expired. Please login again') {
+      if (err.status === 401 || err.message === 'Session expired. Please login again') {
         this.authService.clearAuth();
         this.redirectToLogin();
       }
-      this.handleApiError(err);
-    },
-    complete: () => {
-      this.isLoading = false;
+      this.handleApiError(err.error?.details || err.message || 'Failed to load profile');
     }
   });
 }
@@ -209,7 +221,8 @@ ngOnInit(): void {
   }
 
   redirectToLogin(): void {
-    this.router.navigate(['/login']);
+    this.router.navigate(['/professional-profile']);
+ 
   }
 
   private handleError(message: string): void {
@@ -369,4 +382,6 @@ ngOnInit(): void {
       designation: exp.designation || ''
     }));
   }
+
+
 }
