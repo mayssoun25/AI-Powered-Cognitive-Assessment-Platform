@@ -10,5 +10,17 @@ import { RouterModule } from '@angular/router';
   styleUrls: ['./sidebar.component.css']
 })
 export class SidebarComponent {
-  // You can add sidebar-specific logic here if needed
+  isReportsOpen = false;
+  isAuthOpen = false;
+  isErrorOpen = false;
+
+  toggleMenu(menu: string) {
+    if (menu === 'reports') {
+      this.isReportsOpen = !this.isReportsOpen;
+    } else if (menu === 'auth') {
+      this.isAuthOpen = !this.isAuthOpen;
+    } else if (menu === 'error') {
+      this.isErrorOpen = !this.isErrorOpen;
+    }
+  }
 }

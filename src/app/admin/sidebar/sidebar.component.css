@@ -114,3 +114,5 @@
   transform: translateY(-50%) rotate(90deg);
 }
 
+.d-block { display: block; }
+.d-none { display: none; }

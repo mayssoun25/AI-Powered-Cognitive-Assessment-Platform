@@ -6,15 +6,16 @@ import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { HeaderComponent } from '../header/header.component';
 import { FooterComponent } from '../footer/footer.component';
+import { ProfessionalSidebarComponent } from "../professional-sidebar/professional-sidebar.component";
 @Component({
   selector: 'app-add-question',
   templateUrl: './create-test.component.html',
   styleUrls: ['./create-test.component.css'],
-  imports: [ReactiveFormsModule, CommonModule, HeaderComponent,FooterComponent],
+  imports: [ReactiveFormsModule, CommonModule, HeaderComponent, FooterComponent, ProfessionalSidebarComponent],
   standalone: true
 })
 export class AddQuestionComponent implements OnInit {
-  private apiUrl = 'http://localhost:5000'; // Flask API URL
+  private apiUrl = 'http://localhost:5000'; 
 
   questionForm: FormGroup;
   categories = ['logical', 'numerical', 'memory'];
