@@ -1,13 +1,10 @@
-<!-- Header -->
 <app-header></app-header>
+<app-professional-sidebar></app-professional-sidebar>
 
-<!-- Main Wrapper -->
 <div class="main-wrapper">
   
-  <!-- Page Wrapper -->
   <main class="page-wrapper">
     <div class="content container-fluid">
-      <!-- Page Header -->
       <div class="page-header">
         <div class="row">
           <div class="col-sm-12">
@@ -20,10 +17,8 @@
           </div>
         </div>
       </div>
-      <!-- /Page Header -->
   
       <div class="row">
-        <!-- Dashboard cards updated with dynamic data -->
         <div class="col-xl-3 col-sm-6 col-12" *ngFor="let stat of stats">
           <div class="card">
             <div class="card-body">
@@ -46,7 +41,6 @@
         </div>
       </div>
   
-      <!-- Charts Section -->
       <div class="row">
         <div class="col-md-6">
           <div class="card card-chart">
@@ -70,7 +64,6 @@
         </div>
       </div>
   
-      <!-- Cognitive Performance Section -->
       <div class="row">
         <div class="col-md-12 col-lg-6">
           <div class="card card-chart">
@@ -94,7 +87,6 @@
         </div>    
       </div>
   
-      <!-- Recent Assessments and Exercise Performance -->
       <div class="row">
         <div class="col-md-6 d-flex">
           <div class="card card-table flex-fill">
@@ -164,7 +156,6 @@
         </div>
       </div>
   
-      <!-- Patient Insights Section -->
       <div class="row">
         <div class="col-md-12">
           <div class="card card-table">
@@ -201,6 +192,4 @@
       </div>
     </div>            
   </main>
-  <!-- /Page Wrapper -->
 </div>
-<!-- /Main Wrapper -->

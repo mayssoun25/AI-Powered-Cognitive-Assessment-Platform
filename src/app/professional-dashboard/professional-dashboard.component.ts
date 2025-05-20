@@ -4,6 +4,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HeaderComponent } from '../header/header.component';
 import { Chart } from 'chart.js';
+import { ProfessionalSidebarComponent } from "../professional-sidebar/professional-sidebar.component";
 
 interface DashboardStat {
   title: string;
@@ -44,7 +45,7 @@ declare var Morris: any;
   templateUrl: './professional-dashboard.component.html',
   styleUrls: ['./professional-dashboard.component.css'],
   standalone: true,
-  imports: [CommonModule, FormsModule, HeaderComponent]
+  imports: [CommonModule, FormsModule, HeaderComponent, ProfessionalSidebarComponent]
 })
 export class HealthProDashboardComponent implements OnInit {
   // Dashboard statistics

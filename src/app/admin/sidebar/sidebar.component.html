@@ -16,14 +16,10 @@
         <li>
           <a routerLink="/admin/settings"><i class="fe fe-vector"></i> <span>Settings</span></a>
         </li>
+        <li class="menu-title"><span>Management </span></li>
 
-        <li class="submenu">
-          <a href="#" (click)="toggleMenu('reports'); $event.preventDefault()">
-            <i class="fe fe-document"></i> <span>Reports</span> <span class="menu-arrow"></span>
-          </a>
-          <ul [ngClass]="{ 'd-block': isReportsOpen, 'd-none': !isReportsOpen }">
-            <li><a routerLink="/admin/invoice-report">Invoice Reports</a></li>
-          </ul>
+        <li>
+          <a routerLink="/admin/invoice-report">User management</a>
         </li>
 
         <li class="menu-title"><span>Pages</span></li>
@@ -31,28 +27,27 @@
         <li>
           <a routerLink="/admin/profile"><i class="fe fe-user-plus"></i> <span>Profile</span></a>
         </li>
+        <li class="menu-title"><span>Authentication</span></li>
 
-        <li class="submenu">
-          <a href="#" (click)="toggleMenu('auth'); $event.preventDefault()">
-            Authentication <span class="menu-arrow"></span>
-          </a>
-          <ul [ngClass]="{ 'd-block': isAuthOpen, 'd-none': !isAuthOpen }">
-            <li><a href="#">Login</a></li>
-            <li><a routerLink="/admin/register">Register</a></li>
-            <li><a routerLink="/admin/forgot-password">Forgot Password</a></li>
-          </ul>
-        </li>
+            <li>
+              <a href="/admin/login2">Login</a>
+            </li>
+            <li>
+              <a routerLink="/admin/register">Register</a>
+            </li>
+            <li>
+              <a routerLink="/admin/forgot-password">Forgot Password</a>
+            </li>
+        <li class="menu-title"><span>Error Pages</span></li>
 
-        <li class="submenu">
-          <a href="#" (click)="toggleMenu('error'); $event.preventDefault()">
-            <i class="fe fe-warning"></i> <span>Error Pages</span> <span class="menu-arrow"></span>
-          </a>
-          <ul [ngClass]="{ 'd-block': isErrorOpen, 'd-none': !isErrorOpen }">
-            <li><a routerLink="/admin/error-404">404 Error</a></li>
-            <li><a routerLink="/admin/error-500">500 Error</a></li>
+            <li>
+              <a routerLink="/admin/error-404">404 Error</a>
+            </li>
+            <li>
+              <a routerLink="/admin/error-500">500 Error</a>
+            </li>
           </ul>
-        </li>
-      </ul>
+
     </nav>
   </div>
 </aside>
