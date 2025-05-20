@@ -1,13 +1,15 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
-import { catchError, Observable, throwError } from 'rxjs';
+import { catchError,  throwError } from 'rxjs';
 import { AuthService } from '../../login/auth.service'; 
-
+import { from, Observable } from 'rxjs';
+import { switchMap } from 'rxjs/operators';
 @Injectable({
   providedIn: 'root'
 })
 export class ReportService {
   private apiUrl = 'http://localhost:5000'; 
+  router: any;
 
   constructor(
     private http: HttpClient,
@@ -16,9 +18,12 @@ export class ReportService {
 
 private getHeaders(): HttpHeaders {
   const token = this.authService.getToken();
+
   console.log('Current token:', token); // Debug token
   if (!token) {
+    console.error('No token available - redirecting to login');
     this.authService.logout(); // Force logout if no token
+    this.router.navigate(['/login']); // You'll need to inject Router if you want this here
     throw new Error('No authentication token available');
   }
   return new HttpHeaders({

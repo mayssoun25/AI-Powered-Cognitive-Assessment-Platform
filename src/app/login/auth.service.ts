@@ -4,6 +4,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable, BehaviorSubject, throwError, of } from 'rxjs';
 import { tap, catchError, switchMap, finalize, map } from 'rxjs/operators';
 import { User, AuthResponse, ErrorResponse, UserUpdateResponse, Professional, ProfessionalUpdateResponse, RefreshTokenResponse } from './auth.model';
+import {jwtDecode} from 'jwt-decode';
 
 @Injectable({
   providedIn: 'root'
@@ -439,8 +440,6 @@ verifyToken(): Observable<boolean> {
   
 
 }
-function jwtDecode(token: string): any {
-  throw new Error('Function not implemented.');
-}
+
 
 

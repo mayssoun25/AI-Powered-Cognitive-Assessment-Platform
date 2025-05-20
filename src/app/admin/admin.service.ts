@@ -19,13 +19,18 @@ export class AdminService {
   }
 
   getProfile(): Observable<any> {
+    console.log('Token:', localStorage.getItem('admin_token')); // Add this
+  console.log('Headers:', this.getAuthHeaders()); // Add this
     return this.http.get(`${this.apiUrl}/profile`, { 
       headers: this.getAuthHeaders() 
     }).pipe(
-      catchError(error => {
-        console.error('Failed to get admin profile:', error);
-        throw error;
-      })
+    catchError(error => {
+      console.error('Full error:', error);
+      console.error('Status:', error.status);
+      console.error('Error message:', error.message);
+      console.error('Error response:', error.error);
+      return throwError(() => error);
+    })
     );
   }
 
