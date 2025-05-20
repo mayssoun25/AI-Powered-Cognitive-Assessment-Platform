@@ -34,10 +34,14 @@ throw new Error('Method not implemented.');
     private router: Router // Inject Router
   ) {}
 
-  ngOnInit() {
-    this.checkAdminStatus();
-    this.loadUsers(1, '');
+ngOnInit() {
+  if (!this.authService.isAuthenticated()) {
+    this.router.navigate(['/login']); // Redirect to login
+    return;
   }
+  this.checkAdminStatus();
+  this.loadUsers(1, '');
+}
 
 loadUsers(page: number = 1, searchTerm: string = '') {
   this.isLoading = true;
