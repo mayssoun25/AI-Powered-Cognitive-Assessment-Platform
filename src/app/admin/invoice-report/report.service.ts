@@ -3,7 +3,8 @@ import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { catchError,  throwError } from 'rxjs';
 import { AuthService } from '../../login/auth.service'; 
 import { from, Observable } from 'rxjs';
-import { switchMap } from 'rxjs/operators';
+import { map, switchMap, tap } from 'rxjs/operators';
+import { AdminService } from '../admin.service'; // Import AdminService
 @Injectable({
   providedIn: 'root'
 })
@@ -13,19 +14,20 @@ export class ReportService {
 
   constructor(
     private http: HttpClient,
-    private authService: AuthService 
+    private authService: AuthService,
+    private adminService: AdminService  
   ) { }
 
 private getHeaders(): HttpHeaders {
-  const token = this.authService.getToken();
-
-  console.log('Current token:', token); // Debug token
+  // Try admin token first, fall back to regular user token
+  const token = localStorage.getItem('admin_token') || this.adminService.getToken();
+  
   if (!token) {
-    console.error('No token available - redirecting to login');
-    this.authService.logout(); // Force logout if no token
-    this.router.navigate(['/login']); // You'll need to inject Router if you want this here
-    throw new Error('No authentication token available');
+    console.error('No token available');
+    this.authService.logout();
+    throw new Error('Authentication required');
   }
+
   return new HttpHeaders({
     'Content-Type': 'application/json',
     'Authorization': `Bearer ${token}`
@@ -75,24 +77,31 @@ getUsers(page: number = 1, perPage: number = 10, search: string = ''): Observabl
     .set('page', page.toString())
     .set('per_page', perPage.toString());
 
-  if (search && search.trim().length > 0) {
+  if (search.trim()) {
     params = params.set('search', search.trim());
   }
-    console.log('>>> GET /api/admin/users?', params.toString());
+
+  console.log('Making request to /api/admin/users with:');
+  console.log('Headers:', this.getHeaders());
+  console.log('Params:', params.toString());
 
   return this.http.get(`${this.apiUrl}/api/admin/users`, {
     headers: this.getHeaders(),
-    params: params
+    params: params,
+    observe: 'response'  
   }).pipe(
+    tap(response => {
+      console.log('Response received:', response);
+    }),
+    map(response => response.body),
     catchError(error => {
+      console.error('Error in getUsers:', error);
       if (error.status === 403) {
+        console.error('Admin access denied - current user:', this.authService.currentUser$);
         this.authService.logout();
-        return throwError(() => new Error('Unauthorized - Admin access required'));
-      } else if (error.status === 422) {
-        return throwError(() => new Error('Validation error - check parameters'));
-      } else {
-        return throwError(() => new Error('Failed to fetch users'));
+        return throwError(() => new Error('Admin privileges required'));
       }
+      return throwError(() => error);
     })
   );
 }

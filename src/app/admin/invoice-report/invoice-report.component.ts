@@ -15,6 +15,9 @@ import { Router } from '@angular/router'; // Add this import
   imports: [HeaderComponent, SidebarComponent, CommonModule, FormsModule],
 })
 export class InvoiceReportComponent {
+getPages(): any {
+throw new Error('Method not implemented.');
+}
   errorMessage: string | undefined;
   pagination: any;
 openDeleteModal(_t35: any) {
@@ -34,6 +37,7 @@ throw new Error('Method not implemented.');
     private router: Router // Inject Router
   ) {}
 
+
 ngOnInit() {
   if (!this.authService.isAuthenticated()) {
     this.router.navigate(['/login']); // Redirect to login
@@ -49,7 +53,8 @@ loadUsers(page: number = 1, searchTerm: string = '') {
 
   this.reportService.getUsers(page, 10, searchTerm).subscribe({
     next: (response) => {
-      this.users = response.users || [];
+      console.log('API Response:', response);
+      this.users = response.data.users;
       this.pagination = {
         currentPage: response.page || page,
         totalPages: response.total_pages || 1,
@@ -74,7 +79,7 @@ loadUsers(page: number = 1, searchTerm: string = '') {
     throw new Error('Method not implemented.');
   }
 
-  private calculateUserScore(user: any): number {
+  public calculateUserScore(user: any): number {
     return user.gameStats?.averageScore || 0;
   }
 

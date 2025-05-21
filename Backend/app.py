@@ -2060,30 +2060,24 @@ def get_professional(professional_id):
 @jwt_required()
 def get_all_users():
     """Get paginated list of all users (admin only)"""
-    # Handle CORS preflight request
     if request.method == 'OPTIONS':
         response = jsonify({'status': 'ok'})
         response.headers.add('Access-Control-Allow-Headers', 'Content-Type,Authorization')
         response.headers.add('Access-Control-Allow-Methods', 'GET,OPTIONS')
+        response.headers.add('Access-Control-Allow-Origin', '*')  
         return response, 200
 
     try:
         current_user_id = get_jwt_identity()
-        
-        # Verify admin status
-        current_user = mongo.db.users.find_one(
-            {"_id": ObjectId(current_user_id)},
-            {"is_admin": 1, "email": 1}
-        )
-        
-        if not current_user or not current_user.get('is_admin', False):
-            return jsonify({
-                "success": False,
-                "error": "Admin privileges required",
-                "code": 403
-            }), 403
+        print(f"JWT Identity: {current_user_id}") 
 
-        # Get pagination parameters
+        admin_user = mongo.db.admins.find_one({"_id": ObjectId(current_user_id)})
+        print(f"Admin lookup result: {admin_user}")
+        
+        if not admin_user:
+                print("Failed admin verification - User not found in admins collection")
+                return jsonify({"success": False, "error": "Admin privileges required"}), 403
+
         try:
             page = int(request.args.get('page', 1))
             per_page = int(request.args.get('per_page', 10))
@@ -2106,7 +2100,6 @@ def get_all_users():
                 "code": 422
             }), 422
 
-        # Handle search query
         search_term = request.args.get('search', '').strip()
         query = {}
         if search_term:
@@ -2116,12 +2109,10 @@ def get_all_users():
                 {'email': {'$regex': search_term, '$options': 'i'}}
             ]
 
-        # Calculate pagination values
         skip = (page - 1) * per_page
         total_users = mongo.db.users.count_documents(query)
         total_pages = (total_users + per_page - 1) // per_page
 
-        # Get users with sensitive fields excluded
         users_cursor = mongo.db.users.find(
             query,
             {
@@ -2132,7 +2123,6 @@ def get_all_users():
             }
         ).skip(skip).limit(per_page)
 
-        # Format the response
         users = []
         for user in users_cursor:
             user['_id'] = str(user['_id'])
@@ -2318,7 +2308,6 @@ def admin_profile():
         if not ObjectId.is_valid(current_user_id):
             return jsonify({"error": "Invalid admin ID format"}), 400
 
-        # Handle GET request
         if request.method == 'GET':
             admin = mongo.db.admins.find_one({"_id": ObjectId(current_user_id)})
             if not admin:
@@ -2334,7 +2323,6 @@ def admin_profile():
             }
             return jsonify(admin_data), 200
             
-        # Handle PUT request
         elif request.method == 'PUT':
             data = request.get_json()
             update_data = {
@@ -2345,7 +2333,6 @@ def admin_profile():
                 "updated_at": datetime.utcnow()
             }
             
-            # Remove None values
             update_data = {k: v for k, v in update_data.items() if v is not None}
             
             result = mongo.db.admins.update_one(
@@ -2369,7 +2356,6 @@ def admin_change_password():
         current_user_id = get_jwt_identity()
         data = request.get_json()
         
-        # Validate required fields
         required_fields = ['current_password', 'new_password']
         missing_fields = [field for field in required_fields if field not in data]
         if missing_fields:
@@ -2378,14 +2364,12 @@ def admin_change_password():
                 "error": f"Missing required fields: {', '.join(missing_fields)}"
             }), 400
             
-        # Validate password length
         if len(data['new_password']) < 8:
             return jsonify({
                 "success": False,
                 "error": "Password must be at least 8 characters"
             }), 400
             
-        # Find admin
         admin = mongo.db.admins.find_one({"_id": ObjectId(current_user_id)})
         if not admin:
             return jsonify({
@@ -2393,14 +2377,12 @@ def admin_change_password():
                 "error": "Admin not found"
             }), 404
             
-        # Verify current password
         if not check_password_hash(admin['password'], data['current_password']):
             return jsonify({
                 "success": False,
                 "error": "Current password is incorrect"
             }), 401
             
-        # Update password
         hashed_password = generate_password_hash(data['new_password'])
         result = mongo.db.admins.update_one(
             {"_id": ObjectId(current_user_id)},
@@ -2445,7 +2427,7 @@ def init_admin_account():
                 "name": "Admin",
                 "email": admin_email,
                 "password": generate_password_hash(admin_password),
-                "is_admin": True,  # Explicit admin flag
+                "is_admin": True, 
                 "created_at": datetime.utcnow(),
                 "updated_at": datetime.utcnow()
             })
@@ -2453,7 +2435,6 @@ def init_admin_account():
     except Exception as e:
         print(f"Error initializing admin account: {str(e)}")
 
-# Call this at startup
 init_admin_account()
 
 @app.route('/api/admin/login', methods=['POST'])
@@ -2552,10 +2533,6 @@ def check_admin_collection():
         return jsonify({"error": str(e)}), 500
 
 
-# =============================================
-# ADMIN DASHBOARD ENDPOINTS
-# =============================================
-
 @app.route('/api/admin/dashboard/stats', methods=['GET'])
 @jwt_required()
 def get_admin_dashboard_stats():
@@ -2567,14 +2544,11 @@ def get_admin_dashboard_stats():
         if not admin or not admin.get('is_admin', False):
             return jsonify({"error": "Unauthorized"}), 403
 
-        # Calculate total users
         total_users = mongo.db.users.count_documents({})
         
-        # Calculate tests completed (game records + iq tests)
         tests_completed = mongo.db.game_records.count_documents({}) + \
                          mongo.db.test_results.count_documents({"type": "iq_test"})
         
-        # Calculate badges awarded
         badges_awarded = mongo.db.user_stats.aggregate([
             {"$group": {
                 "_id": None,
@@ -2582,7 +2556,6 @@ def get_admin_dashboard_stats():
             }}
         ]).next().get('total', 0)
         
-        # Calculate average improvement
         avg_improvement = mongo.db.user_stats.aggregate([
             {"$group": {
                 "_id": None,
@@ -2590,7 +2563,6 @@ def get_admin_dashboard_stats():
             }}
         ]).next().get('avg', 0)
         
-        # Format as percentage
         avg_improvement_pct = round(avg_improvement * 100, 1) if avg_improvement else 0
 
         return jsonify({
@@ -2621,7 +2593,6 @@ def get_recent_users():
         if not admin or not admin.get('is_admin', False):
             return jsonify({"error": "Unauthorized"}), 403
 
-        # Get last 5 active users
         recent_users = list(mongo.db.users.aggregate([
             {"$match": {"lastLogin": {"$exists": True}}},
             {"$sort": {"lastLogin": -1}},
@@ -2636,7 +2607,6 @@ def get_recent_users():
             }}
         ]))
 
-        # Get badges for each user
         for user in recent_users:
             user_stats = mongo.db.user_stats.find_one(
                 {"user_id": ObjectId(user['id'])},
@@ -2646,7 +2616,7 @@ def get_recent_users():
             if user_stats and 'badges' in user_stats:
                 user['badges'] = [
                     {"name": badge['name'], "color": badge.get('color', 'primary')}
-                    for badge in user_stats['badges'][:2]  # Limit to 2 badges for display
+                    for badge in user_stats['badges'][:2]  
                 ]
 
         return jsonify({
@@ -2672,7 +2642,6 @@ def get_exercise_performance():
         if not admin or not admin.get('is_admin', False):
             return jsonify({"error": "Unauthorized"}), 403
 
-        # Get performance by exercise type
         exercises = list(mongo.db.game_records.aggregate([
             {"$group": {
                 "_id": "$game_type",
@@ -2721,7 +2690,6 @@ def get_badges_data():
         if not admin or not admin.get('is_admin', False):
             return jsonify({"error": "Unauthorized"}), 403
 
-        # Get top 5 most awarded badges
         badges = list(mongo.db.user_stats.aggregate([
             {"$unwind": "$badges"},
             {"$group": {
@@ -2766,7 +2734,6 @@ def get_cognitive_chart_data():
         if not admin or not admin.get('is_admin', False):
             return jsonify({"error": "Unauthorized"}), 403
 
-        # Get average scores by category
         categories = ['memory', 'attention', 'problem_solving', 'speed']
         data = []
         
@@ -2817,7 +2784,6 @@ def get_user_growth_data():
         if not admin or not admin.get('is_admin', False):
             return jsonify({"error": "Unauthorized"}), 403
 
-        # Get user growth by month
         growth = list(mongo.db.users.aggregate([
             {"$project": {
                 "year": {"$year": "$createdAt"},
@@ -2840,7 +2806,6 @@ def get_user_growth_data():
             }}
         ]))
 
-        # Format for chart
         labels = []
         values = []
         for entry in growth:
@@ -2872,7 +2837,6 @@ def get_activity_distribution():
         if not admin or not admin.get('is_admin', False):
             return jsonify({"error": "Unauthorized"}), 403
 
-        # Get activity by category
         activity = list(mongo.db.game_records.aggregate([
             {"$group": {
                 "_id": {
@@ -2901,7 +2865,6 @@ def get_activity_distribution():
             {"$limit": 4}
         ]))
 
-        # Format for chart
         categories = ['memory', 'attention', 'problem_solving', 'speed']
         labels = []
         series = {cat: [] for cat in categories}
@@ -2936,13 +2899,11 @@ def get_activity_distribution():
     
 def get_user_activity_stats():
     """Helper to get user activity statistics"""
-    # Active users (logged in last 7 days)
     week_ago = datetime.utcnow() - timedelta(days=7)
     active_users = mongo.db.users.count_documents({
         "lastLogin": {"$gte": week_ago}
     })
     
-    # New users this month
     start_of_month = datetime.utcnow().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
     new_users = mongo.db.users.count_documents({
         "createdAt": {"$gte": start_of_month}
@@ -2955,7 +2916,6 @@ def get_user_activity_stats():
 
 def get_performance_trends():
     """Helper to get performance trends"""
-    # Calculate average improvement rate
     improvement = mongo.db.user_stats.aggregate([
         {"$match": {"improvement_rate": {"$exists": True}}},
         {"$group": {
@@ -2969,7 +2929,6 @@ def get_performance_trends():
     except StopIteration:
         avg_improvement = 0
     
-    # Get best performing category
     categories = ['memory', 'attention', 'problem_solving', 'speed']
     best_category = None
     best_score = 0
@@ -3008,23 +2967,19 @@ def get_performance_trends():
 def create_dashboard_indexes():
     """Create indexes for dashboard performance"""
     try:
-        # Indexes for users collection
         mongo.db.users.create_index([("lastLogin", -1)])
         mongo.db.users.create_index([("createdAt", -1)])
         
-        # Indexes for game_records collection
         mongo.db.game_records.create_index([("timestamp", -1)])
         mongo.db.game_records.create_index([("game_type", 1)])
         mongo.db.game_records.create_index([("game_category", 1)])
         
-        # Indexes for user_stats collection
         mongo.db.user_stats.create_index([("improvement_rate", -1)])
         
         print("Dashboard indexes created successfully")
     except Exception as e:
         print(f"Error creating dashboard indexes: {str(e)}")
 
-# Call this function when your app starts
 create_dashboard_indexes()
 
 @app.route('/api/questions/add-test', methods=['POST'])
@@ -3043,23 +2998,21 @@ def add_test_question():
     """
     try:
         current_user_id = get_jwt_identity()
-        print(f"Attempting to add question as user: {current_user_id}")  # Debug log
+        print(f"Attempting to add question as user: {current_user_id}")  
 
         user = mongo.db.users.find_one({"_id": ObjectId(current_user_id)})
-        print(f"User found: {user}")  # Debug log
+        print(f"User found: {user}")  
        
-        # Check if user is admin or has appropriate permissions
-        if not user or user.get('role') != 'professional':  # 👈 Updated condition
-            print(f"Access denied. User role: {user.get('role') if user else 'None'}")  # Debug log
+        if not user or user.get('role') != 'professional':  
+            print(f"Access denied. User role: {user.get('role') if user else 'None'}")  
 
             return jsonify({
                 "success": False,
-                "error": "Unauthorized - Professional privileges required"  # 👈 Updated error
+                "error": "Unauthorized - Professional privileges required"  
             }), 403
 
         data = request.get_json()
         
-        # Validate required fields
         required_fields = [
             'question', 
             'options', 
@@ -3076,7 +3029,6 @@ def add_test_question():
                 "missing": missing_fields
             }), 400
 
-        # Validate question data
         if len(data['question']) < 10:
             return jsonify({
                 "success": False,
@@ -3108,13 +3060,11 @@ def add_test_question():
                 "error": f"Invalid category. Must be one of: {', '.join(valid_categories)}"
             }), 400
 
-        # Set default values for optional fields
         evaluation_method = data.get('evaluation_method', 'binary')
         points = data.get('points', 1)
         explanation = data.get('explanation', '')
         memorization_content = data.get('memorization_content', '')
 
-        # Create question document
         question_data = {
             "question": data['question'],
             "options": data['options'],
@@ -3133,11 +3083,9 @@ def add_test_question():
             "success_rate": 0.0
         }
 
-        # Insert into database
         result = mongo.db.questions.insert_one(question_data)
         question_id = str(result.inserted_id)
 
-        # Return success response
         return jsonify({
             "success": True,
             "message": "Question added successfully",

@@ -1,12 +1,15 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Observable, catchError, throwError } from 'rxjs';
+import { Observable, catchError, tap, throwError } from 'rxjs';
 import { environment } from '../../environments/environment';
 
 @Injectable({
   providedIn: 'root'
 })
 export class AdminService {
+  getToken(): string | null {
+    return localStorage.getItem('admin_token');
+  }
   private apiUrl = `${environment.apiUrl}/api/admin`;
 
   constructor(private http: HttpClient) { }
@@ -17,6 +20,24 @@ export class AdminService {
       'Authorization': `Bearer ${token}`
     });
   }
+
+  login(credentials: { email: string, password: string }): Observable<any> {
+  return this.http.post(`${environment.apiUrl}/api/admin/login`, credentials).pipe(
+    tap((response: any) => {
+      // Store the admin token upon successful login
+      if (response.token) {
+        localStorage.setItem('admin_token', response.token);
+      }
+    }),
+    catchError(error => {
+      console.error('Login failed:', error);
+      return throwError(() => new Error(
+        error.error?.message || 'Login failed. Please check your credentials.'
+      ));
+    })
+  );
+}
+
 
   getProfile(): Observable<any> {
     console.log('Token:', localStorage.getItem('admin_token')); // Add this
