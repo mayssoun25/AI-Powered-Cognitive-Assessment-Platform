@@ -1,3 +1,5 @@
+import * as bootstrap from 'bootstrap';
+import { ViewChild, ElementRef } from '@angular/core';
 import { Component } from '@angular/core';
 import { HeaderComponent } from '../header/header.component';
 import { SidebarComponent } from '../sidebar/sidebar.component';
@@ -58,6 +60,7 @@ loadUsers(page: number = 1, searchTerm: string = '') {
 
   this.reportService.getUsers(page, 10, searchTerm).subscribe({
     next: (response) => {
+      console.log('First user data:', response.data.users[0]);
       console.log('API Response:', response);
       this.users = response.data.users;
       this.pagination = {
@@ -82,34 +85,106 @@ loadUsers(page: number = 1, searchTerm: string = '') {
     throw new Error('Method not implemented.');
   }
 
-  public calculateUserScore(user: any): number {
-    return user.gameStats?.averageScore || 0;
+  @ViewChild('reportModal') reportModal!: ElementRef;
+private modalInstance: bootstrap.Modal | undefined;
+
+
+openReportModal(user: any) {
+  this.userToReport = user;
+  this.reportReason = '';
+  const modal = new bootstrap.Modal(this.reportModal.nativeElement);
+  modal.show();
+  this.modalInstance = new bootstrap.Modal(this.reportModal.nativeElement);
+  this.modalInstance.show();
+}
+
+closeModal() {
+  if (this.modalInstance) {
+    this.modalInstance.hide();
+  }
+}
+
+submitReport() {
+  if (!this.validateReportSubmission()) {
+    return;
   }
 
-  openReportModal(user: any) {
-    this.userToReport = user;
-    this.reportReason = '';
+  this.isLoading = true;
+  
+  this.reportService.reportUser(this.userToReport._id, this.reportReason.trim())
+    .subscribe({
+      next: (response) => this.handleReportResponse(response),
+      error: (error) => this.handleReportError(error)
+    });
+}
+
+private handleReportResponse(response: any): void {
+  this.isLoading = false;
+  
+  // Determine notification status
+  const notificationStatus = response.notifications?.email 
+    ? 'The user has been successfully notified.'
+    : 'The user was successfully reported but could not be notified.';
+  
+  // Prepare success message
+  const successMessage = [
+    '✅ Report submitted successfully!',
+    notificationStatus,
+    response.notifications?.email_error ? `(Reason: ${response.notifications.email_error})` : ''
+  ].filter(Boolean).join('\n\n');
+
+  // Show result to user
+  alert(successMessage);
+  
+  // Reset form
+  this.resetReportForm();
+}
+
+private handleReportError(error: any): void {
+  this.isLoading = false;
+  
+  const errorMessage = [
+    '⚠️ Failed to submit report',
+    this.getErrorMessageFromStatus(error.status),
+    error.error?.message || error.error?.error || ''
+  ].filter(Boolean).join('\n\n');
+
+  alert(errorMessage);
+}
+
+private getErrorMessageFromStatus(status: number): string {
+  const messages: { [key: number]: string } = {
+    400: 'Invalid request data',
+    403: 'You are not authorized to report users',
+    500: 'Server error occurred',
+    0: 'Network connection problem'
+  };
+  return messages[status] || 'Please try again later';
+}
+
+private validateReportSubmission(): boolean {
+  if (!this.reportReason.trim()) {
+    alert('Please provide a reason for reporting.');
+    return false;
   }
 
-  submitReport() {
-    if (this.reportReason.trim() && this.userToReport) {
-      this.reportService.reportUser(this.userToReport._id, this.reportReason)
-        .subscribe({
-          next: (response) => {
-            alert('User reported successfully!');
-          },
-          error: (error) => {
-            console.error('Error reporting user:', error);
-            alert('Failed to report user. Please try again.');
-          }
-        });
-    } else {
-      alert('Please provide a reason for reporting.');
-    }
+  if (!this.userToReport) {
+    alert('No user selected for reporting.');
+    return false;
   }
+
+  return true;
+}
+
+private resetReportForm(): void {
+  this.closeModal();
+  this.reportReason = '';
+  this.userToReport = null;
+}
+
 
 deleteUser(user: any) {
-  if (confirm(`Are you sure you want to delete ${user.firstname || 'this user'}?`)) {
+  if (confirm(`Are you sure you want to delete ${user.firstName || 'this user'}?`)) {
     this.isLoading = true;
     this.adminService.deleteUser(user._id).subscribe({
       next: () => {

@@ -1,11 +1,13 @@
 from functools import wraps
+from http.client import InvalidURL
 from mailbox import Message
 import os
 from pydoc import pager
 import re
 import secrets
 import logging
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
+import traceback
 from dotenv import load_dotenv
 from flask import Flask, request, jsonify, send_from_directory
 from flask_pymongo import PyMongo
@@ -2157,54 +2159,143 @@ def get_all_users():
 @app.route('/api/users/<user_id>/report', methods=['POST'])
 @jwt_required()
 def report_user(user_id):
-    """Report a user"""
+    """Report a user with robust email notification handling"""
     try:
+        # Debugging setup
+        print(f"\n=== NEW REPORT REQUEST ===")
+        print(f"Endpoint: /api/users/{user_id}/report")
+        
+        # Validate request
         current_user_id = get_jwt_identity()
         data = request.get_json()
         
-        if not data or 'reason' not in data:
+        if not data:
+            print("Error: No JSON data received")
+            return jsonify({"error": "Request body is required"}), 400
+            
+        if 'reason' not in data or not data['reason'].strip():
+            print("Error: Missing or empty reason")
             return jsonify({"error": "Reason for report is required"}), 400
             
         if current_user_id == user_id:
+            print("Error: User tried to report themselves")
             return jsonify({"error": "You cannot report yourself"}), 400
-            
-        reported_user = mongo.db.users.find_one({"_id": ObjectId(user_id)})
-        if not reported_user:
-            return jsonify({"error": "User not found"}), 404
-            
+
+        # Verify user exists
+        try:
+            reported_user = mongo.db.users.find_one({"_id": ObjectId(user_id)})
+            if not reported_user:
+                print(f"Error: User {user_id} not found")
+                return jsonify({"error": "User not found"}), 404
+        except InvalidURL:
+            print(f"Error: Invalid user ID format {user_id}")
+            return jsonify({"error": "Invalid user ID format"}), 400
+
+        # Prepare report document with enhanced email tracking
         report = {
             "reported_user_id": ObjectId(user_id),
             "reporter_id": ObjectId(current_user_id),
-            "reason": data['reason'],
+            "reason": data['reason'].strip(),
             "status": "pending",
+            "notifications": {
+                "email": {
+                    "attempted": False,
+                    "sent": False,
+                    "error": None,
+                    "retry_count": 0,
+                    "last_attempt": None
+                },
+                "in_app": False
+            },
             "created_at": datetime.utcnow(),
             "updated_at": datetime.utcnow()
         }
-        
+
+        # Enhanced email notification handling
+        if reported_user.get('email'):
+            try:
+                print(f"Attempting to send notification to {reported_user['email']}")
+                email_content = {
+                    'to': reported_user['email'],
+                    'subject': "You Have Been Reported",
+                    'body': f"Dear {reported_user.get('firstName', 'User')},\n\n"
+                           f"You have been reported for: {data['reason']}\n\n"
+                           f"Please review your behavior."
+                }
+                
+                report['notifications']['email']['attempted'] = True
+                report['notifications']['email']['last_attempt'] = datetime.utcnow()
+                
+                # Try sending email with retry logic
+                max_retries = 2
+                for attempt in range(max_retries + 1):
+                    try:
+                        if send_email(**email_content):
+                            report['notifications']['email']['sent'] = True
+                            print("Email notification sent successfully")
+                            break
+                        else:
+                            report['notifications']['email']['error'] = "Email server returned failure"
+                    except Exception as e:
+                        report['notifications']['email']['error'] = str(e)
+                        print(f"Email attempt {attempt + 1} failed: {str(e)}")
+                    
+                    if attempt < max_retries:
+                        time.sleep(1)  # Wait before retrying
+                        report['notifications']['email']['retry_count'] += 1
+                
+            except Exception as e:
+                print(f"Unexpected email error: {str(e)}")
+                report['notifications']['email']['error'] = str(e)
+
+        # Insert report record
         result = mongo.db.reports.insert_one(report)
-        
-        send_email(
-            reported_user['email'],
-            "You Have Been Reported",
-            f"Dear {reported_user.get('firstName', 'User')},\n\nYou have been reported for the following reason:\n\n{data['reason']}\n\nPlease review your behavior."
-        )
-        
+        report_id = str(result.inserted_id)
+        print(f"Report created with ID: {report_id}")
+
+        # Prepare detailed response
+        response_data = {
+            "success": True,
+            "message": "Report processed successfully",
+            "report_id": report_id,
+            "notification_status": {
+                "email_attempted": report['notifications']['email']['attempted'],
+                "email_successful": report['notifications']['email']['sent'],
+                "email_error": report['notifications']['email']['error'],
+                "in_app_sent": False
+            }
+        }
+
+        # Admin notification with separate error handling
         admin_email = os.getenv("ADMIN_EMAIL")
         if admin_email:
-            send_email(
-                admin_email,
-                f"New User Report: {reported_user.get('firstName', 'User')}",
-                f"A new report has been submitted:\n\nReporter ID: {current_user_id}\nReported User: {user_id}\nReason: {data['reason']}"
-            )
-        
-        return jsonify({
-            "message": "User reported successfully",
-            "report_id": str(result.inserted_id)
-        }), 201
-        
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
+            try:
+                admin_notification = {
+                    'to': admin_email,
+                    'subject': f"New User Report: {user_id}",
+                    'body': f"New report submitted:\n\n"
+                           f"Reporter: {current_user_id}\n"
+                           f"Reported User: {user_id}\n"
+                           f"Reason: {data['reason']}\n"
+                           f"Time: {datetime.utcnow().isoformat()}\n"
+                           f"Notification Status: {'Success' if report['notifications']['email']['sent'] else 'Failed'}"
+                }
+                if not send_email(**admin_notification):
+                    print("Warning: Admin notification failed")
+            except Exception as e:
+                print(f"Admin notification error: {str(e)}")
 
+        return jsonify(response_data), 201
+
+    except Exception as e:
+        print(f"Unexpected error in report_user: {str(e)}")
+        print(traceback.format_exc())
+        return jsonify({
+            "success": False,
+            "error": "Internal server error",
+            "details": str(e) if app.debug else None
+        }), 500
+    
 @app.route('/api/admin/reports', methods=['GET'])
 @jwt_required()
 def get_reports():

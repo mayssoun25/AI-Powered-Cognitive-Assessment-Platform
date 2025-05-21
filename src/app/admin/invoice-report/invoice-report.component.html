@@ -20,7 +20,7 @@
             <div class="col">
               <h3 class="page-title">User Report</h3>
               <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="index.html">Dashboard</a></li>
+                <li class="breadcrumb-item"><a routerLink="/admin/dashboard">Dashboard</a></li>
                 <li class="breadcrumb-item active">User Report</li>
               </ul>
             </div>
@@ -58,7 +58,7 @@
           <td>#{{user._id?.substring(0, 8) || 'N/A'}}</td>
           <td>
             <div class="user-info">
-              <span>{{(user.firstname + ' ' + (user.lastname || '')).trim() || 'N/A'}}</span>
+              <span>{{(user.firstName + ' ' + (user.lastName || '')).trim() || 'N/A'}}</span>
             </div>
           </td>
           <td>{{user.email || 'N/A'}}</td>
@@ -113,26 +113,33 @@
   </div>
 
   <!-- Report User Modal -->
-  <div class="modal fade" id="reportUserModal" tabindex="-1" role="dialog" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered" role="document">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title">Report User</h5>
-          <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-            <span aria-hidden="true">&times;</span>
-          </button>
+<div class="modal fade" #reportModal id="reportUserModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Report User</h5>
+        <button type="button" class="btn-close" (click)="closeModal()" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="reportReason">Report Reason</label>
+          <textarea class="form-control" id="reportReason" rows="3" 
+                    [(ngModel)]="reportReason" 
+                    placeholder="Please provide the reason for reporting..."
+                    [disabled]="isLoading"></textarea>
         </div>
-        <div class="modal-body">
-          <div class="form-group">
-            <label for="reportReason">Report Reason</label>
-            <textarea class="form-control" id="reportReason" rows="3" [(ngModel)]="reportReason" 
-                      placeholder="Please provide the reason for reporting..."></textarea>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
-          <button type="button" class="btn btn-primary" (click)="submitReport()">Submit</button>
-        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" 
+                (click)="closeModal()" [disabled]="isLoading">
+          Cancel
+        </button>
+        <button type="button" class="btn btn-primary" 
+                (click)="submitReport()" [disabled]="isLoading">
+          <span *ngIf="!isLoading">Submit</span>
+          <span *ngIf="isLoading" class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+          <span *ngIf="isLoading"> Submitting...</span>
+        </button>
       </div>
     </div>
   </div>

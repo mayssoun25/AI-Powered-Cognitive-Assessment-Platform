@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpParams,HttpErrorResponse } from '@angular/common/http';
 import { catchError,  throwError } from 'rxjs';
 import { AuthService } from '../../login/auth.service'; 
 import { from, Observable } from 'rxjs';
@@ -34,13 +34,75 @@ private getHeaders(): HttpHeaders {
   });
 }
 
-reportUser(userId: string, reason: string): Observable<any> {
-  return this.http.post(
-    `${this.apiUrl}/api/users/${userId}/report`,  
-    { reason },  
-    { headers: this.getHeaders() }
-  );
-}
+  reportUser(userId: string, reason: string): Observable<any> {
+    const url = `${this.apiUrl}/api/users/${userId}/report`;
+    const headers = this.getHeaders();
+    const body = { reason };
+
+    console.debug('Sending report request:', { url, userId, reason });
+
+    return this.http.post(url, body, { 
+      headers,
+      observe: 'response'
+    }).pipe(
+      tap(response => {
+        console.debug('Report successful:', response);
+        this.logNotificationStatus(response.body);
+      }),
+      map(response => ({
+        ...response.body,
+        notificationStatus: this.getNotificationStatus(response.body)
+      })),
+      catchError(this.handleReportError.bind(this))
+    );
+  }
+  private logNotificationStatus(response: any): void {
+    if (response?.notifications) {
+      console.log('Notification status:', {
+        email: response.notifications.email ? '✅' : '❌',
+        inApp: response.notifications.in_app ? '✅' : '❌'
+      });
+      if (response.notifications.email_error) {
+        console.error('Email error:', response.notifications.email_error);
+      }
+    }
+  }
+
+  private getNotificationStatus(response: any): string {
+    if (!response?.notifications) return 'unknown';
+    
+    const status = [];
+    if (response.notifications.email) status.push('email');
+    if (response.notifications.in_app) status.push('in_app');
+    
+    return status.length ? status.join(' + ') : 'none';
+  }
+
+  private handleReportError(error: HttpErrorResponse): Observable<never> {
+    console.error('Report error:', {
+      status: error.status,
+      message: error.message,
+      url: error.url,
+      error: error.error
+    });
+
+    let userMessage = 'Failed to submit report';
+    if (error.status === 0) {
+      userMessage = 'Network error: Could not connect to server';
+    } else if (error.status === 400) {
+      userMessage = error.error?.error || 'Invalid request';
+    } else if (error.status === 403) {
+      userMessage = 'You are not authorized to report users';
+    } else if (error.status === 500) {
+      userMessage = 'Server error: Please try again later';
+    }
+
+    return throwError(() => ({
+      userMessage,
+      serverError: error.error,
+      status: error.status
+    }));
+  }
 
 
   getUserReports(page: number = 1, perPage: number = 5): Observable<any> {
