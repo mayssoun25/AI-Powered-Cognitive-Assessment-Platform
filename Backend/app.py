@@ -57,15 +57,13 @@ app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(hours=24)
 mongo = PyMongo(app) 
 
 
-
 CORS(app, resources={
     r"/api/*": {
-        "origins": ["*"],
+        "origins": ["http://localhost:4200"],  
         "methods": ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-        "allow_headers": ["Authorization", "Content-Type", "X-Requested-With", "X-CSRF-Token"],
+        "allow_headers": ["Authorization", "Content-Type"],
         "supports_credentials": True,
-        "max_age": 86400,
-        "expose_headers": ["Content-Disposition", "Authorization"]
+        "max_age": 86400
     }
 })
 
@@ -2981,6 +2979,47 @@ def create_dashboard_indexes():
         print(f"Error creating dashboard indexes: {str(e)}")
 
 create_dashboard_indexes()
+
+@app.route('/api/admin/users/<user_id>', methods=['DELETE', 'OPTIONS'])
+@jwt_required()
+def admin_delete_user(user_id):
+    """Delete a user (admin only)"""
+    if request.method == 'OPTIONS':
+        return jsonify({'status': 'ok'}), 200
+
+    try:
+        current_user_id = get_jwt_identity()
+        admin = mongo.db.admins.find_one({"_id": ObjectId(current_user_id)})
+        
+        if not admin:
+            return jsonify({"success": False, "error": "Admin privileges required"}), 403
+
+        if not ObjectId.is_valid(user_id):
+            return jsonify({"success": False, "error": "Invalid user ID format"}), 400
+
+        # First delete related data
+        mongo.db.game_records.delete_many({"user_id": ObjectId(user_id)})
+        mongo.db.user_stats.delete_many({"user_id": ObjectId(user_id)})
+        mongo.db.test_results.delete_many({"user_id": ObjectId(user_id)})
+
+        # Then delete the user
+        result = mongo.db.users.delete_one({"_id": ObjectId(user_id)})
+        
+        if result.deleted_count == 0:
+            return jsonify({"success": False, "error": "User not found"}), 404
+
+        return jsonify({
+            "success": True,
+            "message": "User deleted successfully"
+        }), 200
+
+    except Exception as e:
+        logging.error(f"Error deleting user: {str(e)}")
+        return jsonify({
+            "success": False,
+            "error": "Internal server error",
+            "details": str(e) if app.debug else None
+        }), 500
 
 @app.route('/api/questions/add-test', methods=['POST'])
 @jwt_required()

@@ -43,49 +43,48 @@
               {{errorMessage}}
             </div>
             <div class="table-responsive" *ngIf="!isLoading && !errorMessage">
-              <table class="table table-hover table-center">
-                <thead class="thead-light">
-                  <tr>
-                    <th>User ID</th>
-                    <th>User Name</th>
-                    <th>Email</th>
-                    <th>Score</th>
-                    <th class="text-end">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr *ngFor="let user of users">
-                    <td>#{{user._id?.substring(0, 8) || 'N/A'}}</td>
-                    <td>
-                      <div class="user-info">
-                        <span>{{user.name || 'N/A'}}</span>
-                      </div>
-                    </td>
-                    <td>{{user.email || 'N/A'}}</td>
-                    <td>
-                      <div class="score-display" [ngClass]="{
-                        'excellent': calculateUserScore(user) >= 90,
-                        'good': calculateUserScore(user) >= 70 && calculateUserScore(user) < 90,
-                        'average': calculateUserScore(user) >= 50 && calculateUserScore(user) < 70,
-                        'poor': calculateUserScore(user) < 50
-                      }">
-                        {{calculateUserScore(user)}}%
-                      </div>
-                    </td>
-                    <td class="text-end">
-                      <div class="actions">
-                        <button class="btn btn-sm btn-report" (click)="openReportModal(user)">
-                          <i class="fas fa-flag"></i> Report
-                        </button>
-                        <button class="btn btn-sm btn-delete" (click)="deleteUser(user)" >
-                          <i class="fas fa-trash-alt"></i> Delete
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+    <table class="table table-hover table-center">
+      <thead class="thead-light">
+        <tr>
+          <th>User ID</th>
+          <th>User Name</th>
+          <th>Email</th>
+          <th>Gender</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let user of users">
+          <td>#{{user._id?.substring(0, 8) || 'N/A'}}</td>
+          <td>
+            <div class="user-info">
+              <span>{{(user.firstname + ' ' + (user.lastname || '')).trim() || 'N/A'}}</span>
             </div>
+          </td>
+          <td>{{user.email || 'N/A'}}</td>
+          <td>
+            <span class="badge" [ngClass]="{
+              'badge-primary': user.gender?.toLowerCase() === 'male',
+              'badge-info': user.gender?.toLowerCase() === 'female',
+              'badge-secondary': !user.gender
+            }">
+              {{getUserGender(user)}}
+            </span>
+          </td>
+          <td class="text-end">
+            <div class="actions">
+              <button class="btn btn-sm btn-report" (click)="openReportModal(user)">
+                <i class="fas fa-flag"></i> Report
+              </button>
+              <button class="btn btn-sm btn-delete" (click)="deleteUser(user)" >
+                <i class="fas fa-trash-alt"></i> Delete
+              </button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
             
             <!-- Pagination -->
             <div class="pagination-container" *ngIf="pagination && pagination.totalPages > 1">

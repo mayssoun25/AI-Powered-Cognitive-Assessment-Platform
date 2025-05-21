@@ -97,7 +97,7 @@ getUsers(page: number = 1, perPage: number = 10, search: string = ''): Observabl
     catchError(error => {
       console.error('Error in getUsers:', error);
       if (error.status === 403) {
-        console.error('Admin access denied - current user:', this.authService.currentUser$);
+        console.error('Admin access denied - current user:', this.adminService.currentUser$);
         this.authService.logout();
         return throwError(() => new Error('Admin privileges required'));
       }
@@ -106,12 +106,19 @@ getUsers(page: number = 1, perPage: number = 10, search: string = ''): Observabl
   );
 }
 
-  deleteUser(userId: string): Observable<any> {
-    return this.http.delete(
-      `${this.apiUrl}/api/admin/users/${userId}`,
-      { headers: this.getHeaders() }
+deleteUser(userId: string) {
+  const headers = new HttpHeaders({
+    'Authorization': `Bearer ${this.adminService.getToken()}`
+  });
+
+  return this.http.delete(`${this.apiUrl}/users/${userId}`, { headers })
+    .pipe(
+      catchError(error => {
+        console.error('API Error:', error);
+        return throwError(() => error);
+      })
     );
-  }
+}
 
 
   getAdminStats(): Observable<any> {

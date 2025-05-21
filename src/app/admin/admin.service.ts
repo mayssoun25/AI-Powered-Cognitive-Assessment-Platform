@@ -7,6 +7,16 @@ import { environment } from '../../environments/environment';
   providedIn: 'root'
 })
 export class AdminService {
+  isAuthenticated() {
+    throw new Error('Method not implemented.');
+  }
+  getCurrentUser() {
+    throw new Error('Method not implemented.');
+  }
+
+  currentUser$(arg0: string, currentUser$: any) {
+    throw new Error('Method not implemented.');
+  }
   getToken(): string | null {
     return localStorage.getItem('admin_token');
   }
@@ -105,4 +115,20 @@ changePassword(passwordData: { current_password: string, new_password: string })
       })
     );
   }
+
+deleteUser(userId: string): Observable<any> {
+  const headers = new HttpHeaders({
+    'Authorization': `Bearer ${this.getToken()}`
+  });
+
+  return this.http.delete(`${this.apiUrl}/users/${userId}`, { 
+    headers: headers,
+    withCredentials: true  
+  }).pipe(
+    catchError(error => {
+      console.error('API Error:', error);
+      return throwError(() => error);
+    })
+  );
+}
 }

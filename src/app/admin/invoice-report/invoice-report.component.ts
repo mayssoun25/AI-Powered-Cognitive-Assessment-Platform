@@ -4,9 +4,9 @@ import { SidebarComponent } from '../sidebar/sidebar.component';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ReportService } from './report.service';
-import { AuthService } from '../../login/auth.service'; // Add this import
-import { Router } from '@angular/router'; // Add this import
-
+import { AuthService } from '../../login/auth.service'; 
+import { Router } from '@angular/router'; 
+import { AdminService } from '../admin.service'; 
 @Component({
   selector: 'app-invoice-report',
   templateUrl: './invoice-report.component.html',
@@ -33,14 +33,19 @@ throw new Error('Method not implemented.');
 
   constructor(
     private reportService: ReportService,
-    private authService: AuthService, // Inject AuthService
-    private router: Router // Inject Router
+    private authService: AuthService, 
+    private router: Router,
+    private adminService: AdminService 
   ) {}
 
+getUserGender(user: any): string {
+  if (!user.gender) return 'N/A';
+  return user.gender.charAt(0).toUpperCase() + user.gender.slice(1).toLowerCase();
+}
 
 ngOnInit() {
   if (!this.authService.isAuthenticated()) {
-    this.router.navigate(['/login']); // Redirect to login
+    this.router.navigate(['/login']); 
     return;
   }
   this.checkAdminStatus();
@@ -67,9 +72,7 @@ loadUsers(page: number = 1, searchTerm: string = '') {
       this.isLoading = false;
       this.errorMessage = err.message;
       
-      // Special handling for pagination errors
       if (err.message.includes('Invalid page')) {
-        // Reset to first page
         this.loadUsers(1, searchTerm);
       }
     }
@@ -86,7 +89,6 @@ loadUsers(page: number = 1, searchTerm: string = '') {
   openReportModal(user: any) {
     this.userToReport = user;
     this.reportReason = '';
-    // Show modal logic
   }
 
   submitReport() {
@@ -95,7 +97,6 @@ loadUsers(page: number = 1, searchTerm: string = '') {
         .subscribe({
           next: (response) => {
             alert('User reported successfully!');
-            // Close modal logic
           },
           error: (error) => {
             console.error('Error reporting user:', error);
@@ -107,23 +108,35 @@ loadUsers(page: number = 1, searchTerm: string = '') {
     }
   }
 
-  deleteUser(user: any) {
-    if (confirm(`Are you sure you want to delete ${user.name}? This action cannot be undone.`)) {
-      this.reportService.deleteUser(user._id).subscribe({
-        next: () => {
-          this.users = this.users.filter(u => u._id !== user._id);
-          alert('User deleted successfully');
-        },
-        error: (err) => {
-          console.error('Error deleting user:', err);
-          alert('Failed to delete user');
+deleteUser(user: any) {
+  if (confirm(`Are you sure you want to delete ${user.firstname || 'this user'}?`)) {
+    this.isLoading = true;
+    this.adminService.deleteUser(user._id).subscribe({
+      next: () => {
+        this.users = this.users.filter(u => u._id !== user._id);
+        this.isLoading = false;
+        alert('User deleted successfully');
+      },
+      error: (err) => {
+        this.isLoading = false;
+        console.error('Full error:', err);
+        
+        let errorMessage = 'Failed to delete user';
+        if (err.status === 403) {
+          errorMessage = 'You do not have permission to delete users';
+        } else if (err.status === 404) {
+          errorMessage = 'User not found';
+        } else if (err.status === 0) {
+          errorMessage = 'Could not connect to server';
         }
-      });
-    }
+        
+        alert(errorMessage);
+      }
+    });
   }
+}
 
   checkAdminStatus() {
-    // Check admin status using the injected authService
     const currentUser = this.authService.getCurrentUser();
     if (currentUser && 'isAdmin' in currentUser) {
       this.isAdmin = (currentUser as any).isAdmin || false;
