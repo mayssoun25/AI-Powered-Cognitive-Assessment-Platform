@@ -19,7 +19,7 @@ export class ReportService {
   ) { }
 
 private getHeaders(): HttpHeaders {
-  // Try admin token first, fall back to regular user token
+
   const token = localStorage.getItem('admin_token') || this.adminService.getToken();
   
   if (!token) {

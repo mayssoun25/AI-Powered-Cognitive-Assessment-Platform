@@ -1,10 +1,11 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HeaderComponent } from '../header/header.component';
 import { SidebarComponent } from '../sidebar/sidebar.component';
 import { Chart } from 'chart.js';
+import { DashboardService } from '../dashboard/dashboard.service';
 
 interface DashboardStat {
   title: string;
@@ -13,11 +14,7 @@ interface DashboardStat {
   iconClass: string;
   progress: number;
   progressClass: string;
-
 }
-
-declare var Morris: any;
-
 
 interface RecentUser {
   name: string;
@@ -42,6 +39,21 @@ interface Badge {
   color: string;
 }
 
+interface CognitiveChartData {
+  labels: string[];
+  data: number[];
+}
+
+interface ActivityChartData {
+  labels: string[];
+  series: { name: string; data: number[] }[];
+}
+
+interface UserGrowthData {
+  labels: string[];
+  data: number[];
+}
+
 @Component({
   selector: 'app-admin-dashboard',
   templateUrl: './dashboard.component.html',
@@ -49,114 +61,341 @@ interface Badge {
   standalone: true,
   imports: [CommonModule, FormsModule, HeaderComponent, SidebarComponent]
 })
-export class DashboardComponent implements OnInit {
-  // Dashboard statistics
-  stats: DashboardStat[] = [
-    {
-      title: 'Total Users',
-      count: 245,
-      icon: 'fe fe-users',
-      iconClass: 'text-primary border-primary',
-      progress: 65,
-      progressClass: 'bg-primary'
-    },
-    {
-      title: 'Tests Completed',
-      count: '1,287',
-      icon: 'fe fe-activity',
-      iconClass: 'text-success',
-      progress: 75,
-      progressClass: 'bg-success'
-    },
-    {
-      title: 'Badges Awarded',
-      count: 563,
-      icon: 'fe fe-award',
-      iconClass: 'text-danger border-danger',
-      progress: 45,
-      progressClass: 'bg-danger'
-    },
-    {
-      title: 'Average Improvement',
-      count: '78%',
-      icon: 'fe fe-trending-up',
-      iconClass: 'text-warning border-warning',
-      progress: 78,
-      progressClass: 'bg-warning'
-    }
-  ];
+export class DashboardComponent implements OnInit, OnDestroy {
+  stats: DashboardStat[] = [];
+  recentUsers: RecentUser[] = [];
+  exercises: Exercise[] = [];
+  badges: Badge[] = [];
+  isLoading = true;
+  errorMessage: string | null = null;
+  cognitiveChart: Chart | null = null;
+  activityChart: Chart | null = null;
+  userGrowthChart: Chart | null = null;
 
-
-
-  // Recent users data
-  recentUsers: RecentUser[] = [
-    {
-      name: 'Jean Dupont',
-      email: 'jean.dupont@example.com',
-      avatar: 'assets/dash/images/male-silhouette.jpg',
-      lastActive: 'Today, 10:45 AM',
-      badges: [
-        { name: 'Memory Master', color: 'primary' },
-        { name: 'Quick Thinker', color: 'success' }
-      ]
-    },
-    {
-      name: 'Marie Lambert',
-      email: 'marie.lambert@example.com',
-      avatar: 'assets/dash/images/male-silhouette.jpg',
-      lastActive: 'Yesterday, 3:30 PM',
-      badges: [
-        { name: 'Problem Solver', color: 'warning' }
-      ]
-    },
-    // Add more users as needed
-  ];
-
-  // Exercise performance data
-  exercises: Exercise[] = [
-    {
-      type: 'Memory Recall',
-      attempts: 1245,
-      avgScore: 78,
-      improvement: 12
-    },
-    {
-      type: 'Problem Solving',
-      attempts: 987,
-      avgScore: 65,
-      improvement: 8
-    },
-    // Add more exercises as needed
-  ];
-
-  // Badges data
-  badges: Badge[] = [
-    {
-      name: 'Memory Master',
-      description: 'Exceptional memory performance',
-      usersEarned: 143,
-      criteria: 'Score ≥90% on memory tests',
-      color: 'primary'
-    },
-    {
-      name: 'Visual-Spatial Intelligence Master',
-      description: 'Fast problem solving skills',
-      usersEarned: 98,
-      criteria: 'Complete puzzles in top 10% speed',
-      color: 'success'
-    },
-    // Add more badges as needed
-  ];
-
-  constructor(private router: Router) { }
+  constructor(
+    private router: Router,
+    private dashboardService: DashboardService
+  ) { }
 
   ngOnInit(): void {
-    this.initCharts();
+    this.loadDashboardData();
   }
 
-   private initCharts(): void {
-    console.log('Initializing charts...');
-    // Chart initialization logic
+  loadDashboardData(): void {
+    this.isLoading = true;
+    this.errorMessage = null;
+
+    // Load stats
+    this.dashboardService.getDashboardStats().subscribe({
+      next: (response: any) => {
+        const data = response.body?.stats || response.stats;
+        if (!data) {
+          throw new Error('Invalid stats data structure');
+        }
+
+        this.stats = [
+          {
+            title: 'Total Users',
+            count: data.total_users || 0,
+            icon: 'fe fe-users',
+            iconClass: 'text-primary border-primary',
+            progress: 65,
+            progressClass: 'bg-primary'
+          },
+          {
+            title: 'Tests Completed',
+            count: data.tests_completed || 0,
+            icon: 'fe fe-activity',
+            iconClass: 'text-success',
+            progress: 75,
+            progressClass: 'bg-success'
+          },
+          {
+            title: 'Badges Awarded',
+            count: data.badges_awarded || 0,
+            icon: 'fe fe-award',
+            iconClass: 'text-danger border-danger',
+            progress: 45,
+            progressClass: 'bg-danger'
+          },
+          {
+            title: 'Average Improvement',
+            count: data.average_improvement || '0%',
+            icon: 'fe fe-trending-up',
+            iconClass: 'text-warning border-warning',
+            progress: parseFloat(data.average_improvement) || 0,
+            progressClass: 'bg-warning'
+          }
+        ];
+      },
+      error: (err) => this.handleError(err, 'Failed to load dashboard statistics')
+    });
+
+    // Load recent users
+    this.dashboardService.getRecentUsers().subscribe({
+      next: (data: any) => {
+        this.recentUsers = (data.users || []).map((user: any) => ({
+          name: user.name || 'Unknown',
+          email: user.email || '',
+          avatar: user.avatar || 'assets/dash/images/male-silhouette.jpg',
+          lastActive: user.lastActive ? new Date(user.lastActive).toLocaleString() : 'Never',
+          badges: user.badges || []
+        }));
+        this.initCharts();
+      },
+      error: (err) => this.handleError(err, 'Failed to load recent users')
+    });
+
+    // Load exercises
+    this.dashboardService.getExercisePerformance().subscribe({
+      next: (data: any) => {
+        this.exercises = (data.exercises || []).map((ex: any) => ({
+          type: ex.type ? ex.type.replace(/_/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase()) : 'Unknown',
+          attempts: ex.attempts || 0,
+          avgScore: ex.avgScore || 0,
+          improvement: ex.improvement || 0
+        }));
+      },
+      error: (err) => this.handleError(err, 'Failed to load exercise performance')
+    });
+
+    // Load badges
+    this.dashboardService.getBadgesData().subscribe({
+      next: (data: any) => {
+        this.badges = (data.badges || []).map((badge: any) => ({
+          name: badge.name || 'Unknown',
+          description: badge.description || '',
+          usersEarned: badge.usersEarned || 0,
+          criteria: badge.criteria || '',
+          color: this.getRandomBadgeColor()
+        }));
+        this.isLoading = false;
+      },
+      error: (err) => {
+        this.handleError(err, 'Failed to load badges data');
+        this.isLoading = false;
+      }
+    });
+  }
+
+  private handleError(error: any, defaultMessage: string): void {
+    console.error('Dashboard error:', error);
+    this.errorMessage = error.message || defaultMessage;
+    this.isLoading = false;
+    
+    if (error.status === 401 || error.status === 403) {
+      this.router.navigate(['/admin/login']);
+    }
+  }
+
+  private getRandomBadgeColor(): string {
+    const colors = ['primary', 'secondary', 'success', 'danger', 'warning', 'info', 'light', 'dark'];
+    return colors[Math.floor(Math.random() * colors.length)];
+  }
+
+  private initCharts(): void {
+    // Cognitive chart
+    this.dashboardService.getCognitiveChartData().subscribe({
+      next: (data: any) => {
+        this.initCognitiveChart({
+          labels: data.labels || [],
+          data: data.data || []
+        });
+      },
+      error: (err) => this.handleError(err, 'Failed to load cognitive performance data')
+    });
+
+    // Activity chart
+    this.dashboardService.getActivityDistribution().subscribe({
+      next: (data: any) => {
+        this.initActivityChart({
+          labels: data.labels || [],
+          series: data.series || []
+        });
+      },
+      error: (err) => this.handleError(err, 'Failed to load activity distribution data')
+    });
+
+    // User growth chart
+    this.dashboardService.getUserGrowthData().subscribe({
+      next: (data: any) => {
+        this.initUserGrowthChart({
+          labels: data.labels || [],
+          data: data.data || []
+        });
+      },
+      error: (err) => this.handleError(err, 'Failed to load user growth data')
+    });
+  }
+
+  private initCognitiveChart(data: CognitiveChartData): void {
+    this.destroyChart(this.cognitiveChart);
+    
+    const ctx = document.getElementById('cognitiveChart') as HTMLCanvasElement;
+    if (!ctx) {
+      console.warn('Cognitive chart canvas not found');
+      return;
+    }
+
+    this.cognitiveChart = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: data.labels,
+        datasets: [{
+          label: 'Average Score',
+          data: data.data,
+          backgroundColor: 'rgba(54, 162, 235, 0.5)',
+          borderColor: 'rgba(54, 162, 235, 1)',
+          borderWidth: 1
+        }]
+      },
+      options: {
+        responsive: true,
+        scales: {
+          y: {
+            beginAtZero: true,
+            max: 100,
+            title: {
+              display: true,
+              text: 'Score (%)'
+            }
+          },
+          x: {
+            title: {
+              display: true,
+              text: 'Cognitive Category'
+            }
+          }
+        },
+        plugins: {
+          title: {
+            display: true,
+            text: 'Cognitive Performance by Category',
+            font: {
+              size: 16
+            }
+          }
+        }
+      }
+    });
+  }
+
+  private initActivityChart(data: ActivityChartData): void {
+    this.destroyChart(this.activityChart);
+    
+    const ctx = document.getElementById('activityChart') as HTMLCanvasElement;
+    if (!ctx) {
+      console.warn('Activity chart canvas not found');
+      return;
+    }
+
+    this.activityChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: data.labels,
+        datasets: data.series.map((series) => ({
+          label: series.name,
+          data: series.data,
+          fill: true,
+          backgroundColor: this.getRandomColor(0.2),
+          borderColor: this.getRandomColor(1),
+          tension: 0.1
+        }))
+      },
+      options: {
+        responsive: true,
+        scales: {
+          y: {
+            beginAtZero: true,
+            title: {
+              display: true,
+              text: 'Activity Count'
+            }
+          },
+          x: {
+            title: {
+              display: true,
+              text: 'Time Period'
+            }
+          }
+        },
+        plugins: {
+          title: {
+            display: true,
+            text: 'Activity Distribution Over Time',
+            font: {
+              size: 16
+            }
+          }
+        }
+      }
+    });
+  }
+
+  private initUserGrowthChart(data: UserGrowthData): void {
+    this.destroyChart(this.userGrowthChart);
+    
+    const ctx = document.getElementById('userGrowthChart') as HTMLCanvasElement;
+    if (!ctx) {
+      console.warn('User growth chart canvas not found');
+      return;
+    }
+
+    this.userGrowthChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: data.labels,
+        datasets: [{
+          label: 'New Users',
+          data: data.data,
+          fill: false,
+          backgroundColor: 'rgba(75, 192, 192, 0.2)',
+          borderColor: 'rgba(75, 192, 192, 1)',
+          borderWidth: 2,
+          tension: 0.1
+        }]
+      },
+      options: {
+        responsive: true,
+        scales: {
+          y: {
+            beginAtZero: true,
+            title: {
+              display: true,
+              text: 'Number of Users'
+            }
+          },
+          x: {
+            title: {
+              display: true,
+              text: 'Time Period'
+            }
+          }
+        },
+        plugins: {
+          title: {
+            display: true,
+            text: 'User Growth Over Time',
+            font: {
+              size: 16
+            }
+          }
+        }
+      }
+    });
+  }
+
+  private destroyChart(chart: Chart | null): void {
+    if (chart) {
+      chart.destroy();
+    }
+  }
+
+  private getRandomColor(alpha: number): string {
+    const r = Math.floor(Math.random() * 255);
+    const g = Math.floor(Math.random() * 255);
+    const b = Math.floor(Math.random() * 255);
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
   }
 
   handleSearch(searchTerm: string): void {
@@ -164,96 +403,18 @@ export class DashboardComponent implements OnInit {
     // Implement search functionality
   }
 
-private initChartJS(): void {
-  const ctx = document.getElementById('cognitiveChart') as HTMLCanvasElement;
-  if (ctx) {
-    new Chart(ctx, {
-      type: 'bar',
-      data: {
-        labels: ['Memory', 'Problem Solving', 'Attention', 'Flexibility'],
-        datasets: [{
-          label: 'Average Score',
-          data: [85, 72, 68, 79],
-          backgroundColor: 'rgba(54, 162, 235, 0.5)'
-        }]
-      },
-      options: { responsive: true }
-    });
-  }
-}
-
-
-    handleLogout(): void {
-    console.log('Logging out...');
-    this.router.navigate(['/admin/login']);
+  handleLogout(): void {
+    localStorage.removeItem('admin_token');
+    this.router.navigate(['/admin/login2']);
   }
 
-  private initCognitiveChart(): void {
+  refreshData(): void {
+    this.loadDashboardData();
   }
 
-  private initProgressChart(): void {
-    // Initialize user progress chart
- }
-
-
- private initMorrisCharts(): void {
-  // Area Chart
-  this.initChart({
-    element: 'morrisArea',
-    type: 'Area',
-    data: [
-      { period: '2023 Q1', value1: 10, value2: 20 },
-      { period: '2023 Q2', value1: 15, value2: 25 }
-    ],
-    xkey: 'period',
-    ykeys: ['value1', 'value2'],
-    labels: ['Series A', 'Series B']
-  });
-
-  // Line Chart
-  this.initChart({
-    element: 'morrisLine',
-    type: 'Line',
-    data: [
-      { year: '2020', value: 20 },
-      { year: '2021', value: 35 },
-      { year: '2022', value: 45 }
-    ],
-    xkey: 'year',
-    ykeys: ['value'],
-    labels: ['Users']
-  });
-}
-
-private initChart(config: {
-  element: string;
-  type: 'Area' | 'Line' | 'Bar' | 'Donut';
-  data: any[];
-  xkey: string;
-  ykeys: string[];
-  labels: string[];
-}): void {
-  setTimeout(() => {
-    const element = document.getElementById(config.element);
-    if (!element) {
-      console.error(`Element #${config.element} not found`);
-      return;
-    }
-
-    try {
-      new Morris[config.type]({
-        element: config.element,
-        data: config.data,
-        xkey: config.xkey,
-        ykeys: config.ykeys,
-        labels: config.labels,
-        resize: true
-      });
-    } catch (error) {
-      console.error(`Error initializing Morris ${config.type} Chart:`, error);
-    }
-  });
-}
-
-
+  ngOnDestroy(): void {
+    this.destroyChart(this.cognitiveChart);
+    this.destroyChart(this.activityChart);
+    this.destroyChart(this.userGrowthChart);
+  }
 }

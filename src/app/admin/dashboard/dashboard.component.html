@@ -1,224 +1,224 @@
- <!-- Header -->
-  <app-header 
-    (search)="handleSearch($event)" 
-    (logout)="handleLogout()">
-  </app-header>
+<!-- Header -->
+<app-header 
+  (search)="handleSearch($event)" 
+  (logout)="handleLogout()">
+</app-header>
+
 <!-- Main Wrapper -->
 <div class="main-wrapper">
-  
-
-
-    <!-- Sidebar -->
+  <!-- Sidebar -->
   <app-sidebar></app-sidebar>
   
-
-  
-	
-	 <!-- Page Wrapper -->
+  <!-- Page Wrapper -->
   <main class="page-wrapper">
     <div class="content container-fluid">
-      <!-- Page Header -->
-      <div class="page-header">
+      <!-- Loading and Error States -->
+      <div *ngIf="isLoading" class="text-center py-5">
+        <div class="spinner-border text-primary" role="status">
+          <span class="visually-hidden">Loading...</span>
+        </div>
+        <p class="mt-2">Loading dashboard data...</p>
+      </div>
+
+      <div *ngIf="errorMessage" class="alert alert-danger alert-dismissible fade show" role="alert">
+        {{ errorMessage }}
+        <button type="button" class="btn-close" (click)="errorMessage = null"></button>
+      </div>
+
+      <div *ngIf="!isLoading">
+        <!-- Page Header -->
+        <div class="page-header">
+          <div class="row">
+            <div class="col-sm-12">
+              <h1 class="page-title">Welcome to Cognitive Assessment Dashboard</h1>
+              <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                  <li class="breadcrumb-item active" aria-current="page">Dashboard</li>
+                </ol>
+              </nav>
+            </div>
+          </div>
+        </div>
+        <!-- /Page Header -->
+    
         <div class="row">
-          <div class="col-sm-12">
-            <h1 class="page-title">Welcome to Cognitive Assessment Dashboard</h1>
-            <nav aria-label="breadcrumb">
-              <ol class="breadcrumb">
-                <li class="breadcrumb-item active" aria-current="page">Dashboard</li>
-              </ol>
-            </nav>
+          <!-- Dashboard cards -->
+          <div class="col-xl-3 col-sm-6 col-12" *ngFor="let stat of stats">
+            <div class="card">
+              <div class="card-body">
+                <div class="dash-widget-header">
+                  <span class="dash-widget-icon" [ngClass]="stat.iconClass">
+                    <i [class]="stat.icon"></i>
+                  </span>
+                  <div class="dash-count">
+                    <h3>{{ stat.count }}</h3>
+                  </div>
+                </div>
+                <div class="dash-widget-info">
+                  <h6 class="text-muted">{{ stat.title }}</h6>
+                  <div class="progress progress-sm">
+                    <div class="progress-bar" [ngClass]="stat.progressClass" [style.width.%]="stat.progress"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+    
+        <!-- Charts Section -->
+        <div class="row">
+          <div class="col-md-6">
+            <div class="card card-chart">
+              <div class="card-header">
+                <h2 class="card-title">Cognitive Performance</h2>
+                <button class="btn btn-sm btn-outline-primary float-end" (click)="refreshData()">
+                  <i class="fe fe-refresh-cw"></i> Refresh
+                </button>
+              </div>
+              <div class="card-body">
+                <canvas id="cognitiveChart" aria-label="Cognitive Performance Chart" role="img" height="300"></canvas>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="card card-chart">
+              <div class="card-header">
+                <h2 class="card-title">User Activity</h2>
+              </div>
+              <div class="card-body">
+                <canvas id="activityChart" aria-label="Activity Distribution Chart" role="img" height="300"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+    
+        <!-- Second Row Charts -->
+        <div class="row mt-4">
+          <div class="col-md-6">
+            <div class="card card-chart">
+              <div class="card-header">
+                <h2 class="card-title">User Growth</h2>
+              </div>
+              <div class="card-body">
+                <canvas id="userGrowthChart" aria-label="User Growth Chart" role="img" height="300"></canvas>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="card card-chart">
+              <div class="card-header">
+                <h2 class="card-title">Exercise Performance</h2>
+              </div>
+              <div class="card-body">
+                <div class="table-responsive">
+                  <table class="table table-hover table-center mb-0">
+                    <thead>
+                      <tr>
+                        <th scope="col">Exercise Type</th>
+                        <th scope="col">Attempts</th>
+                        <th scope="col">Avg Score</th>
+                        <th scope="col">Improvement</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr *ngFor="let exercise of exercises">
+                        <td>{{ exercise.type }}</td>
+                        <td>{{ exercise.attempts | number }}</td>
+                        <td>{{ exercise.avgScore }}%</td>
+                        <td>
+                          <i class="fe fe-trending-up text-success me-1"></i>
+                          {{ exercise.improvement }}%
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+    
+        <!-- Recent Users -->
+        <div class="row mt-4">
+          <div class="col-md-12">
+            <div class="card card-table">
+              <div class="card-header">
+                <h2 class="card-title">Recent Users</h2>
+              </div>
+              <div class="card-body">
+                <div class="table-responsive">
+                  <table class="table table-hover table-center mb-0">
+                    <thead>
+                      <tr>
+                        <th scope="col">User Name</th>
+                        <th scope="col">Email</th>
+                        <th scope="col">Last Active</th>
+                        <th scope="col">Badges</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr *ngFor="let user of recentUsers">
+                        <td>
+                          <div class="table-avatar">
+                            <a routerLink="/admin/profile" class="avatar avatar-sm me-2">
+                              <img class="avatar-img rounded-circle" [src]="user.avatar" [alt]="user.name + ' profile picture'">
+                            </a>
+                            <a routerLink="/admin/profile">{{ user.name }}</a>
+                          </div>
+                        </td>
+                        <td>{{ user.email }}</td>
+                        <td>{{ user.lastActive }}</td>
+                        <td>
+                          <span *ngFor="let badge of user.badges" class="badge me-1" [ngClass]="'badge-' + badge.color">
+                            {{ badge.name }}
+                          </span>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+    
+        <!-- Badges Section -->
+        <div class="row mt-4">
+          <div class="col-md-12">
+            <div class="card card-table">
+              <div class="card-header">
+                <h2 class="card-title">Gamification Badges</h2>
+              </div>
+              <div class="card-body">
+                <div class="table-responsive">
+                  <table class="table table-hover table-center mb-0">
+                    <thead>
+                      <tr>
+                        <th scope="col">Badge</th>
+                        <th scope="col">Description</th>
+                        <th scope="col">Users Earned</th>
+                        <th scope="col">Criteria</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr *ngFor="let badge of badges">
+                        <td>
+                          <span class="badge me-1" [ngClass]="'badge-' + badge.color">
+                            {{ badge.name }}
+                          </span>
+                        </td>
+                        <td>{{ badge.description }}</td>
+                        <td>{{ badge.usersEarned | number }}</td>
+                        <td>{{ badge.criteria }}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
-      <!-- /Page Header -->
-  
-		<div class="row">
-		  <!-- Dashboard cards updated with dynamic data -->
-		  <div class="col-xl-3 col-sm-6 col-12" *ngFor="let stat of stats">
-			<div class="card">
-			  <div class="card-body">
-				<div class="dash-widget-header">
-				  <span class="dash-widget-icon" [ngClass]="stat.iconClass">
-					<i [class]="stat.icon"></i>
-				  </span>
-				  <div class="dash-count">
-					<h3>{{ stat.count }}</h3>
-				  </div>
-				</div>
-				<div class="dash-widget-info">
-				  <h6 class="text-muted">{{ stat.title }}</h6>
-				  <div class="progress progress-sm">
-					<div class="progress-bar" [ngClass]="stat.progressClass" [style.width.%]="stat.progress"></div>
-				  </div>
-				</div>
-			  </div>
-			</div>
-		  </div>
-		</div>
-  
-		<!-- Charts Section -->
-		<div class="row">
-		  <div class="col-md-6">
-			<div class="card card-chart">
-			  <div class="card-header">
-				<h2 class="card-title">Revenue Chart</h2>
-			  </div>
-			  <div class="card-body">
-				<div id="morrisArea" class="chart-height"></div>
-			  </div>
-			</div>
-		  </div>
-		  <div class="col-md-6">
-			<div class="card card-chart">
-			  <div class="card-header">
-				<h2 class="card-title">User Activity</h2>
-			  </div>
-			  <div class="card-body">
-				<div id="morrisLine" class="chart-height"></div>
-			  </div>
-			</div>
-		  </div>
-		</div>
-  
-		<!-- Cognitive Performance Section -->
-		<div class="row">
-		  <div class="col-md-12 col-lg-6">
-			<div class="card card-chart">
-			  <div class="card-header">
-				<h2 class="card-title">Cognitive Performance by Category</h2>
-			  </div>
-			  <div class="card-body">
-				<canvas id="cognitiveChart" aria-label="Cognitive Performance Chart" role="img"></canvas>
-			  </div>
-			</div>
-		  </div>
-		  <div class="col-md-12 col-lg-6">
-			<div class="card card-chart">
-			  <div class="card-header">
-				<h2 class="card-title">User Progress Over Time</h2>
-			  </div>
-			  <div class="card-body">
-				<canvas id="progressChart" aria-label="User Progress Chart" role="img"></canvas>
-			  </div>
-			</div>
-		  </div>    
-		</div>
-  
-		<!-- Recent Users and Exercise Performance -->
-		<div class="row">
-		  <div class="col-md-6 d-flex">
-			<div class="card card-table flex-fill">
-			  <div class="card-header">
-				<h2 class="card-title">Recent Users</h2>
-			  </div>
-			  <div class="card-body">
-				<div class="table-responsive">
-				  <table class="table table-hover table-center mb-0">
-					<thead>
-					  <tr>
-						<th scope="col">User Name</th>
-						<th scope="col">Email</th>
-						<th scope="col">Last Active</th>
-						<th scope="col">Badges</th>
-					  </tr>
-					</thead>
-					<tbody>
-					  <tr *ngFor="let user of recentUsers">
-						<td>
-						  <div class="table-avatar">
-							<a routerLink="/admin/profile" class="avatar avatar-sm me-2">
-							  <img class="avatar-img rounded-circle" [src]="user.avatar" [alt]="user.name + ' profile picture'">
-							</a>
-							<a routerLink="/admin/profile">{{ user.name }}</a>
-						  </div>
-						</td>
-						<td>{{ user.email }}</td>
-						<td>{{ user.lastActive }}</td>
-						<td>
-						  <span *ngFor="let badge of user.badges" class="badge me-1" [ngClass]="'badge-' + badge.color">
-							{{ badge.name }}
-						  </span>
-						</td>
-					  </tr>
-					</tbody>
-				  </table>
-				</div>
-			  </div>
-			</div>
-		  </div>
-		  
-		  <div class="col-md-6 d-flex">
-			<div class="card card-table flex-fill">
-			  <div class="card-header">
-				<h2 class="card-title">Exercise Performance</h2>
-			  </div>
-			  <div class="card-body">
-				<div class="table-responsive">
-				  <table class="table table-hover table-center mb-0">
-					<thead>
-					  <tr>
-						<th scope="col">Exercise Type</th>
-						<th scope="col">Attempts</th>
-						<th scope="col">Avg Score</th>
-						<th scope="col">Improvement</th>
-					  </tr>
-					</thead>
-					<tbody>
-					  <tr *ngFor="let exercise of exercises">
-						<td>{{ exercise.type }}</td>
-						<td>{{ exercise.attempts | number }}</td>
-						<td>{{ exercise.avgScore }}%</td>
-						<td>
-						  <i class="fe fe-trending-up text-success me-1"></i>
-						  {{ exercise.improvement }}%
-						</td>
-					  </tr>
-					</tbody>
-				  </table>
-				</div>
-			  </div>
-			</div>
-		  </div>
-		</div>
-  
-		<!-- Badges Section -->
-		<div class="row">
-		  <div class="col-md-12">
-			<div class="card card-table">
-			  <div class="card-header">
-				<h2 class="card-title">Gamification Badges</h2>
-			  </div>
-			  <div class="card-body">
-				<div class="table-responsive">
-				  <table class="table table-hover table-center mb-0">
-					<thead>
-					  <tr>
-						<th scope="col">Badge</th>
-						<th scope="col">Description</th>
-						<th scope="col">Users Earned</th>
-						<th scope="col">Criteria</th>
-					  </tr>
-					</thead>
-					<tbody>
-					  <tr *ngFor="let badge of badges">
-						<td>
-						  <span class="badge me-1" [ngClass]="'badge-' + badge.color">
-							{{ badge.name }}
-						  </span>
-						</td>
-						<td>{{ badge.description }}</td>
-						<td>{{ badge.usersEarned | number }}</td>
-						<td>{{ badge.criteria }}</td>
-					  </tr>
-					</tbody>
-				  </table>
-				</div>
-			  </div>
-			</div>
-		  </div>
-		</div>
-	  </div>            
-	</main>
-	<!-- /Page Wrapper -->
-  </div>
-  <!-- /Main Wrapper -->
+    </div>
+  </main>
+</div>
