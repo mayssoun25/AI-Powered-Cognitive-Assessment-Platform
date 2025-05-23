@@ -1,5 +1,5 @@
 // dashboard.service.ts
-import { Injectable } from '@angular/core';
+import { Inject, Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { catchError, Observable, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -13,6 +13,7 @@ export class DashboardService {
     constructor(
       private http: HttpClient,
       private adminService: AdminService,
+      @Inject(Router)
       private router: Router  // Properly inject Router
 
     ) { }
