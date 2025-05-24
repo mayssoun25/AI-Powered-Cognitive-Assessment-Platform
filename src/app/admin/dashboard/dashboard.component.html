@@ -30,10 +30,10 @@
         <div class="page-header">
           <div class="row">
             <div class="col-sm-12">
-              <h1 class="page-title">Welcome to Cognitive Assessment Dashboard</h1>
+              <h1 class="page-title">Admin Dashboard</h1>
               <nav aria-label="breadcrumb">
                 <ol class="breadcrumb">
-                  <li class="breadcrumb-item active" aria-current="page">Dashboard</li>
+                  <li class="breadcrumb-item active" aria-current="page">Overview</li>
                 </ol>
               </nav>
             </div>
@@ -41,8 +41,28 @@
         </div>
         <!-- /Page Header -->
     
+        <!-- Time Range Selector -->
+        <div class="row mb-3">
+          <div class="col-md-12">
+            <div class="btn-group" role="group">
+              <button type="button" class="btn btn-outline-primary" 
+                [class.active]="timeRange === 'day'"
+                (click)="changeTimeRange('day')">Today</button>
+              <button type="button" class="btn btn-outline-primary" 
+                [class.active]="timeRange === 'week'"
+                (click)="changeTimeRange('week')">Week</button>
+              <button type="button" class="btn btn-outline-primary" 
+                [class.active]="timeRange === 'month'"
+                (click)="changeTimeRange('month')">Month</button>
+              <button type="button" class="btn btn-outline-primary" 
+                [class.active]="timeRange === 'year'"
+                (click)="changeTimeRange('year')">Year</button>
+            </div>
+          </div>
+        </div>
+    
+        <!-- Dashboard cards -->
         <div class="row">
-          <!-- Dashboard cards -->
           <div class="col-xl-3 col-sm-6 col-12" *ngFor="let stat of stats">
             <div class="card">
               <div class="card-body">
@@ -83,7 +103,7 @@
           <div class="col-md-6">
             <div class="card card-chart">
               <div class="card-header">
-                <h2 class="card-title">User Activity</h2>
+                <h2 class="card-title">Top Games Activity</h2>
               </div>
               <div class="card-body">
                 <canvas id="activityChart" aria-label="Activity Distribution Chart" role="img" height="300"></canvas>
@@ -97,7 +117,7 @@
           <div class="col-md-6">
             <div class="card card-chart">
               <div class="card-header">
-                <h2 class="card-title">User Growth</h2>
+                <h2 class="card-title">User Activity Over Time</h2>
               </div>
               <div class="card-body">
                 <canvas id="userGrowthChart" aria-label="User Growth Chart" role="img" height="300"></canvas>
@@ -107,28 +127,25 @@
           <div class="col-md-6">
             <div class="card card-chart">
               <div class="card-header">
-                <h2 class="card-title">Exercise Performance</h2>
+                <h2 class="card-title">Game Categories Performance</h2>
               </div>
               <div class="card-body">
                 <div class="table-responsive">
                   <table class="table table-hover table-center mb-0">
                     <thead>
                       <tr>
-                        <th scope="col">Exercise Type</th>
-                        <th scope="col">Attempts</th>
+                        <th scope="col">Category</th>
+                        <th scope="col">Games Played</th>
                         <th scope="col">Avg Score</th>
-                        <th scope="col">Improvement</th>
+                        <th scope="col">Best Score</th>
                       </tr>
                     </thead>
                     <tbody>
-                      <tr *ngFor="let exercise of exercises">
-                        <td>{{ exercise.type }}</td>
-                        <td>{{ exercise.attempts | number }}</td>
-                        <td>{{ exercise.avgScore }}%</td>
-                        <td>
-                          <i class="fe fe-trending-up text-success me-1"></i>
-                          {{ exercise.improvement }}%
-                        </td>
+                      <tr *ngFor="let stat of gameStats">
+                        <td>{{ stat.category }}</td>
+                        <td>{{ stat.totalPlayed | number }}</td>
+                        <td>{{ stat.averageScore | number:'1.0-1' }}%</td>
+                        <td>{{ stat.bestScore | number:'1.0-1' }}</td>
                       </tr>
                     </tbody>
                   </table>
@@ -143,36 +160,45 @@
           <div class="col-md-12">
             <div class="card card-table">
               <div class="card-header">
-                <h2 class="card-title">Recent Users</h2>
+                <h2 class="card-title">User Activities</h2>
               </div>
               <div class="card-body">
                 <div class="table-responsive">
                   <table class="table table-hover table-center mb-0">
                     <thead>
                       <tr>
-                        <th scope="col">User Name</th>
+                        <th scope="col">User</th>
                         <th scope="col">Email</th>
+                        <th scope="col">Type</th>
+                        <th scope="col">Games Played</th>
+                        <th scope="col">Avg Game Score</th>
+                        <th scope="col">Tests Taken</th>
                         <th scope="col">Last Active</th>
-                        <th scope="col">Badges</th>
                       </tr>
                     </thead>
                     <tbody>
-                      <tr *ngFor="let user of recentUsers">
+                      <tr *ngFor="let user of userActivities" (click)="viewUserDetails(user.id)" style="cursor: pointer;">
                         <td>
                           <div class="table-avatar">
-                            <a routerLink="/admin/profile" class="avatar avatar-sm me-2">
-                              <img class="avatar-img rounded-circle" [src]="user.avatar" [alt]="user.name + ' profile picture'">
-                            </a>
-                            <a routerLink="/admin/profile">{{ user.name }}</a>
+                            <span class="avatar avatar-sm me-2">
+                              <i class="fe fe-user"></i>
+                            </span>
+                            {{ user.name }}
                           </div>
                         </td>
                         <td>{{ user.email }}</td>
-                        <td>{{ user.lastActive }}</td>
                         <td>
-                          <span *ngFor="let badge of user.badges" class="badge me-1" [ngClass]="'badge-' + badge.color">
-                            {{ badge.name }}
+                          <span class="badge" [ngClass]="{
+                            'badge-primary': user.type === 'professional',
+                            'badge-info': user.type === 'patient'
+                          }">
+                            {{ user.type }}
                           </span>
                         </td>
+                        <td>{{ user.gamesPlayed | number }}</td>
+                        <td>{{ user.gameAvgScore | number:'1.0-1' }}%</td>
+                        <td>{{ user.testsTaken | number }}</td>
+                        <td>{{ user.lastActive || 'Never' }}</td>
                       </tr>
                     </tbody>
                   </table>
@@ -182,34 +208,30 @@
           </div>
         </div>
     
-        <!-- Badges Section -->
+        <!-- Recent Activities -->
         <div class="row mt-4">
           <div class="col-md-12">
             <div class="card card-table">
               <div class="card-header">
-                <h2 class="card-title">Gamification Badges</h2>
+                <h2 class="card-title">Recent Activities</h2>
               </div>
               <div class="card-body">
                 <div class="table-responsive">
                   <table class="table table-hover table-center mb-0">
                     <thead>
                       <tr>
-                        <th scope="col">Badge</th>
-                        <th scope="col">Description</th>
-                        <th scope="col">Users Earned</th>
-                        <th scope="col">Criteria</th>
+                        <th scope="col">User</th>
+                        <th scope="col">Activity</th>
+                        <th scope="col">Score</th>
+                        <th scope="col">Time</th>
                       </tr>
                     </thead>
                     <tbody>
-                      <tr *ngFor="let badge of badges">
-                        <td>
-                          <span class="badge me-1" [ngClass]="'badge-' + badge.color">
-                            {{ badge.name }}
-                          </span>
-                        </td>
-                        <td>{{ badge.description }}</td>
-                        <td>{{ badge.usersEarned | number }}</td>
-                        <td>{{ badge.criteria }}</td>
+                      <tr *ngFor="let activity of recentActivities">
+                        <td>{{ activity.user }}</td>
+                        <td>{{ activity.game }}</td>
+                        <td>{{ activity.score }}</td>
+                        <td>{{ activity.timestamp | date:'short' }}</td>
                       </tr>
                     </tbody>
                   </table>

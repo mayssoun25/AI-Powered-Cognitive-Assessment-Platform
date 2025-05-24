@@ -1,0 +1,205 @@
+<app-header></app-header>
+
+<div class="report-container">
+  <div class="report-header">
+    <h1>{{ reportData.sections?.header?.title || 'Cognitive Performance Report' }}</h1>
+    <p class="subtitle">{{ reportData.sections?.header?.subtitle || 'Personalized Analysis' }}</p>
+    <button mat-raised-button color="primary" (click)="generateReport()" [disabled]="isLoading">
+      <mat-icon *ngIf="isLoading" class="spin">autorenew</mat-icon>
+      {{ isLoading ? 'Generating Report...' : 'Generate New Report' }}
+    </button>
+    <p class="generated-at" *ngIf="reportData.sections?.header?.generated_at">
+      Generated on: {{ reportData.sections?.header?.generated_at }}
+    </p>
+  </div>
+
+  <div *ngIf="isLoading" class="loading-spinner">
+    <mat-spinner diameter="50"></mat-spinner>
+    <p>Analyzing your performance data...</p>
+  </div>
+
+  <div *ngIf="error" class="error-message mat-elevation-z2">
+    <mat-icon>error_outline</mat-icon>
+    <h3>Error Generating Report</h3>
+    <p>{{ error }}</p>
+    <button mat-stroked-button (click)="generateReport()">Try Again</button>
+  </div>
+
+  <div *ngIf="reportData.rawData && !isLoading" class="report-content">
+    <mat-tab-group [(selectedIndex)]="activeTabIndex" animationDuration="0ms">
+      <!-- Summary Tab -->
+      <mat-tab label="Summary">
+        <div class="tab-content">
+          <div *ngIf="reportData.sections?.aiAnalysis" class="ai-analysis mat-elevation-z2">
+            <h3><mat-icon>smart_toy</mat-icon> AI Analysis</h3>
+            <div [innerHTML]="reportData.sections?.aiAnalysis"></div>
+          </div>
+
+          <div *ngIf="!reportData.sections?.aiAnalysis" class="fallback-analysis mat-elevation-z2">
+            <h3><mat-icon>insights</mat-icon> Performance Overview</h3>
+            <p>{{ reportData.sections?.disclaimer }}</p>
+          </div>
+
+          <div class="action-plan mat-elevation-z2">
+            <h3><mat-icon>list_alt</mat-icon> Recommended Action Plan</h3>
+            <mat-list>
+              <mat-list-item *ngFor="let action of reportData.actionPlan">
+                <mat-icon matListItemIcon>arrow_right</mat-icon>
+                <div matListItemTitle>{{ action }}</div>
+              </mat-list-item>
+            </mat-list>
+          </div>
+        </div>
+      </mat-tab>
+
+      <!-- Detailed Metrics Tab -->
+      <mat-tab label="Detailed Metrics">
+        <div class="tab-content">
+          <!-- User Profile Section -->
+          <mat-card class="metric-section">
+            <mat-card-header>
+              <mat-icon matCardAvatar>person</mat-icon>
+              <mat-card-title>User Profile</mat-card-title>
+            </mat-card-header>
+            <mat-card-content>
+              <div class="profile-grid">
+                <div *ngFor="let item of reportData.metrics?.userProfile" class="profile-item mat-elevation-z1">
+                  <mat-icon>{{ item.icon }}</mat-icon>
+                  <span class="label">{{ item.label }}:</span>
+                  <span class="value">{{ item.value }}</span>
+                </div>
+              </div>
+            </mat-card-content>
+          </mat-card>
+
+          <!-- Performance Section -->
+          <mat-card class="metric-section">
+            <mat-card-header>
+              <mat-icon matCardAvatar>sports_esports</mat-icon>
+              <mat-card-title>Game Performance</mat-card-title>
+              <mat-card-subtitle>
+                Last 30 days - {{ reportData.metrics?.performance?.totalGames }} games played
+              </mat-card-subtitle>
+            </mat-card-header>
+            <mat-card-content>
+              <div class="category-grid">
+                <mat-card *ngFor="let category of reportData.metrics?.performance?.categories" class="category-card mat-elevation-z2">
+                  <mat-card-header>
+                    <div matCardAvatar class="category-icon">{{ category.icon }}</div>
+                    <mat-card-title>{{ category.name }}</mat-card-title>
+                  </mat-card-header>
+                  <mat-card-content>
+                    <div class="category-stats">
+                      <div class="stat">
+                        <span class="label">Games Played:</span>
+                        <span class="value">{{ category.gamesPlayed }}</span>
+                      </div>
+                      <div class="stat">
+                        <span class="label">Average Score:</span>
+                        <span class="value">{{ category.averageScore }}</span>
+                      </div>
+                      <div class="stat">
+                        <span class="label">Best Score:</span>
+                        <span class="value">{{ category.bestScore }}</span>
+                      </div>
+                      <div class="stat">
+                        <span class="label">Avg Time:</span>
+                        <span class="value">{{ category.averageTime }}</span>
+                      </div>
+                    </div>
+                  </mat-card-content>
+                </mat-card>
+              </div>
+
+              <h3 class="trends-title">Performance Trends</h3>
+              <div class="trends-grid">
+                <div *ngFor="let trend of reportData.metrics?.performance?.trends" class="trend-card mat-elevation-z1">
+                  <div class="trend-header">{{ trend.weekLabel }}</div>
+                  <div class="trend-value">{{ trend.scorePercentage }}</div>
+                  <div class="trend-label">Avg Score</div>
+                </div>
+              </div>
+            </mat-card-content>
+          </mat-card>
+
+          <!-- Test Results Section -->
+          <mat-card class="metric-section">
+            <mat-card-header>
+              <mat-icon matCardAvatar>psychology</mat-icon>
+              <mat-card-title>Test Results</mat-card-title>
+              <mat-card-subtitle>
+                Average Score: {{ reportData.metrics?.tests?.averageScore }}
+              </mat-card-subtitle>
+            </mat-card-header>
+            <mat-card-content>
+              <h3>Recent Tests</h3>
+              <table mat-table [dataSource]="reportData.metrics?.tests?.recentTests || []" class="test-table">
+                <ng-container matColumnDef="date">
+                  <th mat-header-cell *matHeaderCellDef>Date</th>
+                  <td mat-cell *matCellDef="let test">{{ test.date }}</td>
+                </ng-container>
+                <ng-container matColumnDef="type">
+                  <th mat-header-cell *matHeaderCellDef>Type</th>
+                  <td mat-cell *matCellDef="let test">
+                    <mat-icon>{{ test.icon }}</mat-icon> {{ test.type }}
+                  </td>
+                </ng-container>
+                <ng-container matColumnDef="score">
+                  <th mat-header-cell *matHeaderCellDef>Score</th>
+                  <td mat-cell *matCellDef="let test">{{ test.score }}</td>
+                </ng-container>
+
+                <tr mat-header-row *matHeaderRowDef="['date', 'type', 'score']"></tr>
+                <tr mat-row *matRowDef="let row; columns: ['date', 'type', 'score'];"></tr>
+              </table>
+            </mat-card-content>
+          </mat-card>
+
+          <!-- Strengths & Weaknesses Section -->
+          <mat-card class="metric-section">
+            <mat-card-header>
+              <mat-icon matCardAvatar>assessment</mat-icon>
+              <mat-card-title>Strengths & Weaknesses</mat-card-title>
+            </mat-card-header>
+            <mat-card-content>
+              <div class="sw-container">
+                <div class="strengths">
+                  <h3><mat-icon>thumb_up</mat-icon> Strengths</h3>
+                  <mat-list>
+                    <mat-list-item *ngFor="let strength of reportData.strengthsWeaknesses?.strengths">
+                      <div matListItemAvatar>{{ strength.icon }}</div>
+                      <div matListItemTitle>{{ strength.name }}</div>
+                      <div matListItemLine>Score: {{ strength.averageScore | number:'1.0-1' }}</div>
+                    </mat-list-item>
+                    <mat-list-item *ngIf="!reportData.strengthsWeaknesses?.strengths?.length">
+                      <div matListItemTitle>No significant strengths identified</div>
+                    </mat-list-item>
+                  </mat-list>
+                </div>
+
+                <div class="weaknesses">
+                  <h3><mat-icon>thumb_down</mat-icon> Areas for Improvement</h3>
+                  <mat-list>
+                    <mat-list-item *ngFor="let weakness of reportData.strengthsWeaknesses?.weaknesses">
+                      <div matListItemAvatar>{{ weakness.icon }}</div>
+                      <div matListItemTitle>{{ weakness.name }}</div>
+                      <div matListItemLine>Score: {{ weakness.averageScore | number:'1.0-1' }}</div>
+                      <div matListItemLine class="tip" *ngIf="weakness.tip">
+                        <mat-icon>lightbulb</mat-icon> {{ weakness.tip }}
+                      </div>
+                    </mat-list-item>
+                    <mat-list-item *ngIf="!reportData.strengthsWeaknesses?.weaknesses?.length">
+                      <div matListItemTitle>No significant weaknesses identified</div>
+                    </mat-list-item>
+                  </mat-list>
+                </div>
+              </div>
+            </mat-card-content>
+          </mat-card>
+        </div>
+      </mat-tab>
+    </mat-tab-group>
+  </div>
+</div>
+
+<app-footer></app-footer>

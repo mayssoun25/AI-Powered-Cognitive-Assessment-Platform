@@ -33,7 +33,7 @@ import { TestPageComponent } from './iq-test/test-page/test-page.component';
 import { RecommendationComponent } from './recommendation/recommendation.component';
 import { HealthProDashboardComponent } from './professional-dashboard/professional-dashboard.component';
 import { AddQuestionComponent } from './create-test/create-test.component';
-
+import { ReportComponent } from './generate-report/generate-report.component';
 // Export routes for potential standalone use
 export const appRoutes: Routes = [
   // Public routes
@@ -96,7 +96,7 @@ export const appRoutes: Routes = [
   { path: 'admin/profile', component: ProfileComponent },
   { path: 'admin/register', component: RegisterComponent },
   { path: 'healthprodashboard' , component: HealthProDashboardComponent},
- 
+  { path: 'generate-report', component: ReportComponent },
   // Fallback route (404 handling)
   { path: '**', redirectTo: 'admin/error-404' }
 ];

@@ -1,4 +1,3 @@
-// src/app/services/recommendation.service.ts
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -8,7 +7,7 @@ import { AuthService } from './login/auth.service';
   providedIn: 'root'
 })
 export class RecommendationService {
-  private apiUrl = 'http://localhost:5000/api'; // Update with your Flask API URL
+  private apiUrl = 'http://localhost:5000/api'; 
 
   constructor(private http: HttpClient, private authService: AuthService) {}
 

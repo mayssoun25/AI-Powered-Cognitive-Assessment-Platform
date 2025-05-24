@@ -4,7 +4,6 @@ import { FormsModule } from '@angular/forms';
 import { FooterComponent } from '../footer/footer.component';
 import { HeaderComponent } from '../header/header.component';
 import { HttpClient } from '@angular/common/http';
-import { environment } from '../../environments/environment';
 import { CognitiveGamesService } from '../cognitive-games/cognitive-games.service';
 
 

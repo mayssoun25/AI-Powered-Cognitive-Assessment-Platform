@@ -4,8 +4,11 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HeaderComponent } from '../header/header.component';
 import { SidebarComponent } from '../sidebar/sidebar.component';
-import { Chart } from 'chart.js';
-import { DashboardService } from '../dashboard/dashboard.service';
+import { Chart, registerables } from 'chart.js';
+import { DashboardService } from './../dashboard/dashboard.service';
+import { AuthService } from '../../login/auth.service';
+
+Chart.register(...registerables);
 
 interface DashboardStat {
   title: string;
@@ -16,42 +19,42 @@ interface DashboardStat {
   progressClass: string;
 }
 
-interface RecentUser {
+interface UserActivity {
+  id: string;
   name: string;
   email: string;
-  avatar: string;
+  createdAt: string;
   lastActive: string;
-  badges: { name: string; color: string }[];
-}
-
-interface Exercise {
+  status: string;
   type: string;
-  attempts: number;
-  avgScore: number;
-  improvement: number;
+  gamesPlayed: number;
+  gameAvgScore: number;
+  lastGame: string;
+  testsTaken: number;
+  testAvgScore: number;
+  lastTest: string;
 }
 
-interface Badge {
-  name: string;
-  description: string;
-  usersEarned: number;
-  criteria: string;
-  color: string;
+interface GameStat {
+  category: string;
+  totalPlayed: number;
+  uniqueUsers: number;
+  averageScore: number;
+  bestScore: number;
 }
 
-interface CognitiveChartData {
-  labels: string[];
-  data: number[];
+interface RecentActivity {
+  user: string;
+  game: string;
+  score: number;
+  timestamp: string;
 }
 
-interface ActivityChartData {
-  labels: string[];
-  series: { name: string; data: number[] }[];
-}
-
-interface UserGrowthData {
-  labels: string[];
-  data: number[];
+interface UserProgress {
+  date: string;
+  averageScore: number;
+  gamesPlayed: number;
+  categoriesPlayed: number;
 }
 
 @Component({
@@ -63,18 +66,21 @@ interface UserGrowthData {
 })
 export class DashboardComponent implements OnInit, OnDestroy {
   stats: DashboardStat[] = [];
-  recentUsers: RecentUser[] = [];
-  exercises: Exercise[] = [];
-  badges: Badge[] = [];
+  userActivities: UserActivity[] = [];
+  gameStats: GameStat[] = [];
+  recentActivities: RecentActivity[] = [];
+  userProgressData: UserProgress[] = [];
   isLoading = true;
   errorMessage: string | null = null;
   cognitiveChart: Chart | null = null;
   activityChart: Chart | null = null;
   userGrowthChart: Chart | null = null;
+  timeRange = 'month'; // Default time range
 
   constructor(
     private router: Router,
-    private dashboardService: DashboardService
+    private dashService: DashboardService,
+    private authService: AuthService
   ) { }
 
   ngOnInit(): void {
@@ -85,157 +91,154 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.isLoading = true;
     this.errorMessage = null;
 
-    // Load stats
-    this.dashboardService.getDashboardStats().subscribe({
+    // Load dashboard stats
+    this.dashService.getDashboardStats().subscribe({
+      
       next: (response: any) => {
-        const data = response.body?.stats || response.stats;
-        if (!data) {
-          throw new Error('Invalid stats data structure');
-        }
-
+        console.log('Raw API response:', response); 
+        const stats = response.stats;
         this.stats = [
           {
             title: 'Total Users',
-            count: data.total_users || 0,
+            count: stats.users.total || 0,
             icon: 'fe fe-users',
             iconClass: 'text-primary border-primary',
-            progress: 65,
+            progress: this.calculateProgress(stats.users.new_month, stats.users.total),
             progressClass: 'bg-primary'
           },
           {
-            title: 'Tests Completed',
-            count: data.tests_completed || 0,
+            title: 'Games Played',
+            count: stats.games.total || 0,
             icon: 'fe fe-activity',
-            iconClass: 'text-success',
-            progress: 75,
+            iconClass: 'text-success border-success',
+            progress: this.calculateProgress(stats.games.month, stats.games.total),
             progressClass: 'bg-success'
           },
           {
-            title: 'Badges Awarded',
-            count: data.badges_awarded || 0,
-            icon: 'fe fe-award',
+            title: 'Tests Taken',
+            count: stats.tests.total || 0,
+            icon: 'fe fe-clipboard',
             iconClass: 'text-danger border-danger',
-            progress: 45,
+            progress: this.calculateProgress(stats.tests.month, stats.tests.total),
             progressClass: 'bg-danger'
           },
           {
-            title: 'Average Improvement',
-            count: data.average_improvement || '0%',
-            icon: 'fe fe-trending-up',
+            title: 'Active Users',
+            count: stats.users.active || 0,
+            icon: 'fe fe-user-check',
             iconClass: 'text-warning border-warning',
-            progress: parseFloat(data.average_improvement) || 0,
+            progress: this.calculateProgress(stats.users.active, stats.users.total),
             progressClass: 'bg-warning'
           }
         ];
+
+        // Prepare data for cognitive performance chart
+        const cognitiveData = {
+          labels: stats.categories.map((cat: any) => this.formatCategoryName(cat.category)),
+          data: stats.categories.map((cat: any) => cat.average_score)
+        };
+        this.initCognitiveChart(cognitiveData);
+
+        // Format recent activities
+        this.recentActivities = stats.recent_activities;
       },
-      error: (err) => this.handleError(err, 'Failed to load dashboard statistics')
+      error: (err: any) => this.handleError(err, 'Failed to load dashboard statistics')
     });
 
-    // Load recent users
-    this.dashboardService.getRecentUsers().subscribe({
-      next: (data: any) => {
-        this.recentUsers = (data.users || []).map((user: any) => ({
-          name: user.name || 'Unknown',
-          email: user.email || '',
-          avatar: user.avatar || 'assets/dash/images/male-silhouette.jpg',
-          lastActive: user.lastActive ? new Date(user.lastActive).toLocaleString() : 'Never',
-          badges: user.badges || []
-        }));
-        this.initCharts();
-      },
-      error: (err) => this.handleError(err, 'Failed to load recent users')
-    });
-
-    // Load exercises
-    this.dashboardService.getExercisePerformance().subscribe({
-      next: (data: any) => {
-        this.exercises = (data.exercises || []).map((ex: any) => ({
-          type: ex.type ? ex.type.replace(/_/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase()) : 'Unknown',
-          attempts: ex.attempts || 0,
-          avgScore: ex.avgScore || 0,
-          improvement: ex.improvement || 0
+    // Load user activity data
+    this.dashService.getUserActivities().subscribe({
+      next: (response: any) => {
+        this.userActivities = response.users.map((user: any) => ({
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          createdAt: user.created_at,
+          lastActive: user.last_active,
+          status: user.status,
+          type: user.type,
+          gamesPlayed: user.games_played,
+          gameAvgScore: user.game_avg_score,
+          lastGame: user.last_game,
+          testsTaken: user.tests_taken,
+          testAvgScore: user.test_avg_score,
+          lastTest: user.last_test
         }));
       },
-      error: (err) => this.handleError(err, 'Failed to load exercise performance')
+      error: (err: any) => this.handleError(err, 'Failed to load user activities')
     });
 
-    // Load badges
-    this.dashboardService.getBadgesData().subscribe({
-      next: (data: any) => {
-        this.badges = (data.badges || []).map((badge: any) => ({
-          name: badge.name || 'Unknown',
-          description: badge.description || '',
-          usersEarned: badge.usersEarned || 0,
-          criteria: badge.criteria || '',
-          color: this.getRandomBadgeColor()
+    // Load game statistics
+    this.dashService.getGameStatistics(this.timeRange).subscribe({
+      next: (response: any) => {
+        this.gameStats = response.by_category.map((stat: any) => ({
+          category: this.formatCategoryName(stat.category),
+          totalPlayed: stat.total_played,
+          uniqueUsers: stat.unique_users,
+          averageScore: stat.average_score,
+          bestScore: stat.best_score
         }));
+
+        // Prepare data for activity chart
+        const activityData = {
+          labels: response.top_games.map((game: any) => game.game_type),
+          series: [{
+            name: 'Games Played',
+            data: response.top_games.map((game: any) => game.total_played)
+          }]
+        };
+        this.initActivityChart(activityData);
+      },
+      error: (err: any) => this.handleError(err, 'Failed to load game statistics')
+    });
+
+    // Load user progress data
+    this.dashService.getUserProgress(this.timeRange).subscribe({
+      next: (response: any) => {
+        this.userProgressData = response.data;
+        
+        // Prepare data for user growth chart
+        const growthData = {
+          labels: response.data.map((item: any) => item.date),
+          data: response.data.map((item: any) => item.games_played)
+        };
+        this.initUserGrowthChart(growthData);
+        
         this.isLoading = false;
       },
-      error: (err) => {
-        this.handleError(err, 'Failed to load badges data');
+      error: (err: any) => {
+        this.handleError(err, 'Failed to load user progress data');
         this.isLoading = false;
       }
     });
   }
 
+  private calculateProgress(current: number, total: number): number {
+    return total > 0 ? Math.round((current / total) * 100) : 0;
+  }
+
+  private formatCategoryName(category: string): string {
+    return category.split('_').map(word => 
+      word.charAt(0).toUpperCase() + word.slice(1)
+    ).join(' ');
+  }
+
   private handleError(error: any, defaultMessage: string): void {
     console.error('Dashboard error:', error);
-    this.errorMessage = error.message || defaultMessage;
-    this.isLoading = false;
     
     if (error.status === 401 || error.status === 403) {
-      this.router.navigate(['/admin/login']);
+      this.authService.logout();
+      this.router.navigate(['/admin/login2']);
+      return;
     }
+
+    this.errorMessage = error.error?.message || defaultMessage;
   }
 
-  private getRandomBadgeColor(): string {
-    const colors = ['primary', 'secondary', 'success', 'danger', 'warning', 'info', 'light', 'dark'];
-    return colors[Math.floor(Math.random() * colors.length)];
-  }
-
-  private initCharts(): void {
-    // Cognitive chart
-    this.dashboardService.getCognitiveChartData().subscribe({
-      next: (data: any) => {
-        this.initCognitiveChart({
-          labels: data.labels || [],
-          data: data.data || []
-        });
-      },
-      error: (err) => this.handleError(err, 'Failed to load cognitive performance data')
-    });
-
-    // Activity chart
-    this.dashboardService.getActivityDistribution().subscribe({
-      next: (data: any) => {
-        this.initActivityChart({
-          labels: data.labels || [],
-          series: data.series || []
-        });
-      },
-      error: (err) => this.handleError(err, 'Failed to load activity distribution data')
-    });
-
-    // User growth chart
-    this.dashboardService.getUserGrowthData().subscribe({
-      next: (data: any) => {
-        this.initUserGrowthChart({
-          labels: data.labels || [],
-          data: data.data || []
-        });
-      },
-      error: (err) => this.handleError(err, 'Failed to load user growth data')
-    });
-  }
-
-  private initCognitiveChart(data: CognitiveChartData): void {
+  private initCognitiveChart(data: { labels: string[], data: number[] }): void {
     this.destroyChart(this.cognitiveChart);
     
     const ctx = document.getElementById('cognitiveChart') as HTMLCanvasElement;
-    if (!ctx) {
-      console.warn('Cognitive chart canvas not found');
-      return;
-    }
+    if (!ctx) return;
 
     this.cognitiveChart = new Chart(ctx, {
       type: 'bar',
@@ -244,7 +247,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
         datasets: [{
           label: 'Average Score',
           data: data.data,
-          backgroundColor: 'rgba(54, 162, 235, 0.5)',
+          backgroundColor: 'rgba(54, 162, 235, 0.7)',
           borderColor: 'rgba(54, 162, 235, 1)',
           borderWidth: 1
         }]
@@ -271,8 +274,11 @@ export class DashboardComponent implements OnInit, OnDestroy {
           title: {
             display: true,
             text: 'Cognitive Performance by Category',
-            font: {
-              size: 16
+            font: { size: 16 }
+          },
+          tooltip: {
+            callbacks: {
+              label: (context) => `${context.dataset.label}: ${context.raw}%`
             }
           }
         }
@@ -280,75 +286,53 @@ export class DashboardComponent implements OnInit, OnDestroy {
     });
   }
 
-  private initActivityChart(data: ActivityChartData): void {
+  private initActivityChart(data: { labels: string[], series: { name: string, data: number[] }[] }): void {
     this.destroyChart(this.activityChart);
     
     const ctx = document.getElementById('activityChart') as HTMLCanvasElement;
-    if (!ctx) {
-      console.warn('Activity chart canvas not found');
-      return;
-    }
+    if (!ctx) return;
 
     this.activityChart = new Chart(ctx, {
-      type: 'line',
+      type: 'doughnut',
       data: {
         labels: data.labels,
-        datasets: data.series.map((series) => ({
+        datasets: data.series.map(series => ({
           label: series.name,
           data: series.data,
-          fill: true,
-          backgroundColor: this.getRandomColor(0.2),
-          borderColor: this.getRandomColor(1),
-          tension: 0.1
+          backgroundColor: this.generateChartColors(series.data.length),
+          borderWidth: 1
         }))
       },
       options: {
         responsive: true,
-        scales: {
-          y: {
-            beginAtZero: true,
-            title: {
-              display: true,
-              text: 'Activity Count'
-            }
-          },
-          x: {
-            title: {
-              display: true,
-              text: 'Time Period'
-            }
-          }
-        },
         plugins: {
           title: {
             display: true,
-            text: 'Activity Distribution Over Time',
-            font: {
-              size: 16
-            }
+            text: 'Top Games by Activity',
+            font: { size: 16 }
+          },
+          legend: {
+            position: 'right'
           }
         }
       }
     });
   }
 
-  private initUserGrowthChart(data: UserGrowthData): void {
+  private initUserGrowthChart(data: { labels: string[], data: number[] }): void {
     this.destroyChart(this.userGrowthChart);
     
     const ctx = document.getElementById('userGrowthChart') as HTMLCanvasElement;
-    if (!ctx) {
-      console.warn('User growth chart canvas not found');
-      return;
-    }
+    if (!ctx) return;
 
     this.userGrowthChart = new Chart(ctx, {
       type: 'line',
       data: {
         labels: data.labels,
         datasets: [{
-          label: 'New Users',
+          label: 'Games Played',
           data: data.data,
-          fill: false,
+          fill: true,
           backgroundColor: 'rgba(75, 192, 192, 0.2)',
           borderColor: 'rgba(75, 192, 192, 1)',
           borderWidth: 2,
@@ -362,27 +346,34 @@ export class DashboardComponent implements OnInit, OnDestroy {
             beginAtZero: true,
             title: {
               display: true,
-              text: 'Number of Users'
+              text: 'Number of Games'
             }
           },
           x: {
             title: {
               display: true,
-              text: 'Time Period'
+              text: 'Date'
             }
           }
         },
         plugins: {
           title: {
             display: true,
-            text: 'User Growth Over Time',
-            font: {
-              size: 16
-            }
+            text: 'User Activity Over Time',
+            font: { size: 16 }
           }
         }
       }
     });
+  }
+
+  private generateChartColors(count: number): string[] {
+    const colors = [];
+    for (let i = 0; i < count; i++) {
+      const hue = (i * 360 / count) % 360;
+      colors.push(`hsla(${hue}, 70%, 60%, 0.7)`);
+    }
+    return colors;
   }
 
   private destroyChart(chart: Chart | null): void {
@@ -391,25 +382,27 @@ export class DashboardComponent implements OnInit, OnDestroy {
     }
   }
 
-  private getRandomColor(alpha: number): string {
-    const r = Math.floor(Math.random() * 255);
-    const g = Math.floor(Math.random() * 255);
-    const b = Math.floor(Math.random() * 255);
-    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-  }
-
   handleSearch(searchTerm: string): void {
-    console.log('Search initiated for:', searchTerm);
     // Implement search functionality
+    console.log('Search initiated for:', searchTerm);
   }
 
   handleLogout(): void {
-    localStorage.removeItem('admin_token');
+    this.authService.logout();
     this.router.navigate(['/admin/login2']);
   }
 
   refreshData(): void {
     this.loadDashboardData();
+  }
+
+  changeTimeRange(range: string): void {
+    this.timeRange = range;
+    this.loadDashboardData();
+  }
+
+  viewUserDetails(userId: string): void {
+    this.router.navigate(['/admin/users', userId]);
   }
 
   ngOnDestroy(): void {
