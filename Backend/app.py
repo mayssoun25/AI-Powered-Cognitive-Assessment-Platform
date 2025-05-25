@@ -951,7 +951,8 @@ def get_specific_report(report_id):
             "success": False,
             "error": str(e)
         }), 500
-
+    
+    
 @app.route('/api/patients/reports', methods=['GET'])
 @jwt_required()
 def get_patient_reports():
@@ -959,7 +960,6 @@ def get_patient_reports():
     try:
         current_user_id = get_jwt_identity()
         
-        # Verify this is a patient
         current_user = mongo.db.users.find_one({"_id": ObjectId(current_user_id)})
         if not current_user or current_user.get('specialization') != 'Patient':
             return jsonify({"error": "Unauthorized - Patient access only"}), 403
@@ -993,13 +993,20 @@ def get_patient_reports():
 @app.route('/api/health/reports/<patient_id>', methods=['GET'])
 @jwt_required()
 def get_patient_reports_for_health_pro(patient_id):
-    """Get all reports for a specific patient (health professional access)"""
     try:
+        # Validate patient_id format
+        if not ObjectId.is_valid(patient_id):
+            return jsonify({"error": "Invalid patient ID format"}), 400
+            
         current_user_id = get_jwt_identity()
         
         # Verify health professional status
         current_user = mongo.db.users.find_one({"_id": ObjectId(current_user_id)})
-        if not current_user or current_user.get('specialization') not in ['Health Professional', 'Psychiatrist', 'Psychologist', 'Therapist']:
+        if not current_user:
+            return jsonify({"error": "User not found"}), 404
+            
+        allowed_roles = ['Health Professional', 'Psychiatrist', 'Psychologist', 'Therapist']
+        if current_user.get('specialization') not in allowed_roles:
             return jsonify({"error": "Unauthorized - Health professional access only"}), 403
 
         # Verify patient exists
@@ -1007,6 +1014,7 @@ def get_patient_reports_for_health_pro(patient_id):
         if not patient:
             return jsonify({"error": "Patient not found"}), 404
 
+        # Get reports
         reports = list(mongo.db.user_reports.find(
             {"user_id": ObjectId(patient_id)},
             sort=[("report_date", -1)]
@@ -1017,32 +1025,31 @@ def get_patient_reports_for_health_pro(patient_id):
             formatted_reports.append({
                 "id": str(report['_id']),
                 "report_date": report['report_date'].isoformat(),
-                "content": report.get('content', {}),
-                "source": report.get('source', 'fallback'),
-                "version": report.get('version', '1.0')
+                "summary": report.get('content', {}).get('summary', 'No summary available'),
+                "type": report.get('source', 'unknown')
             })
         
         return jsonify({
             "success": True,
-            "patient": {
-                "id": patient_id,
-                "name": f"{patient.get('firstName', '')} {patient.get('lastName', '')}"
-            },
             "reports": formatted_reports
         })
         
     except Exception as e:
-        logging.error(f"Error getting patient reports for health pro: {str(e)}")
+        logging.exception("Error in get_patient_reports_for_health_pro")
         return jsonify({
             "success": False,
-            "error": str(e)
+            "error": "Internal server error"
         }), 500
-
+    
 @app.route('/api/health/reports/generate/<patient_id>', methods=['POST'])
 @jwt_required()
 def generate_patient_report_for_health_pro(patient_id):
-    """Generate a new report for a patient (health professional access)"""
+    """Generate a new report with better error handling"""
     try:
+        # Validate inputs
+        if not ObjectId.is_valid(patient_id):
+            return jsonify({"error": "Invalid patient ID"}), 400
+            
         current_user_id = get_jwt_identity()
         
         # Verify health professional status
@@ -1055,11 +1062,16 @@ def generate_patient_report_for_health_pro(patient_id):
         if not patient:
             return jsonify({"error": "Patient not found"}), 404
 
-        # Generate the report (reusing your existing generate_user_report logic)
-        # We'll modify it slightly to accept a patient_id parameter
+        # Generate report data
         report_data = generate_report_data(patient_id)
         
-        # Save to database with additional metadata
+        if 'error' in report_data:
+            return jsonify({
+                "success": False,
+                "error": report_data['error']
+            }), 400
+        
+        # Create report record
         report_record = {
             "user_id": ObjectId(patient_id),
             "health_professional_id": ObjectId(current_user_id),
@@ -1073,81 +1085,83 @@ def generate_patient_report_for_health_pro(patient_id):
             }
         }
         
-        mongo.db.user_reports.insert_one(report_record)
-
+        # Insert and return response
+        result = mongo.db.user_reports.insert_one(report_record)
+        
         return jsonify({
             "success": True,
             "message": "Report generated successfully",
-            "report_id": str(report_record['_id'])
+            "report_id": str(result.inserted_id)
         })
 
     except Exception as e:
-        logging.error(f"Error generating patient report: {str(e)}")
+        logging.exception("Error in report generation")
         return jsonify({
             "success": False,
-            "error": str(e)
+            "error": "Internal server error during report generation",
+            "details": str(e)
         }), 500
 
 def generate_report_data(user_id):
-    """Reusable function to generate report data for any user"""
-    # This would contain your existing report generation logic from generate_user_report
-    # Modified to accept a user_id parameter instead of using get_jwt_identity()
-    
-    # Get user data
-    user = mongo.db.users.find_one({"_id": ObjectId(user_id)})
-    if not user:
-        raise ValueError("User not found")
+    """Generate report data with proper error handling"""
+    try:
+        # Get user data
+        user = mongo.db.users.find_one({"_id": ObjectId(user_id)})
+        if not user:
+            raise ValueError("User not found")
 
-    # Get game performance data
-    thirty_days_ago = datetime.utcnow() - timedelta(days=30)
-    game_history = list(mongo.db.game_records.find(
-        {"user_id": ObjectId(user_id), "timestamp": {"$gte": thirty_days_ago}},
-        sort=[("timestamp", -1)]
-    ))
-    
-    # Get test results
-    test_results = list(mongo.db.test_results.find(
-        {"user_id": ObjectId(user_id)},
-        sort=[("timestamp", -1)]
-    ))
-    
-    # Generate the report content
-    report_content = {
-        "sections": {
-            "header": {
-                "title": "Cognitive Performance Report",
-                "subtitle": "Generated for Health Professional Review",
-                "generated_at": datetime.utcnow().strftime("%Y-%m-%d %H:%M")
-            },
-            "user_profile": {
-                "name": f"{user.get('firstName', '')} {user.get('lastName', '')}",
-                "age": calculate_age(user.get('birthday')) if user.get('birthday') else "N/A",
-                "gender": user.get('gender', 'N/A'),
-                "specialization": user.get('specialization', 'N/A')
-            },
-            "performance": calculate_category_stats(game_history) if game_history else {},
-            "test_results": {
-                "average_iq": calculate_average_test_score(test_results) if test_results else 0,
-                "recent_tests": [{
-                    "date": t['timestamp'].strftime("%Y-%m-%d"),
-                    "type": t['test_type'],
-                    "score": t['score']
-                } for t in test_results[:3]] if test_results else []
-            },
-            "disclaimer": "This report is generated automatically. Consult a professional for clinical interpretation."
+        # Get game performance data with safe defaults
+        thirty_days_ago = datetime.utcnow() - timedelta(days=30)
+        game_history = list(mongo.db.game_records.find(
+            {"user_id": ObjectId(user_id), "timestamp": {"$gte": thirty_days_ago}},
+            sort=[("timestamp", -1)]
+        )) or []  # Default to empty list if no results
+        
+        # Get test results with safe defaults
+        test_results = list(mongo.db.test_results.find(
+            {"user_id": ObjectId(user_id)},
+            sort=[("timestamp", -1)]
+        )) or []  # Default to empty list if no results
+        
+        # Generate the report content with safe data access
+        report_content = {
+            "sections": {
+                "header": {
+                    "title": "Cognitive Performance Report",
+                    "subtitle": "Generated for Health Professional Review",
+                    "generated_at": datetime.utcnow().strftime("%Y-%m-%d %H:%M")
+                },
+                "user_profile": {
+                    "name": f"{user.get('firstName', '')} {user.get('lastName', '')}",
+                    "age": calculate_age(user.get('birthday')) if user.get('birthday') else "N/A",
+                    "gender": user.get('gender', 'N/A'),
+                    "specialization": user.get('specialization', 'N/A')
+                },
+                "performance": calculate_category_stats(game_history) if game_history else {
+                    "error": "No game performance data available",
+                    "games_played": 0
+                },
+                "test_results": {
+                    "average_iq": calculate_average_test_score(test_results) if test_results else 0,
+                    "recent_tests": [{
+                        "date": t['timestamp'].strftime("%Y-%m-%d"),
+                        "type": t.get('test_type', 'unknown'),
+                        "score": t.get('score', 0)
+                    } for t in test_results[:3]] if test_results else []
+                },
+                "disclaimer": "This report is generated automatically. Consult a professional for clinical interpretation."
+            }
         }
-    }
+        
+        return report_content
+        
+    except Exception as e:
+        logging.error(f"Error generating report data: {str(e)}")
+        return {
+            "error": str(e),
+            "user_id": str(user_id)
+        }
     
-    # Add AI analysis if configured
-    if app.config.get('DEEPSEEK_API_KEY') and app.config.get('DEEPSEEK_API_URL'):
-        try:
-            ai_content = generate_ai_report(report_content)
-            report_content["sections"]["ai_analysis"] = ai_content
-        except Exception as ai_error:
-            logging.warning(f"AI generation failed: {str(ai_error)}")
-            report_content["sections"]["local_analysis"] = generate_fallback_report(report_content)
-    
-    return report_content
 
 @app.route('/')
 def home():

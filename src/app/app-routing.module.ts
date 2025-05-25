@@ -34,6 +34,8 @@ import { RecommendationComponent } from './recommendation/recommendation.compone
 import { HealthProDashboardComponent } from './professional-dashboard/professional-dashboard.component';
 import { AddQuestionComponent } from './create-test/create-test.component';
 import { ReportComponent } from './generate-report/generate-report.component';
+import { ReportListComponent } from './report-list/report-list.component';
+
 // Export routes for potential standalone use
 export const appRoutes: Routes = [
   // Public routes
@@ -97,6 +99,7 @@ export const appRoutes: Routes = [
   { path: 'admin/register', component: RegisterComponent },
   { path: 'healthprodashboard' , component: HealthProDashboardComponent},
   { path: 'generate-report', component: ReportComponent },
+  { path : 'report-list', component: ReportListComponent },
   // Fallback route (404 handling)
   { path: '**', redirectTo: 'admin/error-404' }
 ];
