@@ -61,6 +61,19 @@ getAuthHeaders(): HttpHeaders {
   });
 }
 
+isHealthProfessional(): boolean {
+  const user = this.getCurrentUser();
+  if (!user) return false;
+
+  const allowedRoles = [
+    'Health Professional', 
+    'Psychiatrist',
+    'Psychologist', 
+    'Therapist'
+  ];
+  return allowedRoles.includes((user as any).specialization || (user as any).role || '');
+}
+
 
   private loadInitialUser(): void {
     const userJson = localStorage.getItem('user');

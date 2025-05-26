@@ -1,7 +1,7 @@
 <app-header></app-header>
 <div class="reports-container">
   <div class="header">
-    <h1>Patient Reports</h1>
+    <h1>Health Professional Reports</h1>
     <h2>{{ patientName }}</h2>
     <button mat-raised-button color="primary" (click)="generateNewReport()" [disabled]="isGeneratingReport">
       <span *ngIf="!isGeneratingReport">Generate New Report</span>
@@ -10,68 +10,80 @@
   </div>
 
   <div class="content">
-    <div class="reports-list" *ngIf="!isLoading">
-      <mat-card *ngFor="let report of reports" 
-                [class.selected]="selectedReport?.id === report.id"
-                (click)="selectReport(report)">
-        <mat-card-header>
-          <mat-card-title>{{ report.source | titlecase }} Report</mat-card-title>
-          <mat-card-subtitle>{{ formatDate(report.report_date) }}</mat-card-subtitle>
-        </mat-card-header>
-        <mat-card-content>
-          <p>Version: {{ report.version }}</p>
-          <p *ngIf="report.content?.sections?.ai_analysis as analysis" class="preview-text">
-            {{ analysis}}
-          </p>
-        </mat-card-content>
-      </mat-card>
+    <!-- Reports List Section -->
+<div class="reports-list" *ngIf="!isLoading">
+  <ng-container *ngIf="reports.length > 0; else noReportsTemplate">
+    <mat-card *ngFor="let report of reports" (click)="viewReportDetails(report._id)">
+      <mat-card-header>
+        <mat-card-title>{{ report.shortSummary }}</mat-card-title>
+        <mat-card-subtitle>
+          {{ report.formattedDate || 'No date available' }}
+        </mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <p>Status: {{ report?.metadata?.status || 'Unknown' }}</p>
+        <p class="preview-text">
+          {{ report?.report_data?.sections?.header?.subtitle || 'No description available' }}
+        </p>
+      </mat-card-content>
+    </mat-card>
+  </ng-container>
 
-      <div *ngIf="reports.length === 0" class="no-reports">
-        <mat-icon>info</mat-icon>
-        <p>No reports available for this patient</p>
-      </div>
+  <ng-template #noReportsTemplate>
+    <div class="no-reports">
+      <mat-icon>info</mat-icon>
+      <h3>No Reports Available</h3>
+      <p>This patient doesn't have any reports yet</p>
+      <button mat-raised-button color="primary" (click)="generateNewReport()">
+        Generate First Report
+      </button>
     </div>
+  </ng-template>
+</div>
 
+    <!-- Report Details Section -->
     <div class="report-details" *ngIf="selectedReport && !isLoading">
       <div class="report-header">
-        <h2>{{ selectedReport.source | titlecase }} Report</h2>
-        <span class="report-date">{{ formatDate(selectedReport.report_date) }}</span>
-        <span class="report-version">Version: {{ selectedReport.version }}</span>
+        <h2>{{ selectedReport.report_data?.sections?.header?.title || 'Untitled Report' }}</h2>
+        <span class="report-date">{{ formatDate(selectedReport.created_at || '') }}</span>
+        <span class="report-version">Version: {{ selectedReport.metadata.version || 'N/A' }}</span>
       </div>
 
       <mat-tab-group>
+        <!-- Summary Tab -->
         <mat-tab label="Summary">
           <div class="tab-content">
-            <div *ngIf="selectedReport.content?.sections?.header" class="section">
-              <h3>{{ selectedReport.content.sections.header.title }}</h3>
-              <p class="subtitle">{{ selectedReport.content.sections.header.subtitle }}</p>
-              <p class="generated-date">Generated: {{ selectedReport.content.sections.header.generated_at | date:'medium' }}</p>
+            <div class="section">
+              <h3>{{ selectedReport.report_data?.sections?.header?.title || 'Untitled Report' }}</h3>
+              <p class="subtitle">{{ selectedReport.report_data?.sections?.header?.subtitle || '' }}</p>
+              <p class="generated-date">
+                Generated: {{ selectedReport.report_data?.sections?.header?.generated_at ? (selectedReport.report_data?.sections?.header?.generated_at | date:'medium') : 'Date not available' }}
+              </p>
             </div>
 
-            <div *ngIf="selectedReport.content?.sections?.user_profile" class="section profile-section">
+            <div *ngIf="selectedReport?.report_data?.sections?.user_profile" class="section profile-section">
               <h4>Patient Profile</h4>
               <div class="profile-grid">
-                <div><strong>Name:</strong> {{ selectedReport.content.sections.user_profile.name }}</div>
-                <div><strong>Age:</strong> {{ selectedReport.content.sections.user_profile.age }}</div>
-                <div><strong>Gender:</strong> {{ selectedReport.content.sections.user_profile.gender }}</div>
-                <div><strong>Specialization:</strong> {{ selectedReport.content.sections.user_profile.specialization }}</div>
+                <div><strong>Name:</strong> {{ selectedReport.report_data?.sections?.user_profile?.name || 'N/A' }}</div>
+                <div><strong>Age:</strong> {{ selectedReport.report_data?.sections?.user_profile?.age || 'N/A' }}</div>
+                <div><strong>Gender:</strong> {{ selectedReport.report_data?.sections?.user_profile?.gender || 'N/A' }}</div>
               </div>
             </div>
 
-            <div *ngIf="selectedReport.content?.sections?.performance" class="section performance-section">
+            <div *ngIf="selectedReport?.report_data?.sections?.performance" class="section performance-section">
               <h4>Performance Metrics</h4>
-              <div *ngIf="!selectedReport.content.sections.performance.error; else noPerformanceData">
-                <div class="performance-grid">
-                  <div *ngFor="let category of objectKeys(selectedReport.content.sections.performance)" class="metric-card">
+              <div *ngIf="!selectedReport?.report_data?.sections?.performance?.error; else noPerformanceData">
+                <div *ngIf="getObjectKeys(selectedReport?.report_data?.sections?.performance || {}).length > 0; else noPerformanceData" class="performance-grid">
+                  <div *ngFor="let category of getObjectKeys(selectedReport?.report_data?.sections?.performance || {})" class="metric-card">
                     <h5>{{ category | titlecase }}</h5>
                     <div class="metric-value">
                       <mat-icon>score</mat-icon>
-                      <span>{{ selectedReport.content.sections.performance[category].average_score | number:'1.1-1' }}</span>
+                      <span>{{ (selectedReport.report_data?.sections?.performance[category]?.average_score | number:'1.1-1') || '0.0' }}</span>
                     </div>
                     <div class="metric-label">Average Score</div>
                     <div class="metric-value">
                       <mat-icon>repeat</mat-icon>
-                      <span>{{ selectedReport.content.sections.performance[category].total_attempts }}</span>
+                      <span>{{ selectedReport.report_data?.sections?.performance[category]?.total_attempts || '0' }}</span>
                     </div>
                     <div class="metric-label">Total Attempts</div>
                   </div>
@@ -84,53 +96,71 @@
           </div>
         </mat-tab>
 
+        <!-- Test Results Tab -->
         <mat-tab label="Test Results">
           <div class="tab-content">
-            <div *ngIf="selectedReport.content?.sections?.test_results" class="section test-results">
+            <div *ngIf="selectedReport?.report_data?.sections?.test_results" class="section test-results">
               <h4>Test Results Overview</h4>
               <div class="iq-score">
                 <div class="score-value">
-                  {{ selectedReport.content.sections.test_results.average_iq }}
+                  {{ selectedReport.report_data?.sections?.test_results.average_iq || 'N/A' }}
                 </div>
                 <div class="score-label">Average IQ Score</div>
               </div>
               
               <h5>Recent Tests</h5>
               <mat-list class="test-list">
-                <mat-list-item *ngFor="let test of selectedReport.content.sections.test_results.recent_tests" class="test-item">
+                <mat-list-item *ngFor="let test of selectedReport?.report_data?.sections?.test_results?.recent_tests || []" class="test-item">
                   <mat-icon matListItemIcon>assignment</mat-icon>
-                  <div matListItemTitle>{{ test.type | titlecase }}</div>
+                  <div matListItemTitle>{{ test?.type ? (test.type | titlecase) : 'Unknown Test' }}</div>
                   <div matListItemLine>
-                    <span class="test-date">{{ test.date | date }}</span>
-                    <span class="test-score">Score: {{ test.score }}</span>
+                    <span class="test-date">{{ test?.date || 'No date' }}</span>
+                    <span class="test-score">Score: {{ test?.score || 'N/A' }}</span>
                   </div>
+                </mat-list-item>
+                <mat-list-item *ngIf="(selectedReport?.report_data?.sections?.test_results?.recent_tests?.length || 0) === 0">
+                  <div matListItemTitle>No recent tests available</div>
                 </mat-list-item>
               </mat-list>
             </div>
           </div>
         </mat-tab>
 
-        <mat-tab label="Full Analysis" *ngIf="selectedReport.content?.sections?.ai_analysis || selectedReport.content?.sections?.local_analysis">
+        <!-- Professional Notes Tab -->
+        <mat-tab label="Professional Notes">
           <div class="tab-content">
-            <div class="section analysis-section">
-              <h4>Comprehensive Analysis</h4>
-              <div *ngIf="selectedReport.content.sections.ai_analysis" class="analysis-content">
-                {{ selectedReport.content.sections.ai_analysis }}
+            <div class="section notes-section">
+              <h4>Health Professional Notes</h4>
+              <div *ngIf="selectedReport?.hp_notes; else noNotes">
+                <p class="notes-content">{{ selectedReport.hp_notes }}</p>
               </div>
-              <div *ngIf="!selectedReport.content.sections.ai_analysis && selectedReport.content.sections.local_analysis" class="analysis-content">
-                {{ selectedReport.content.sections.local_analysis }}
+              <ng-template #noNotes>
+                <p class="no-notes">No professional notes added yet</p>
+              </ng-template>
+              
+              <div class="notes-editor">
+                <mat-form-field appearance="outline" class="full-width">
+                  <mat-label>Add your notes</mat-label>
+                  <textarea matInput [(ngModel)]="this['newNotes']" placeholder="Enter your professional observations"></textarea>
+                </mat-form-field>
+                <button mat-raised-button color="primary" (click)="addNotesToReport(this['newNotes'])" [disabled]="!this['newNotes']">
+                  Save Notes
+                </button>
               </div>
             </div>
           </div>
         </mat-tab>
       </mat-tab-group>
 
-      <div *ngIf="selectedReport.content?.sections?.disclaimer" class="disclaimer">
+
+      <div *ngIf="selectedReport.report_data?.sections?.disclaimer" class="disclaimer">
         <mat-icon>info</mat-icon>
-        <p>{{ selectedReport.content.sections.disclaimer }}</p>
+        <p>{{ selectedReport.report_data?.sections?.disclaimer }}</p>
       </div>
+      
     </div>
 
+    <!-- Loading Spinner -->
     <div *ngIf="isLoading" class="loading-spinner">
       <mat-spinner diameter="50"></mat-spinner>
       <p>Loading reports...</p>

@@ -2,28 +2,59 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders, HttpErrorResponse } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { catchError, map, tap } from 'rxjs/operators';
 import { AuthService } from '../login/auth.service';
+import { MatSnackBar } from '@angular/material/snack-bar';
 
-interface PatientReport {
-  id: string;
-  report_date: string;
-  content: any;
-  source: string;
-  version: string;
+// Define UserProfile interface if not imported from elsewhere
+export interface UserProfile {
+  name?: string;
+  age?: number;
+  gender?: string;
+  // Add other relevant fields as needed
 }
 
-interface PatientInfo {
-  id: string;
-  name: string;
-}
+export interface HealthProReport {
+shortSummary: any;
+  _id: string;
+  patient_id: string;
+  hp_id: string;
+  created_at: string;
+  last_updated: string;
+   report_data?: {  // Make optional
+    sections?: {   // Make optional
+      header?: {
+        title?: string;
+        subtitle?: string;
+        generated_at?: string;
+      };
+      user_profile?: UserProfile;
+      performance?: any;
+      test_results?: any;
+      disclaimer?: string;
 
-interface ReportListResponse {
+    };
+
+  };
+  metadata: {
+    source: string;
+    version: string;
+    status: string;
+  };
+  hp_notes?: string;
+  formattedDate?: string;
+
+}
+export interface HealthProReportDetailResponse {
   success: boolean;
-  patient: PatientInfo;
-  reports: PatientReport[];
+  report: HealthProReport;
 }
 
+export interface ReportListResponse {
+  success: boolean;
+  count: number;
+  reports: HealthProReport[];
+}
 interface GenerateReportResponse {
   success: boolean;
   message: string;
@@ -34,22 +65,30 @@ interface GenerateReportResponse {
   providedIn: 'root'
 })
 export class ReportService {
-  [x: string]: any;
   private apiUrl = 'http://localhost:5000/api';
 
-  constructor(private http: HttpClient, private authService: AuthService) {}
+  constructor(
+    private http: HttpClient,
+    private authService: AuthService,
+    private snackBar: MatSnackBar
+  ) {}
 
-  private getHeaders(): HttpHeaders {
-    const token = this.authService.getToken();
-    if (!token) {
-      console.error('No authentication token found');
-      throw new Error('Authentication required');
-    }
-    return new HttpHeaders({
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${token}`
-    });
+private getProfessionalHeaders(): HttpHeaders {
+  const token = this.authService.getToken();
+  if (!token) {
+    throw new Error('No authentication token found');
   }
+
+  if (!this.authService.isHealthProfessional()) {
+    throw new Error('Professional privileges required');
+  }
+
+  return new HttpHeaders({
+    'Content-Type': 'application/json',
+    'Authorization': `Bearer ${token}`
+  });
+}
+
 
   private handleError(error: HttpErrorResponse) {
     let errorMessage = 'An unknown error occurred';
@@ -65,65 +104,123 @@ export class ReportService {
     return throwError(() => new Error(errorMessage));
   }
 
-  getPatientReports(patientId: string): Observable<any> {
-  const normalizedId = this.normalizeId(patientId);
-  if (!this.isValidObjectId(normalizedId)) {
-    return throwError(() => new Error(`Invalid patient ID format: ${patientId}`));
-  }
-  
-  return this.http.get<any>(
-    `${this.apiUrl}/health/reports/${normalizedId}`,
-    { 
-      headers: this.getHeaders(),
-      withCredentials: true  // Important for CORS with credentials
+  private handleHealthProError(error: HttpErrorResponse) {
+    let userMessage = 'Health professional report operation failed';
+    
+    if (error.error?.error) {
+      userMessage = error.error.error;
+    } else if (error.status === 403) {
+      userMessage = 'Unauthorized - Health professional access required';
+    } else if (error.status === 404) {
+      userMessage = 'Report not found';
     }
-  ).pipe(
+    
+    console.error('Health Pro Report Error:', {
+      message: userMessage,
+      status: error.status,
+      details: error.error?.details
+    });
+    
+    return throwError(() => new Error(userMessage));
+  }
+
+  getHealthProReports(patientId: string): Observable<ReportListResponse> {
+  if (!this.isValidObjectId(patientId)) {
+    return throwError(() => new Error('Invalid patient ID format'));
+  }
+
+  return this.http.get<ReportListResponse>(
+    `${this.apiUrl}/health/reports/list/${patientId}`,
+ { 
+      headers: this.getProfessionalHeaders(),
+      withCredentials: true  // Important for cookies/sessions
+    }  ).pipe(
+    map(response => {
+      // Validate response structure
+      if (!response || 
+          typeof response.success !== 'boolean' || 
+          !Array.isArray(response.reports)) {
+        throw new Error('Invalid response format from server');
+      }
+      return response;
+    }),
     catchError(this.handleError)
   );
 }
 
+  getHealthProReportDetails(reportId: string): Observable<HealthProReportDetailResponse> {
+    if (!this.isValidObjectId(reportId)) {
+      return throwError(() => new Error('Invalid report ID format'));
+    }
 
-  generateReport(patientId: string): Observable<GenerateReportResponse> {
-  if (!patientId || !this.isValidObjectId(patientId)) {
-    return throwError(() => new Error('Invalid patient ID format'));
+    return this.http.get<HealthProReportDetailResponse>(
+      `${this.apiUrl}/health/reports/detail/${reportId}`,
+      { 
+        headers: this.getProfessionalHeaders(),
+        withCredentials: true
+      }
+    ).pipe(
+      catchError(this.handleHealthProError)
+    );
   }
 
-  return this.http.post<GenerateReportResponse>(
-    `${this.apiUrl}/health/reports/generate/${patientId}`,
-    {},
-    { 
-      headers: this.getHeaders(),
-      withCredentials: true
+  generateHealthProReport(patientId: string): Observable<GenerateReportResponse> {
+    if (!this.isValidObjectId(patientId)) {
+      return throwError(() => new Error('Invalid patient ID format'));
     }
-  ).pipe(
-    catchError((error) => {
-      let userMessage = 'Failed to generate report';
-      
-      if (error.error?.error) {
-        userMessage = error.error.error;
-      } else if (error.status === 500) {
-        userMessage = 'Server error during report generation';
+
+    return this.http.post<GenerateReportResponse>(
+      `${this.apiUrl}/health/reports/generate/${patientId}`,
+      {},
+      { 
+        headers: this.getProfessionalHeaders(),
+        withCredentials: true
       }
-      
-      this['snackBar'].open(userMessage, 'Close', { duration: 5000 });
-      return throwError(() => new Error(userMessage));
-    })
-  );
-}
+    ).pipe(
+      catchError(this.handleHealthProError)
+    );
+  }
 
-isValidObjectId(id: string): boolean {
+  addHealthProNotes(reportId: string, notes: string): Observable<{success: boolean}> {
+    if (!this.isValidObjectId(reportId)) {
+      return throwError(() => new Error('Invalid report ID format'));
+    }
+
+    return this.http.patch<{success: boolean}>(
+      `${this.apiUrl}/health/reports/notes/${reportId}`,
+      { notes },
+      { 
+        headers: this.getProfessionalHeaders(),
+        withCredentials: true
+      }
+    ).pipe(
+      catchError(this.handleHealthProError)
+    );
+  }
+
+  normalizeId(id: string): string {
+    return id.replace(/^patient-/, '').trim();
+  }
+
+ isValidObjectId(id: string): boolean {
   if (!id) return false;
-  
-  // TEMPORARY: Accept any non-empty string for debugging
-  console.log('Validating ID:', id, 'Length:', id.length);
-  return true; // <- Remove this after debugging
-  
-  // Permanent solution (use after debugging)
-  // return /^[0-9a-fA-F]{24}$/.test(id);
+  return /^[0-9a-fA-F]{24}$/.test(id);
 }
 
-normalizeId(id: string): string {
-  // Handle cases where ID might come with prefixes
-  return id.replace(/^patient-/, '').trim();
-}
+  // Maintain backward compatibility with existing patient reports
+  getPatientReports(patientId: string): Observable<any> {
+    if (!this.isValidObjectId(patientId)) {
+      return throwError(() => new Error('Invalid patient ID format'));
+    }
+
+    return this.http.get<any>(
+      `${this.apiUrl}/patients/reports/${patientId}`,
+      { 
+        headers: this.getProfessionalHeaders(),
+        withCredentials: true
+      }
+    ).pipe(
+      catchError(this.handleError)
+    );
+  }
 }

@@ -951,7 +951,110 @@ def get_specific_report(report_id):
             "success": False,
             "error": str(e)
         }), 500
-    
+
+@app.route('/api/health/reports/detail/<report_id>', methods=['GET'])
+@jwt_required()
+def get_health_pro_report_detail(report_id):
+    """Get full report from health_pro_reports collection"""
+    try:
+        # Verify requester is health professional
+        current_user = mongo.db.users.find_one(
+            {"_id": ObjectId(get_jwt_identity())}
+        )
+        if not current_user or current_user.get('role') != 'Health Professional':
+            return jsonify({"error": "Professional access required"}), 403
+
+        report = mongo.db.health_pro_reports.find_one(
+            {"_id": ObjectId(report_id)}
+        )
+
+        if not report:
+            return jsonify({"error": "Report not found"}), 404
+
+        # Convert ObjectId and datetime for JSON serialization
+        report['_id'] = str(report['_id'])
+        report['patient_id'] = str(report['patient_id'])
+        report['hp_id'] = str(report['hp_id'])
+        report['created_at'] = report['created_at'].isoformat()
+        report['last_updated'] = report['last_updated'].isoformat()
+
+        return jsonify({
+            "success": True,
+            "report": report
+        })
+
+    except Exception as e:
+        logging.error(f"Detailed report access failed: {str(e)}")
+        return jsonify({
+            "success": False,
+            "error": "Failed to retrieve report details"
+        }), 500
+   
+@app.route('/api/health/reports/list/<patient_id>', methods=['GET'])
+@jwt_required()
+def get_health_pro_reports(patient_id):
+    """Get reports from health_pro_reports collection"""
+    try:
+        # Validate health professional access
+        current_user = mongo.db.users.find_one(
+            {"_id": ObjectId(get_jwt_identity())}
+        )
+        if not current_user or current_user.get('specialization') not in ['Health Professional', 'Psychiatrist']:
+            return jsonify({"error": "Unauthorized access"}), 403
+
+        # Verify patient exists first
+        patient = mongo.db.users.find_one({"_id": ObjectId(patient_id)})
+        if not patient:
+            return jsonify({"error": "Patient not found"}), 404
+
+        reports = list(mongo.db.health_pro_reports.find(
+            {"patient_id": ObjectId(patient_id)},
+            sort=[("created_at", -1)]
+        ).limit(50))  # Prevent overload
+
+        if not reports:
+            return jsonify({
+                "success": True,
+                "count": 0,
+                "message": "No reports found for this patient",
+                "reports": []
+            })
+
+        # Format response with complete report data
+        formatted = []
+        for r in reports:
+            try:
+                formatted.append({
+                    "_id": str(r['_id']),
+                    "patient_id": str(r['patient_id']),
+                    "hp_id": str(r['hp_id']),
+                    "created_at": r['created_at'].isoformat(),
+                    "last_updated": r['last_updated'].isoformat(),
+                    "report_data": r.get('report_data', {}),
+                    "metadata": r.get('metadata', {
+                        "source": "unknown",
+                        "version": "1.0",
+                        "status": "unknown"
+                    }),
+                    "hp_notes": r.get('hp_notes', '')
+                })
+            except Exception as e:
+                logging.error(f"Error formatting report {r['_id']}: {str(e)}")
+                continue
+
+        return jsonify({
+            "success": True,
+            "count": len(formatted),
+            "reports": formatted
+        })
+
+    except Exception as e:
+        logging.error(f"Failed to fetch health pro reports: {str(e)}", exc_info=True)
+        return jsonify({
+            "success": False,
+            "error": "Report retrieval failed",
+            "details": str(e)
+        }), 500
     
 @app.route('/api/patients/reports', methods=['GET'])
 @jwt_required()
@@ -989,6 +1092,8 @@ def get_patient_reports():
             "success": False,
             "error": str(e)
         }), 500
+
+
 
 @app.route('/api/health/reports/<patient_id>', methods=['GET'])
 @jwt_required()
@@ -1044,7 +1149,7 @@ def get_patient_reports_for_health_pro(patient_id):
 @app.route('/api/health/reports/generate/<patient_id>', methods=['POST'])
 @jwt_required()
 def generate_patient_report_for_health_pro(patient_id):
-    """Generate a new report with better error handling"""
+    """Generate a new report in the health_pro_reports collection"""
     try:
         # Validate inputs
         if not ObjectId.is_valid(patient_id):
@@ -1071,35 +1176,45 @@ def generate_patient_report_for_health_pro(patient_id):
                 "error": report_data['error']
             }), 400
         
-        # Create report record
+       # Create report record with additional metadata
         report_record = {
-            "user_id": ObjectId(patient_id),
-            "health_professional_id": ObjectId(current_user_id),
-            "report_date": datetime.utcnow(),
-            "content": report_data,
-            "source": "ai",
-            "version": "2.2",
+            "patient_id": ObjectId(patient_id),
+            "hp_id": ObjectId(current_user_id),  # health professional ID
+            "created_at": datetime.utcnow(),
+            "last_updated": datetime.utcnow(),
+            "report_data": report_data,  # The actual report content
+            "metadata": {
+                "source": "ai_generated",
+                "version": "2.2",
+                "status": "active"
+            },
             "access_control": {
-                "patient_read_only": True,
-                "health_professional_full_access": True
+                "visible_to_patient": True,
+                "editable_by_hp": True,
+                "shareable": False
             }
         }
         
-        # Insert and return response
-        result = mongo.db.user_reports.insert_one(report_record)
+        # Insert into the new collection
+        result = mongo.db.health_pro_reports.insert_one(report_record)
         
+        # Verify insertion
+        if not result.inserted_id:
+            raise ValueError("Failed to create report in database")
+
         return jsonify({
             "success": True,
-            "message": "Report generated successfully",
-            "report_id": str(result.inserted_id)
+            "message": "Health professional report generated successfully",
+            "report_id": str(result.inserted_id),
+            "collection": "health_pro_reports"  # For debugging
         })
 
     except Exception as e:
-        logging.exception("Error in report generation")
+        logging.exception("Health professional report generation failed")
         return jsonify({
             "success": False,
-            "error": "Internal server error during report generation",
-            "details": str(e)
+            "error": str(e),
+            "stage": "database_insertion"  # Helps debug where it failed
         }), 500
 
 def generate_report_data(user_id):
@@ -1161,8 +1276,8 @@ def generate_report_data(user_id):
             "error": str(e),
             "user_id": str(user_id)
         }
-    
 
+    
 @app.route('/')
 def home():
     return jsonify({
