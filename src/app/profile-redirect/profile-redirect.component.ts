@@ -20,7 +20,6 @@ export class ProfileRedirectComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    // Get user from local storage
     const user = localStorage.getItem('currentUser') ? JSON.parse(localStorage.getItem('currentUser')!) : null;
     
     if (!user) {
@@ -28,11 +27,9 @@ export class ProfileRedirectComponent implements OnInit {
       return;
     }
 
-    // Determine redirect path
     const isPatient = user.specialization?.toLowerCase() === 'patient';
     const redirectPath = isPatient ? '/profile-settings2' : '/professional-profile';
     
-    // Redirect after a brief delay for better UX
     setTimeout(() => {
       this.router.navigate([redirectPath]);
     }, 300);

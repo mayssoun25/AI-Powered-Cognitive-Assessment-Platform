@@ -111,7 +111,6 @@ ngOnInit(): void {
     return;
   }
   
-  // Add a small delay to ensure auth state is initialized
   setTimeout(() => {
     this.verifyAuthAndLoadProfile();
   }, 100);
@@ -119,21 +118,16 @@ ngOnInit(): void {
   
 }
 
-
-
 private verifyAuthAndLoadProfile(): void {
-  // First check authentication state
   if (!this.authService.isAuthenticated()) {
     this.handleError('Please login to access this page');
     this.redirectToLogin();
     return;
   }
 
-  // Then get user data
   const currentUser = this.authService.getCurrentUser();
-  console.log('Current User Data:', currentUser); // Debug log
+  console.log('Current User Data:', currentUser); 
   
-  // Handle both id and _id cases
   const userId = currentUser?.id || currentUser?.id;
   if (!userId) {
     this.handleError('User information not available. Please login again.');
@@ -151,7 +145,7 @@ private fetchProfessionalData(userId: string): void {
   this.error = null;
 
   this.professionalService.getProfessional(userId).pipe(
-    finalize(() => this.isLoading = false) // Add finalize here
+    finalize(() => this.isLoading = false) 
   ).subscribe({
     next: (response) => {
       if (!response) {
@@ -183,7 +177,6 @@ private fetchProfessionalData(userId: string): void {
   private initializeForm(): void {
     if (!this.professional) return;
 
-    // Clear existing experiences
     this.experiences.clear();
 
     this.profileForm.patchValue({

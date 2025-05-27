@@ -1,14 +1,12 @@
-/* Main Wrapper Styling */
 .wrapper {
   display: flex;
   justify-content: center;
   align-items: center;
-  min-height: calc(100vh - 120px); /* Adjust based on header/footer height */
+  min-height: calc(100vh - 120px); 
   padding: 2rem;
   background-color: #f8f9fa;
 }
 
-/* Form Container */
 .wrapper form {
   width: 100%;
   max-width: 420px;
@@ -23,7 +21,6 @@
   box-shadow: 0 15px 35px rgba(0, 0, 0, 0.12);
 }
 
-/* Heading */
 .wrapper form h2 {
   color: #2c3e50;
   font-size: 2rem;
@@ -32,7 +29,6 @@
   text-align: center;
 }
 
-/* Input Fields */
 .input-field {
   position: relative;
   margin-bottom: 1.8rem;
@@ -83,7 +79,6 @@
   color: #e74c3c;
 }
 
-/* Password Container */
 .password-container {
   position: relative;
 }
@@ -105,7 +100,6 @@
   color: #3498db;
 }
 
-/* Remember Me & Forgot Password */
 .remember-forgot {
   display: flex;
   justify-content: space-between;
@@ -137,7 +131,6 @@
   text-decoration: underline;
 }
 
-/* Login Button */
 .login-button {
   width: 100%;
   padding: 1rem;
@@ -168,7 +161,6 @@
   cursor: progress;
 }
 
-/* Error Messages */
 .error-message {
   color: #e74c3c;
   font-size: 0.85rem;
@@ -190,7 +182,6 @@
   margin-right: 0.5rem;
 }
 
-/* Register Link */
 .register {
   text-align: center;
   color: #7f8c8d;
@@ -208,13 +199,11 @@
   text-decoration: underline;
 }
 
-/* Animations */
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(-5px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
-/* Responsive Adjustments */
 @media (max-width: 576px) {
   .wrapper {
     padding: 1rem;

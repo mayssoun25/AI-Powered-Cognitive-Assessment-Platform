@@ -6,8 +6,6 @@ import { HeaderComponent } from '../header/header.component';
 import { HttpClient } from '@angular/common/http';
 import { CognitiveGamesService } from '../cognitive-games/cognitive-games.service';
 
-
-// ==================== TYPE DEFINITIONS ====================
 type GameCategory = 'memory' | 'attention' | 'problem_solving' | 'speed';
 type SpecificGameType = 'flip_card' | 'picture_flash' | 'eagle_eye' | 'color_match' | 'pet_detective' | 'word_bubbles' | 'speed_match' | 'lost_in_migration';
 type GameTab = GameCategory;
@@ -57,7 +55,6 @@ interface GameLevel {
   settings: any;
 }
 
-// ==================== COMPONENT DEFINITION ====================
 @Component({
   selector: 'app-cognitive-games',
   templateUrl: './cognitive-games.component.html',
@@ -68,15 +65,12 @@ interface GameLevel {
 
 })
 export class CognitiveGamesComponent implements OnInit, OnDestroy {
-    // Removed duplicate constructor
 
-  // ==================== VIEW MANAGEMENT ====================
   currentView: 'intro' | 'categories' | 'game' | 'level_select' = 'intro';
   activeTab: GameTab | null = null;
   lastAnswerCorrect = false;
   answerSubmitted = false;
 
-  // ==================== GAME DATA ====================
   gameCategories: GameCategoryInfo[] = [
     {
       name: 'Memory', description: 'Improve your memory skills with these games',
@@ -168,8 +162,6 @@ export class CognitiveGamesComponent implements OnInit, OnDestroy {
   currentLevels: GameLevel[] = [];
   currentLevel: GameLevel | null = null;
 
-  // ==================== GAME STATE VARIABLES ====================
-  // Picture Flash Game
   pictureLevels: PictureLevel[] = [ 
     { 
       name: 'Easy', 
@@ -368,7 +360,6 @@ export class CognitiveGamesComponent implements OnInit, OnDestroy {
   selectedAnswer: string | null = null;
   pictureFlashCorrectAnswers = 0;
 
-  // Flip Card Memory Game
   fruitEmojis = ['🍎', '🍌', '🍒', '🍓', '🍊', '🍋', '🍉', '🍇', '🥝', '🍑', '🍍', '🥥', '🍈', '🍐', '🫐', '🍏'];
   memoryCards: { id: number, value: string, flipped: boolean, matched: boolean }[] = [];
   flippedCards: number[] = [];
@@ -379,7 +370,6 @@ export class CognitiveGamesComponent implements OnInit, OnDestroy {
   memoryGameTime = 0;
   memoryScore = 0;
 
-  // Attention Games
   birds: Bird[] = [];
   targetBird = '';
   eagleScore = 0;
@@ -394,7 +384,6 @@ export class CognitiveGamesComponent implements OnInit, OnDestroy {
   eagleTargetCount = 1;
   eagleTotalBirds = 12;
 
-  // Color Match Game
   colorMatchActive = false;
   colorMatchScore = 0;
   colorMatchTimeLeft = 60;
@@ -413,7 +402,6 @@ export class CognitiveGamesComponent implements OnInit, OnDestroy {
   currentColor2: string = '';
   colorOptions = ['red', 'blue', 'green', 'yellow', 'purple', 'orange', 'pink', 'brown'];
 
-  // Problem Solving Games
   petClues: string[] = [];
   possiblePets: string[] = [];
   correctPet = '';
@@ -430,7 +418,6 @@ export class CognitiveGamesComponent implements OnInit, OnDestroy {
   wordBubblesActive = false;
   wordBubblesFound: string[] = [];
 
-  // Speed Games
   speedMatchSymbols = ['★', '●', '▲', '■', '♥', '♦', '♣', '♠'];
   currentSpeedSymbol = '';
   previousSpeedSymbol = '';
@@ -457,7 +444,6 @@ ngOnInit(): void {
   this.initializeAllGames();
 }
   private loadInitialData(): void {
-  // Load game categories from backend
   this.gamesService.getGameCategories().subscribe({
     next: (categories: any) => {
       if (categories && categories.length > 0) {
@@ -469,7 +455,6 @@ ngOnInit(): void {
     }
   });
 
-  // Load picture levels from backend
   this.gamesService.getPictureLevels().subscribe({
     next: (levels: any) => {
       if (levels && levels.length > 0) {
@@ -482,15 +467,11 @@ ngOnInit(): void {
   });
 }
 
-
-
-  // ==================== TRACK BY FUNCTIONS ====================
   trackByTab(index: number, item: any): any { return item.tab; }
   trackByCardId(index: number, item: any): any { return item.id; }
   trackByLevel(index: number, item: GameLevel): any { return item.name; }
   trackByIndex(index: number): number { return index; }
 
-  // ==================== VIEW NAVIGATION ====================
   showCategories(): void {
     this.currentView = 'categories';
     this.activeTab = this.gameCategories[0].tab;
@@ -503,7 +484,6 @@ ngOnInit(): void {
     this.initializeFloatingIcons();
 
   }
-
 
 private saveGameResult(gameData: any): void {
   this.gamesService.saveGameResult(gameData).subscribe({
@@ -519,7 +499,7 @@ private saveGameResult(gameData: any): void {
 userStats: any;
 
 loadUserStats(): void {
-  const userId = 'someUserId'; // Replace 'someUserId' with the actual user ID
+  const userId = 'someUserId'; 
   this.gamesService.getUserStats(userId).subscribe({
     next: (stats: any) => {
       this.userStats = stats;
@@ -530,12 +510,9 @@ loadUserStats(): void {
   });
 }
 
-
-
   backToCategories(): void { 
     this.currentView = 'categories';
       this.initializeFloatingIcons();
-
 
    }
   backToIntro(): void { 
@@ -550,7 +527,6 @@ loadUserStats(): void {
 
   }
 
-  // ==================== GAME UTILITIES ====================
   getCurrentGameName(): string {
     if (!this.activeTab) return '';
     const games = this.getGamesForTab(this.activeTab);
@@ -578,9 +554,7 @@ loadUserStats(): void {
     return iconMap[gameType] || '🎮';
   }
 
-  // ==================== GAME INITIALIZATION ====================
 initializeAllGames(): void {
-  // Initialize with default values, but actual game setup will happen when selected
   this.initializeMemoryGame();
   this.initializePictureFlashGame();
   this.initializeEagleGame();
@@ -674,7 +648,6 @@ initializeAllGames(): void {
     this.migrationActive = false;
   }
 
-  // ==================== GAME RESET ====================
   private resetCurrentGame(): void {
     if (!this.activeTab || !this.currentLevel) return;
     
@@ -684,35 +657,35 @@ initializeAllGames(): void {
     switch (gameType) {
       case 'flip_card': 
         this.resetMemoryGame();
-        this.setupMemoryGame(); // Add this
+        this.setupMemoryGame(); 
         break;
       case 'picture_flash': 
         this.resetPictureFlashGame();
-        this.startPictureFlashGame(); // Add this
+        this.startPictureFlashGame(); 
         break;
       case 'eagle_eye': 
         this.resetEagleGame();
-        this.startEagleGame(); // Add this
+        this.startEagleGame(); 
         break;
       case 'color_match': 
         this.resetColorMatchGame();
-        this.startColorMatchGame(); // Add this
+        this.startColorMatchGame(); 
         break;
       case 'pet_detective': 
         this.resetPetDetectiveGame();
-        this.startPetDetectiveGame(); // Add this
+        this.startPetDetectiveGame(); 
         break;
       case 'word_bubbles': 
         this.resetWordBubblesGame();
-        this.startWordBubblesGame(); // Add this
+        this.startWordBubblesGame(); 
         break;
       case 'speed_match': 
         this.resetSpeedMatchGame();
-        this.startSpeedMatchGame(); // Add this
+        this.startSpeedMatchGame(); 
         break;
       case 'lost_in_migration': 
         this.resetMigrationGame();
-        this.startMigrationGame(); // Add this
+        this.startMigrationGame(); 
         break;
     }
   }
@@ -765,7 +738,6 @@ initializeAllGames(): void {
     this.startMigrationGame();
   }
 
-  // ==================== MEMORY GAME METHODS ====================
   setupMemoryGame(): void {
     if (!this.currentLevel) return;
     
@@ -832,7 +804,7 @@ initializeAllGames(): void {
   }
 
   startMemoryTimer(): void {
-    if (this.memoryGameTimer) clearInterval(this.memoryGameTimer); // Add this
+    if (this.memoryGameTimer) clearInterval(this.memoryGameTimer); 
     
     this.memoryGameTime = 0;
     this.memoryGameTimer = setInterval(() => {
@@ -882,7 +854,6 @@ initializeAllGames(): void {
     return this.memoryScore;
   }
 
-  // ==================== PICTURE FLASH GAME METHODS ====================
   startPictureFlashGame(): void {
     if (!this.currentLevel) return;
     
@@ -961,7 +932,6 @@ initializeAllGames(): void {
     this.saveGameResult(gameData);
   }
 
-  // ==================== EAGLE EYE GAME METHODS ====================
   startEagleGame(): void {
   if (!this.currentLevel) return;
   
@@ -973,7 +943,6 @@ initializeAllGames(): void {
   this.eagleTargetCount = settings.targetCount;
   this.eagleTotalBirds = settings.totalBirds;
   
-  // Use bird types from settings if available
   this.birdTypes = settings.birdTypes || ['🐦', '🦅', '🦉', '🦆', '🦜', '🦚'];
   
   this.generateBirds();
@@ -993,7 +962,6 @@ initializeAllGames(): void {
   generateBirds(): void {
     const birds: Bird[] = [];
     
-    // Add target birds
     for (let i = 0; i < this.eagleTargetCount; i++) {
       birds.push({
         type: this.targetBird,
@@ -1003,7 +971,6 @@ initializeAllGames(): void {
       });
     }
     
-    // Add non-target birds
     for (let i = this.eagleTargetCount; i < this.eagleTotalBirds; i++) {
       const nonTargetBirds = this.birdTypes.filter(b => b !== this.targetBird);
       birds.push({
@@ -1032,22 +999,18 @@ initializeAllGames(): void {
     this.birds[index].matched = true;
     this.eagleCorrectSelection = index;
     
-    // Calculate score
     const baseScore = 10 * (this.currentLevel?.difficulty || 1);
     const streakBonus = Math.floor(this.eagleStreak / 3) * 5;
     this.eagleScore += baseScore + streakBonus;
     this.eagleStreak++;
 
-    // Check if all targets found
     const remainingTargets = this.birds.filter(b => b.isTarget && !b.matched).length;
     if (remainingTargets === 0) {
-      // All targets found - generate new set
       setTimeout(() => {
         this.generateBirds();
         this.eagleCorrectSelection = -1;
       }, 1000);
     } else {
-      // Just hide the selection indicator
       setTimeout(() => {
         this.eagleCorrectSelection = -1;
       }, 500);
@@ -1107,7 +1070,6 @@ selectLevel(level: GameLevel): void {
 
 
   
-  // ==================== COLOR MATCH GAME METHODS ====================
   startColorMatchGame(): void {
     if (!this.currentLevel) return;
     
@@ -1116,9 +1078,8 @@ selectLevel(level: GameLevel): void {
     this.colorMatchTimeLeft = this.currentLevel.settings.timeLimit;
     this.colorMatchRound = 0;
     this.colorMatchStreak = 0;
-    this.currentMode = this.currentLevel.settings.mode; // Add this
+    this.currentMode = this.currentLevel.settings.mode; 
     
-    // Initialize display properties
     const colorIndex = Math.floor(Math.random() * this.colors.length);
     this.currentDisplayText = this.colorWords[colorIndex];
     this.currentDisplayColor = this.colors[Math.floor(Math.random() * this.colors.length)];
@@ -1157,7 +1118,6 @@ selectLevel(level: GameLevel): void {
   
   checkColorMatch(isWordMode: boolean): void {
     if (this.currentMode === 'word') {
-      // For word mode, isWordMode=true means user selected "WORD" button
       const actualMatch = this.currentDisplayText === this.currentDisplayColor.toUpperCase();
       const userIsCorrect = (isWordMode && actualMatch) || (!isWordMode && !actualMatch);
       
@@ -1174,7 +1134,6 @@ selectLevel(level: GameLevel): void {
       }
     } 
     else if (this.currentMode === 'both') {
-      // For both mode, isWordMode=true means user selected "MATCH" button
       const actualMatch = this.currentColor1 === this.currentColor2;
       
       if (isWordMode === actualMatch) {
@@ -1216,8 +1175,6 @@ selectLevel(level: GameLevel): void {
     this.saveGameResult(gameData);
   }
 
-
-  // ==================== PET DETECTIVE GAME METHODS ====================
   generatePetClues(correctPet: string): void {
     if (!this.currentLevel) return;
     
@@ -1237,7 +1194,6 @@ selectLevel(level: GameLevel): void {
     if (['🐻', '🐯', '🦁'].includes(correctPet)) this.petClues.push("Lives in the wild");
     else this.petClues.push("Can be a pet");
     
-    // Randomize and limit clues based on level
     this.petClues = this.petClues
       .sort(() => 0.5 - Math.random())
       .slice(0, settings.clueCount);
@@ -1250,7 +1206,6 @@ selectLevel(level: GameLevel): void {
     this.petDetectiveActive = true;
     this.petDetectiveScore = 0;
     
-    // Filter pet options based on level
     this.possiblePets = [...this.petOptions]
       .sort(() => 0.5 - Math.random())
       .slice(0, settings.optionsCount);
@@ -1270,7 +1225,6 @@ selectLevel(level: GameLevel): void {
     }
   }
 
-  // ==================== WORD BUBBLES GAME METHODS ====================
   generateWordBubblesLetters(): void {
     if (!this.currentLevel) return;
     
@@ -1295,7 +1249,6 @@ selectLevel(level: GameLevel): void {
       'SIT', 'COT', 'DOT', 'GOT', 'HOT', 'JOT', 'LOT', 'NOT', 'POT', 'ROT'
     ];
     
-    // Find words that can be made from the letters
     for (const word of allWords) {
       if (this.canFormWord(word, letters)) {
         possibleWords.push(word);
@@ -1393,7 +1346,6 @@ selectLevel(level: GameLevel): void {
   }
 
 
-  // ==================== SPEED MATCH GAME METHODS ====================
   startSpeedMatchGame(): void {
     if (!this.currentLevel) return;
     
@@ -1452,7 +1404,6 @@ selectLevel(level: GameLevel): void {
     this.saveGameResult(gameData);
   }
 
-  // ==================== LOST IN MIGRATION GAME METHODS ====================
   startMigrationGame(): void {
     if (!this.currentLevel) return;
     
@@ -1488,10 +1439,6 @@ selectLevel(level: GameLevel): void {
     this.generateMigrationBirds();
   }
 
-  
-
-
-  // Add these properties to your component class (near other game state variables)
 floatingIcons: { icon: string, x: number, y: number, speed: number, size: number }[] = [];
 iconCategories: Record<GameTab, string[]> = {
   memory: ['bi-card-text', 'bi-card-image', 'bi-card-heading', 'bi-card-list'],
@@ -1499,7 +1446,6 @@ iconCategories: Record<GameTab, string[]> = {
   problem_solving: ['bi-puzzle', 'bi-puzzle-fill', 'bi-lightbulb', 'bi-lightbulb-fill'],
   speed: ['bi-clock', 'bi-clock-fill', 'bi-stopwatch', 'bi-stopwatch-fill']
 };
-
 
 showLevelSelect(tab: GameTab, index: number): void {
   this.activeTab = tab;
@@ -1524,11 +1470,6 @@ showLevelSelect(tab: GameTab, index: number): void {
   this.initializeFloatingIcons();
 }
 
-
-
-
-
-// Add this method to initialize floating icons
 initializeFloatingIcons(): void {
   this.floatingIcons = [];
   const iconCount = 15;
@@ -1547,7 +1488,6 @@ initializeFloatingIcons(): void {
   }
   
   if (!this.activeTab) {
-    // For intro view, use a mix of all icons
     const allIcons = Object.values(this.iconCategories).flat();
     for (let i = 0; i < 5; i++) {
       this.floatingIcons.push({
@@ -1563,22 +1503,18 @@ initializeFloatingIcons(): void {
   this.animateIcons();
 }
 
-// Add this method to animate the icons
 animateIcons(): void {
   const animate = () => {
     this.floatingIcons.forEach(icon => {
-      // Move vertically with slight horizontal variation
       icon.y -= icon.speed * 0.1;
       icon.x += Math.sin(icon.y * 0.01) * 0.05;
       
-      // Reset position when off screen
       if (icon.y < -5) {
         icon.y = 105;
         icon.x = Math.random() * 100;
       }
     });
     
-    // Trigger change detection for animation
     this.floatingIcons = [...this.floatingIcons];
     requestAnimationFrame(animate);
   };
@@ -1606,8 +1542,6 @@ endMigrationGame(): void {
     this.saveGameResult(gameData);
   }
 
-
-  // ==================== UTILITY METHODS ====================
   private shuffleArray<T>(array: T[]): T[] {
     const newArray = [...array];
     for (let i = newArray.length - 1; i > 0; i--) {

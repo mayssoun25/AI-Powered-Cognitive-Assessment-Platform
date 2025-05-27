@@ -38,7 +38,6 @@ export class ForgotPasswordComponent {
     if (this.forgotForm.invalid) return;
     
     this.isLoading = true;
-    // Replace with your actual API endpoint
     this.http.post('/api/auth/forgot-password', this.forgotForm.value)
       .subscribe({
         next: () => {

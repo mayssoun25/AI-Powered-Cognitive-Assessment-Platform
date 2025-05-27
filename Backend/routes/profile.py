@@ -14,7 +14,7 @@ def token_required(f):
             return jsonify({'error': 'Token is missing'}), 401
         
         try:
-            token = token.split(' ')[1]  # Bearer <token>
+            token = token.split(' ')[1]  
             data = jwt.decode(token, Config.JWT_SECRET_KEY, algorithms=['HS256'])
             current_admin = Admin.get_by_id(data['admin_id'])
             if not current_admin:

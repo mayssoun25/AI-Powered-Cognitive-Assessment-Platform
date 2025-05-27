@@ -58,7 +58,6 @@ loadUserData(): void {
     return;
   }
 
-  // Load scores data - no need to pass user ID
   this.scoresService.getUserScores().subscribe({
     next: (scores) => {
       this.scores = scores;
@@ -71,7 +70,6 @@ loadUserData(): void {
     }
   });
 
-  // Load history data - no need to pass user ID
   this.scoresService.getUserHistory().subscribe({
     next: (history) => {
       this.history = history;
@@ -85,7 +83,6 @@ loadUserData(): void {
   });
 }
 
-// Add these methods to your component class
 getGameScores(): Score[] {
   return this.scores.filter(s => s.type === 'game');
 }

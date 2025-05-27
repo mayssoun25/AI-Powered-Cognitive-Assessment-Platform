@@ -75,7 +75,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   cognitiveChart: Chart | null = null;
   activityChart: Chart | null = null;
   userGrowthChart: Chart | null = null;
-  timeRange = 'month'; // Default time range
+  timeRange = 'month'; 
 
   constructor(
     private router: Router,
@@ -91,7 +91,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.isLoading = true;
     this.errorMessage = null;
 
-    // Load dashboard stats
     this.dashService.getDashboardStats().subscribe({
       
       next: (response: any) => {
@@ -132,20 +131,17 @@ export class DashboardComponent implements OnInit, OnDestroy {
           }
         ];
 
-        // Prepare data for cognitive performance chart
         const cognitiveData = {
           labels: stats.categories.map((cat: any) => this.formatCategoryName(cat.category)),
           data: stats.categories.map((cat: any) => cat.average_score)
         };
         this.initCognitiveChart(cognitiveData);
 
-        // Format recent activities
         this.recentActivities = stats.recent_activities;
       },
       error: (err: any) => this.handleError(err, 'Failed to load dashboard statistics')
     });
 
-    // Load user activity data
     this.dashService.getUserActivities().subscribe({
       next: (response: any) => {
         this.userActivities = response.users.map((user: any) => ({
@@ -167,7 +163,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
       error: (err: any) => this.handleError(err, 'Failed to load user activities')
     });
 
-    // Load game statistics
     this.dashService.getGameStatistics(this.timeRange).subscribe({
       next: (response: any) => {
         this.gameStats = response.by_category.map((stat: any) => ({
@@ -178,7 +173,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
           bestScore: stat.best_score
         }));
 
-        // Prepare data for activity chart
         const activityData = {
           labels: response.top_games.map((game: any) => game.game_type),
           series: [{
@@ -191,12 +185,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
       error: (err: any) => this.handleError(err, 'Failed to load game statistics')
     });
 
-    // Load user progress data
     this.dashService.getUserProgress(this.timeRange).subscribe({
       next: (response: any) => {
         this.userProgressData = response.data;
         
-        // Prepare data for user growth chart
         const growthData = {
           labels: response.data.map((item: any) => item.date),
           data: response.data.map((item: any) => item.games_played)
@@ -383,7 +375,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   handleSearch(searchTerm: string): void {
-    // Implement search functionality
     console.log('Search initiated for:', searchTerm);
   }
 

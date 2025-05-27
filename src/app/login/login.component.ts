@@ -56,7 +56,6 @@ export class LoginComponent implements AfterViewInit {
     }, 100);
   }
 
-  // Change from private to public
   handleInputFocus(event: Event): void {
     const input = event.target as HTMLInputElement;
     const label = input.nextElementSibling as HTMLLabelElement;
@@ -65,7 +64,6 @@ export class LoginComponent implements AfterViewInit {
     }
   }
 
-  // Change from private to public
   handleInputBlur(event: Event): void {
     const input = event.target as HTMLInputElement;
     const label = input.nextElementSibling as HTMLLabelElement;
@@ -84,7 +82,6 @@ onSubmit() {
     this.authService.login(email, password).subscribe({
       next: () => {
         this.isLoading = false;
-        // Navigate to default page after login
         this.router.navigate(['/home']);
       },
       error: (error) => {
@@ -101,9 +98,8 @@ onSubmit() {
 
 
 private redirectUser(user: any): void {
-  console.log('Attempting to redirect user:', user); // Debug
+  console.log('Attempting to redirect user:', user); 
   
-  // Default route if no specialization
   let route = '/';
   
   if (user?.specialization) {
@@ -112,19 +108,17 @@ private redirectUser(user: any): void {
       : '/professional-profile';
   }
   
-  console.log('Navigating to:', route); // Debug
+  console.log('Navigating to:', route); 
   
   this.router.navigate([route])
     .then(navResult => {
       if (!navResult) {
         console.error('Navigation failed to:', route);
-        // Fallback to home if navigation fails
         this.router.navigate(['/']);
       }
     })
     .catch(err => {
       console.error('Navigation error:', err);
-      // Fallback to home if navigation errors
       this.router.navigate(['/']);
     })
     .finally(() => {

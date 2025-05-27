@@ -1,4 +1,3 @@
-/* components/patient-reports/patient-reports.component.css */
 .reports-container {
   padding: 24px;
   height: calc(100vh - 64px);
@@ -158,7 +157,6 @@
   margin-top: 16px;
 }
 
-/* Responsive adjustments */
 @media (max-width: 960px) {
   .reports-container .content {
     flex-direction: column;

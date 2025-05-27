@@ -1,13 +1,13 @@
 export interface User {
   _id: string;
-  id?: string; // Make optional
+  id?: string; 
   firstName: string;
   lastName: string;
   email: string;
   phone: string;
   specialization: string | string[];
   gender: string;
-  accountStatus?: string; // Make optional
+  accountStatus?: string;
   createdAt: string;
   birthday: string;
 }

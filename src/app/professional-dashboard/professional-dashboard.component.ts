@@ -48,7 +48,6 @@ declare var Morris: any;
   imports: [CommonModule, FormsModule, HeaderComponent, ProfessionalSidebarComponent]
 })
 export class HealthProDashboardComponent implements OnInit {
-  // Dashboard statistics
   stats: DashboardStat[] = [
     {
       title: 'Active Patients',
@@ -84,7 +83,6 @@ export class HealthProDashboardComponent implements OnInit {
     }
   ];
 
-  // Recent assessments data
   recentAssessments: RecentAssessment[] = [
     {
       patientId: 1001,
@@ -112,7 +110,6 @@ export class HealthProDashboardComponent implements OnInit {
     }
   ];
 
-  // Exercise performance data
   exercises: Exercise[] = [
     {
       type: 'Memory Recall',
@@ -134,7 +131,6 @@ export class HealthProDashboardComponent implements OnInit {
     }
   ];
 
-  // Patient insights data
   patientInsights: PatientInsight[] = [
     {
       area: 'Memory',
@@ -175,7 +171,6 @@ export class HealthProDashboardComponent implements OnInit {
 
   handleSearch(searchTerm: string): void {
     console.log('Search initiated for:', searchTerm);
-    // Implement search functionality
   }
 
   handleLogout(): void {
@@ -190,7 +185,6 @@ export class HealthProDashboardComponent implements OnInit {
   }
 
   private initChartJS(): void {
-    // Cognitive Performance Chart
     const cognitiveCtx = document.getElementById('cognitiveChart') as HTMLCanvasElement;
     if (cognitiveCtx) {
       new Chart(cognitiveCtx, {
@@ -207,7 +201,6 @@ export class HealthProDashboardComponent implements OnInit {
       });
     }
 
-    // Progress Chart
     const progressCtx = document.getElementById('progressChart') as HTMLCanvasElement;
     if (progressCtx) {
       new Chart(progressCtx, {
@@ -227,7 +220,6 @@ export class HealthProDashboardComponent implements OnInit {
   }
 
   private initMorrisCharts(): void {
-    // Area Chart - Patient Activity
     this.initChart({
       element: 'morrisArea',
       type: 'Area',
@@ -245,7 +237,6 @@ export class HealthProDashboardComponent implements OnInit {
       labels: ['Active Patients']
     });
 
-    // Line Chart - Assessment Completion
     this.initChart({
       element: 'morrisLine',
       type: 'Line',

@@ -95,7 +95,6 @@ export class ProfileComponent {
   }
 
  onChangePassword(): void {
-  // Client-side validation
   if (this.password.newPassword !== this.password.confirmPassword) {
     this.errorMessage = 'New passwords do not match';
     return;

@@ -7,7 +7,6 @@ from bson import ObjectId
 
 load_dotenv()
 
-# Connect to MongoDB
 client = MongoClient(os.getenv('MONGO_URI', 'mongodb://localhost:27017/'))
 db = client['iqtest']
 questions_collection = db.questions
@@ -69,7 +68,6 @@ class Question:
 
         
         sample_questions = [
-            # Logical questions
             {
                 "category": "logical",
                 "question": "If all cats are animals, and all animals are mammals, are all cats mammals?",
@@ -231,7 +229,6 @@ class Question:
                 "updated_at": datetime.now(timezone.utc)
 
         },
-            # Numerical questions
             {
                 "category": "numerical",
                 "question": "What is 7 × 8?",
@@ -394,7 +391,6 @@ class Question:
         
       
     },
-            # Memory questions
             {
                 "category": "memory",
                 "question": "Which color was not shown?",
@@ -574,12 +570,10 @@ class Question:
       
         ]
             
-                    # Insert all sample questions
         try:
             result = questions_collection.insert_many(sample_questions)
             print(f"Inserted {len(result.inserted_ids)} sample questions")
             
-            # Create indexes
             questions_collection.create_index("category")
             questions_collection.create_index("difficulty")
             questions_collection.create_index("created_at")
@@ -590,7 +584,6 @@ class Question:
             print(f"Error initializing questions: {str(e)}")
             return False
 
-# Initialize when running directly
 if __name__ == "__main__":
     print("Initializing sample questions...")
     Question.initialize_sample_questions(force=True)

@@ -1,4 +1,3 @@
-// src/app/components/recommendation/recommendation.component.ts
 import { Component, OnInit } from '@angular/core';
 import { RecommendationService } from '../recommendation.service';
 import { MatSnackBar } from '@angular/material/snack-bar';

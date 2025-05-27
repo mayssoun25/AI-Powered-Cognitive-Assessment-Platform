@@ -46,10 +46,7 @@ import requests
 from typing import List, Dict
 from apscheduler.schedulers.background import BackgroundScheduler
 
-
-
 load_dotenv()
-
 app = Flask(__name__)
 
 app.config.from_object(Config)
@@ -58,10 +55,7 @@ app.config["JWT_SECRET_KEY"] = "your-very-secure-secret-key"
 app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(hours=24)
 app.config['DEEPSEEK_API_URL'] = os.getenv('DEEPSEEK_API_URL', 'https://api.deepseek.com/v1/chat/completions')
 app.config['DEEPSEEK_API_KEY'] = os.getenv('DEEPSEEK_API_KEY', 'sk-9d9c06befd294254aedceb365a227dda')
-
 mongo = PyMongo(app) 
-
-
 CORS(app, resources={
     r"/api/*": {
         "origins": ["http://localhost:4200"],  
@@ -73,16 +67,10 @@ CORS(app, resources={
 
 })
 
-mongo = PyMongo(app)
-
-
-
 print("Collections in database:", mongo.db.list_collection_names())
 print("Questions count:", mongo.db.questions.count_documents({}))
 
 jwt = JWTManager(app)
-
-
 
 class GameCategory(str, Enum):
     MEMORY = 'memory'
@@ -110,35 +98,24 @@ def get_recommendations():
     """Get personalized exercise recommendations based on user history"""
     try:
         current_user_id = get_jwt_identity()
-        
-        # Get ALL game records, not just recent ones
         game_history = list(mongo.db.game_records.find(
             {"user_id": ObjectId(current_user_id)},
-            sort=[("timestamp", -1)]  # Still sort by recent first
+            sort=[("timestamp", -1)] 
         ))
-        
-        # Get user stats
         user_stats = mongo.db.user_stats.find_one({"user_id": ObjectId(current_user_id)})
-        
         if not game_history:
             return jsonify({
                 "success": True,
                 "recommendations": get_default_recommendations(),
                 "message": "No game history found"
             })
-            
-        # Calculate performance metrics
-        performance_metrics = calculate_performance_metrics(game_history)
-        
-        # Generate recommendations
+        performance_metrics = calculate_performance_metrics(game_history)     
         recommendations = generate_recommendations(performance_metrics, user_stats)
-        
         return jsonify({
             "success": True,
             "recommendations": recommendations,
             "message": "Personalized recommendations generated"
         })
-
     except Exception as e:
         logging.error(f"Error generating recommendations: {str(e)}")
         return jsonify({
@@ -154,13 +131,9 @@ def calculate_performance_metrics(game_history):
         'game_types': {},
         'trends': {}
     }
-    
-    # Calculate by category and game type
     for game in game_history:
         category = game['game_category']
         game_type = game['game_type']
-        
-        # Update category stats
         if category not in metrics['categories']:
             metrics['categories'][category] = {
                 'total_score': 0,
@@ -170,8 +143,6 @@ def calculate_performance_metrics(game_history):
         metrics['categories'][category]['total_score'] += game['score']
         metrics['categories'][category]['count'] += 1
         metrics['categories'][category]['last_played'] = game['timestamp']
-        
-        # Update game type stats
         if game_type not in metrics['game_types']:
             metrics['game_types'][game_type] = {
                 'scores': [],
@@ -180,43 +151,34 @@ def calculate_performance_metrics(game_history):
         metrics['game_types'][game_type]['scores'].append(game['score'])
         if 'time_spent' in game:
             metrics['game_types'][game_type]['times'].append(game['time_spent'])
-    
-    # Calculate averages
     for category, data in metrics['categories'].items():
         data['average_score'] = data['total_score'] / data['count']
-    
     for game_type, data in metrics['game_types'].items():
         data['average_score'] = sum(data['scores']) / len(data['scores'])
         if data['times']:
             data['average_time'] = sum(data['times']) / len(data['times'])
-    
     return metrics
 
 def prepare_recommendation_data(user_stats: Dict, game_history: List[Dict]) -> Dict:
     """Prepare user data for recommendation analysis"""
-    # Calculate performance metrics
     performance_by_category = {}
     for cat in GameCategory:
         cat_stats = user_stats.get('stats', {}).get(cat.value, {})
         games_played = cat_stats.get('games_played', 0)
         total_score = cat_stats.get('total_score', 0)
-        
         performance_by_category[cat.value] = {
             "games_played": games_played,
             "average_score": round(total_score / games_played, 2) if games_played > 0 else 0,
             "last_played": cat_stats.get('last_played', None)
         }
-    
-    # Analyze recent performance trends
     recent_performance = []
-    for game in game_history[:5]:  # Last 5 games
+    for game in game_history[:5]: 
         recent_performance.append({
             "game_type": game['game_type'],
             "score": game['score'],
             "level": game['level'],
             "timestamp": game['timestamp']
         })
-    
     return {
         "user_id": str(user_stats['user_id']),
         "performance_by_category": performance_by_category,
@@ -228,40 +190,31 @@ def prepare_recommendation_data(user_stats: Dict, game_history: List[Dict]) -> D
 def generate_ai_recommendations(user_data: Dict) -> List[Dict]:
     """Generate recommendations using DeepSeek API"""
     try:
-        # Prepare prompt for the AI
         prompt = f"""
         Analyze this user's cognitive training data and provide personalized recommendations:
-        
         User Performance Summary:
         - Total games played: {user_data['total_games_played']}
         - Recent games: {len(user_data['recent_performance'])} in last session
-        
         Performance by Category:
         {json.dumps(user_data['performance_by_category'], indent=2)}
-        
         Best Scores:
         {json.dumps(user_data['best_scores'], indent=2)}
-        
         Please recommend:
         1. Which cognitive categories to focus on (memory, attention, etc.)
         2. Specific game types that would be most beneficial
         3. Suggested difficulty levels based on current performance
         4. Any areas that need improvement
         5.and don't forget to use emoji to make it more friendly
-        
         Return your response in JSON format with:
         - recommended_categories (list)
         - recommended_games (list of objects with game_type and reason)
         - suggested_difficulty_levels (object by category)
         - improvement_areas (list)
         """
-        
-        # Call DeepSeek API
         headers = {
             "Authorization": f"Bearer sk-9d9c06befd294254aedceb365a227dda",
             "Content-Type": "application/json"
         }
-        
         payload = {
             "model": "deepseek-chat",  
             "messages": [
@@ -271,16 +224,11 @@ def generate_ai_recommendations(user_data: Dict) -> List[Dict]:
             "temperature": 0.7,
             "max_tokens": 1000
         }
-        
         response = requests.post(DEEPSEEK_API_URL, headers=headers, json=payload)
         response.raise_for_status()
-        
-        # Parse the AI response
         ai_response = response.json()
         recommendations = json.loads(ai_response['choices'][0]['message']['content'])
-        
         return recommendations
-        
     except Exception as e:
         logging.error(f"AI recommendation error: {str(e)}")
         return get_default_recommendations()
@@ -293,30 +241,24 @@ def generate_recommendations(metrics, user_stats=None):
         'suggested_difficulty': {},
         'improvement_areas': []
     }
-    
-    # Recommend weakest categories (lowest average score)
     if metrics['categories']:
         sorted_categories = sorted(
             metrics['categories'].items(),
             key=lambda x: x[1]['average_score']
         )
         recommendations['recommended_categories'] = [cat[0] for cat in sorted_categories[:2]]
-    
-    # Recommend specific games from weakest categories
     category_to_games = {
         "memory": ["flip_card", "picture_flash"],
         "attention": ["eagle_eye", "color_match"],
         "problem_solving": ["word_bubbles", "pet_detective"],
         "speed": ["speed_match", "lost_in_migration"]
     }
-    
     for category in recommendations['recommended_categories']:
         if category in category_to_games:
             recommendations['recommended_games'].append({
                 'game_type': category_to_games[category][0],
                 'reason': f"Improve your {category.replace('_', ' ')} skills"
             })
-    
     for category, data in metrics['categories'].items():
         avg_score = data['average_score']
         if avg_score < 50:
@@ -324,8 +266,7 @@ def generate_recommendations(metrics, user_stats=None):
         elif avg_score < 80:
             recommendations['suggested_difficulty'][category] = 'medium'
         else:
-            recommendations['suggested_difficulty'][category] = 'hard'
-    
+            recommendations['suggested_difficulty'][category] = 'hard'   
     return recommendations
 
 def get_default_recommendations() -> Dict:
@@ -352,8 +293,7 @@ def log_recommendation_feedback():
         data = request.get_json()
         
         if not data or 'selected_recommendations' not in data:
-            return jsonify({"error": "Missing selected recommendations"}), 400
-            
+            return jsonify({"error": "Missing selected recommendations"}), 400 
         feedback = {
             "user_id": ObjectId(current_user_id),
             "timestamp": datetime.utcnow(),
@@ -362,14 +302,11 @@ def log_recommendation_feedback():
             "feedback_rating": data.get('feedback_rating'),
             "comments": data.get('comments')
         }
-        
         mongo.db.recommendation_feedback.insert_one(feedback)
-        
         return jsonify({
             "success": True,
             "message": "Recommendation feedback logged"
-        })
-        
+        }) 
     except Exception as e:
         logging.error(f"Error logging recommendation feedback: {str(e)}")
         return jsonify({
@@ -377,14 +314,13 @@ def log_recommendation_feedback():
             "error": str(e)
         }), 500
 
-
 def init_scheduler():
     """Initialize the background scheduler for recommendations"""
     scheduler = BackgroundScheduler()
     scheduler.add_job(
         func=send_scheduled_recommendations,
         trigger='cron',
-        hour=18,  # 6 PM daily
+        hour=18, 
         minute=0
     )
     scheduler.start()
@@ -392,47 +328,31 @@ def init_scheduler():
 def send_scheduled_recommendations():
     """Send recommendations to inactive users"""
     try:
-        # Find users who haven't played in the last 3 days
-        three_days_ago = datetime.utcnow() - timedelta(days=3)
-        
+        three_days_ago = datetime.utcnow() - timedelta(days=3)   
         inactive_users = mongo.db.user_stats.find({
             "last_played": {"$lt": three_days_ago}
         })
-        
         for user in inactive_users:
             user_id = user['user_id']
             user_data = mongo.db.users.find_one({"_id": ObjectId(user_id)})
-            
             if not user_data or not user_data.get('email'):
-                continue
-                
-            # Generate recommendations
+                continue 
             recommendations = generate_ai_recommendations(user)
-            
-            # Format email
             subject = "We miss you! Here are some game recommendations"
             body = f"""
             Hi {user_data.get('firstName', 'there')},
-            
             We noticed you haven't played in a while. Here are some personalized recommendations:
-            
             Recommended Games:
             {', '.join([g['game_type'] for g in recommendations.get('recommended_games', [])])}
-            
             Suggested Focus Areas:
             {', '.join(recommendations.get('recommended_categories', []))}
-            
             Login now to keep improving your cognitive skills!
             """
-            
             send_email(user_data['email'], subject, body)
-            
     except Exception as e:
         logging.error(f"Error sending scheduled recommendations: {str(e)}")
 
-# Initialize scheduler when app starts
 init_scheduler()
-
 
 @app.route('/api/users/generate-report', methods=['GET'])
 @jwt_required()
@@ -440,8 +360,6 @@ def generate_user_report():
     """Generate a comprehensive AI report for the user"""
     try:
         current_user_id = get_jwt_identity()
-        
-        # Get user data with error handling
         try:
             user = mongo.db.users.find_one({"_id": ObjectId(current_user_id)})
             if not user:
@@ -449,8 +367,6 @@ def generate_user_report():
         except Exception as e:
             logging.error(f"User lookup error: {str(e)}")
             return jsonify({"error": "User lookup failed"}), 500
-
-        # Initialize data structures with defaults
         report_data = {
             "user_profile": {
                 "age": "N/A",
@@ -473,8 +389,6 @@ def generate_user_report():
                 "weaknesses": []
             }
         }
-
-        # Populate user profile
         try:
             if user.get('birthday'):
                 report_data["user_profile"]["age"] = calculate_age(user['birthday'])
@@ -485,15 +399,12 @@ def generate_user_report():
             })
         except Exception as e:
             logging.error(f"Profile processing error: {str(e)}")
-
-        # Get game performance data
         try:
             thirty_days_ago = datetime.utcnow() - timedelta(days=30)
             game_history = list(mongo.db.game_records.find(
                 {"user_id": ObjectId(current_user_id), "timestamp": {"$gte": thirty_days_ago}},
                 sort=[("timestamp", -1)]
             ))
-            
             if game_history:
                 report_data["performance"] = {
                     "total_games": len(game_history),
@@ -503,14 +414,11 @@ def generate_user_report():
                 }
         except Exception as e:
             logging.error(f"Game data processing error: {str(e)}")
-
-        # Get test results
         try:
             test_results = list(mongo.db.test_results.find(
                 {"user_id": ObjectId(current_user_id)},
                 sort=[("timestamp", -1)]
             ))
-            
             if test_results:
                 report_data["tests"] = {
                     "average_iq": calculate_average_test_score(test_results),
@@ -522,8 +430,6 @@ def generate_user_report():
                 }
         except Exception as e:
             logging.error(f"Test data processing error: {str(e)}")
-
-        # Identify strengths and weaknesses
         try:
             report_data["strengths_weaknesses"] = identify_strengths_weaknesses(
                 game_history if 'game_history' in locals() else [],
@@ -531,8 +437,6 @@ def generate_user_report():
             )
         except Exception as e:
             logging.error(f"Strengths/weaknesses analysis error: {str(e)}")
-
-        # Generate the report content
         try:
             report_content = {
                 "sections": {
@@ -549,8 +453,6 @@ def generate_user_report():
                     "disclaimer": "Local analysis - Enable AI for enhanced insights"
                 }
             }
-
-            # Try AI generation if configured
             report_source = "fallback"
             if app.config.get('DEEPSEEK_API_KEY') and app.config.get('DEEPSEEK_API_URL'):
                 try:
@@ -559,12 +461,9 @@ def generate_user_report():
                     report_source = "ai"
                 except Exception as ai_error:
                     logging.warning(f"AI generation failed: {str(ai_error)}")
-                    # Fallback to local report
                     report_content.update(generate_fallback_report(report_data))
             else:
                 report_content.update(generate_fallback_report(report_data))
-
-            # Save to database
             try:
                 report_record = {
                     "user_id": ObjectId(current_user_id),
@@ -576,7 +475,6 @@ def generate_user_report():
                 mongo.db.user_reports.insert_one(report_record)
             except Exception as db_error:
                 logging.error(f"Database save error: {str(db_error)}")
-
             return jsonify({
                 "success": True,
                 "report": {
@@ -586,7 +484,6 @@ def generate_user_report():
                 },
                 "metrics": report_data
             })
-
         except Exception as e:
             logging.error(f"Report assembly error: {str(e)}")
             return jsonify({
@@ -603,36 +500,26 @@ def generate_user_report():
             "details": str(e)
         }), 500
 
-
 def calculate_average_score(game_history):
     """Calculate average score from game history"""
     if not game_history:
         return 0
     return sum(game['score'] for game in game_history) / len(game_history)
 
-
 def generate_action_plan(performance_data, test_data):
     """Generate recommended action items"""
     actions = []
-    
-    # Add performance-based actions
     if performance_data.get('average_score', 0) < 70:
         actions.append("Spend 15 minutes daily on weak areas")
     if performance_data.get('total_games', 0) < 10:
         actions.append("Complete 3-5 training sessions weekly")
-    
-    # Add test-based actions
     if test_data.get('average_iq', 0) < 100:
         actions.append("Focus on memory and problem-solving exercises")
-    
-    # Default actions
     actions.extend([
         "Track and note improvements weekly",
         "Combine different exercise types"
     ])
-    
     return {"recommendations": actions}
-
 
 def calculate_age(birthdate):
     """Calculate age from birthdate"""
@@ -640,7 +527,6 @@ def calculate_age(birthdate):
         return "N/A"
     today = datetime.utcnow()
     return today.year - birthdate.year - ((today.month, today.day) < (birthdate.month, birthdate.day))
-
 
 def calculate_category_stats(game_history):
     """Calculate performance statistics by game category"""
@@ -655,29 +541,22 @@ def calculate_category_stats(game_history):
                 'average_time': 0,
                 'times': []
             }
-        
         categories[category]['games_played'] += 1
         categories[category]['total_score'] += game.get('score', 0)
         if game.get('score', 0) > categories[category]['best_score']:
             categories[category]['best_score'] = game.get('score', 0)
         if 'time_spent' in game:
             categories[category]['times'].append(game['time_spent'])
-    
-    # Calculate averages
     for category, stats in categories.items():
         stats['average_score'] = stats['total_score'] / stats['games_played'] if stats['games_played'] > 0 else 0
         if stats['times']:
             stats['average_time'] = sum(stats['times']) / len(stats['times'])
-    
     return categories
-
 
 def calculate_performance_trends(game_history):
     """Calculate performance trends over time"""
     if not game_history:
-        return {}
-    
-    # Group by week
+        return {}  
     weekly_data = {}
     for game in game_history:
         week = game['timestamp'].isocalendar()[1]
@@ -690,8 +569,6 @@ def calculate_performance_trends(game_history):
         weekly_data[week]['games_played'] += 1
         weekly_data[week]['total_score'] += game.get('score', 0)
         weekly_data[week]['categories'].add(game.get('game_category', 'unknown'))
-    
-    # Format weekly trends
     trends = []
     for week, data in weekly_data.items():
         trends.append({
@@ -700,9 +577,7 @@ def calculate_performance_trends(game_history):
             'games_played': data['games_played'],
             'categories_played': len(data['categories'])
         })
-    
     return sorted(trends, key=lambda x: x['week'])
-
 
 def calculate_average_test_score(test_results):
     """Calculate average test score"""
@@ -710,36 +585,28 @@ def calculate_average_test_score(test_results):
         return 0
     return sum(test.get('score', 0) for test in test_results) / len(test_results)
 
-
 def identify_strengths_weaknesses(game_history, test_results):
     """Identify user strengths and weaknesses"""
     strengths = []
     weaknesses = []
-    
-    # Analyze game performance if available
     if game_history:
         category_stats = calculate_category_stats(game_history)
         if category_stats:
             best_category = max(category_stats.items(), key=lambda x: x[1]['average_score'])
             worst_category = min(category_stats.items(), key=lambda x: x[1]['average_score'])
-            
             strengths.append({
                 'category': best_category[0],
                 'average_score': best_category[1]['average_score'],
                 'games_played': best_category[1]['games_played']
             })
-            
             weaknesses.append({
                 'category': worst_category[0],
                 'average_score': worst_category[1]['average_score'],
                 'games_played': worst_category[1]['games_played']
             })
-    
-    # Analyze test results if available
     if test_results:
         avg_test_score = calculate_average_test_score(test_results)
-        
-        if avg_test_score > 100:  # Assuming 100 is average IQ score
+        if avg_test_score > 100: 
             strengths.append({
                 'type': 'cognitive_tests',
                 'average_score': avg_test_score,
@@ -751,25 +618,21 @@ def identify_strengths_weaknesses(game_history, test_results):
                 'average_score': avg_test_score,
                 'count': len(test_results)
             })
-    
     return {
         'strengths': strengths,
         'weaknesses': weaknesses
     }
-
 
 def generate_ai_report(report_data):
     """Generate report using DeepSeek API"""
     try:
         if not app.config.get('DEEPSEEK_API_KEY') or not app.config.get('DEEPSEEK_API_URL'):
             raise ValueError("DeepSeek API configuration missing")
-
         headers = {
             "Authorization": f"Bearer {app.config['DEEPSEEK_API_KEY']}",
             "Content-Type": "application/json",
             "Accept": "application/json"
         }
-
         payload = {
             "model": "deepseek-chat",
             "messages": [
@@ -792,7 +655,6 @@ def generate_ai_report(report_data):
             json=payload,
             timeout=15
         )
-        
         response.raise_for_status()
         data = response.json()
         
@@ -805,39 +667,30 @@ def generate_ai_report(report_data):
         logging.error(f"AI report generation failed: {str(e)}")
         raise
 
-
 def build_ai_prompt(report_data):
     """Construct the AI prompt with proper formatting"""
     prompt = f"""
     Generate a comprehensive cognitive performance report with these sections:
-    
     1. **User Profile**
     - Age: {report_data['user_profile'].get('age', 'N/A')}
     - Gender: {report_data['user_profile'].get('gender', 'N/A')}
     - Background: {report_data['user_profile'].get('specialization', 'N/A')}
-    
     2. **Performance Analysis**
     - Games Played: {report_data['performance'].get('total_games', 0)}
     - Average Score: {report_data['performance'].get('average_score', 0):.1f}
-    
     3. **Test Results**
     - Average IQ Score: {report_data['tests'].get('average_iq', 0):.1f}
     - Recent Tests: {', '.join(t['type'] for t in report_data['tests'].get('recent_tests', []))}
-    
     4. **Key Strengths**
     {format_strengths(report_data['strengths_weaknesses'].get('strengths', []))}
-    
     5. **Improvement Areas** 
     {format_weaknesses(report_data['strengths_weaknesses'].get('weaknesses', []))}
-    
     6. **Personalized Recommendations**
     Provide specific exercises and study tips based on the user's profile and performance.
-    
     Use markdown formatting with appropriate headings and bullet points.
     Include relevant emojis where appropriate (🧠 for memory, 👀 for attention, etc.).
     """
     return prompt
-
 
 def format_strengths(strengths):
     """Format strengths for AI prompt"""
@@ -850,7 +703,6 @@ def format_strengths(strengths):
         for s in strengths
     )
 
-
 def format_weaknesses(weaknesses):
     """Format weaknesses for AI prompt"""
     if not weaknesses:
@@ -861,7 +713,6 @@ def format_weaknesses(weaknesses):
         f"({w.get('games_played', w.get('count', 0))} sessions)"
         for w in weaknesses
     )
-
 
 def generate_fallback_report(report_data):
     """Generate professional local report when AI fails"""
@@ -885,19 +736,18 @@ def generate_fallback_report(report_data):
             }
         }
     }
+
 @app.route('/api/users/reports/history', methods=['GET'])
 @jwt_required()
 def get_report_history():
     """Get user's past reports"""
     try:
         current_user_id = get_jwt_identity()
-        
         reports = list(mongo.db.user_reports.find(
             {"user_id": ObjectId(current_user_id)},
             sort=[("report_date", -1)],
             limit=10
         ))
-        
         formatted_reports = []
         for report in reports:
             formatted_reports.append({
@@ -907,12 +757,10 @@ def get_report_history():
                 "version": report.get('version', '1.0'),
                 "summary": report['ai_summary'][:500] + "..." if len(report['ai_summary']) > 500 else report['ai_summary']
             })
-        
         return jsonify({
             "success": True,
             "reports": formatted_reports
         })
-        
     except Exception as e:
         logging.error(f"Error getting report history: {str(e)}")
         return jsonify({
@@ -926,25 +774,20 @@ def get_specific_report(report_id):
     """Get a specific report by ID"""
     try:
         current_user_id = get_jwt_identity()
-        
         report = mongo.db.user_reports.find_one({
             "_id": ObjectId(report_id),
             "user_id": ObjectId(current_user_id)
         })
-        
         if not report:
-            return jsonify({"error": "Report not found"}), 404
-            
+            return jsonify({"error": "Report not found"}), 404 
         report['_id'] = str(report['_id'])
         report['user_id'] = str(report['user_id'])
         if 'report_date' in report and isinstance(report['report_date'], datetime):
             report['report_date'] = report['report_date'].isoformat()
-        
         return jsonify({
             "success": True,
             "report": report
         })
-        
     except Exception as e:
         logging.error(f"Error getting report: {str(e)}")
         return jsonify({
@@ -957,7 +800,6 @@ def get_specific_report(report_id):
 def get_health_pro_report_detail(report_id):
     """Get full report from health_pro_reports collection"""
     try:
-        # Verify requester is health professional
         current_user = mongo.db.users.find_one(
             {"_id": ObjectId(get_jwt_identity())}
         )
@@ -967,22 +809,17 @@ def get_health_pro_report_detail(report_id):
         report = mongo.db.health_pro_reports.find_one(
             {"_id": ObjectId(report_id)}
         )
-
         if not report:
             return jsonify({"error": "Report not found"}), 404
-
-        # Convert ObjectId and datetime for JSON serialization
         report['_id'] = str(report['_id'])
         report['patient_id'] = str(report['patient_id'])
         report['hp_id'] = str(report['hp_id'])
         report['created_at'] = report['created_at'].isoformat()
         report['last_updated'] = report['last_updated'].isoformat()
-
         return jsonify({
             "success": True,
             "report": report
         })
-
     except Exception as e:
         logging.error(f"Detailed report access failed: {str(e)}")
         return jsonify({
@@ -995,23 +832,18 @@ def get_health_pro_report_detail(report_id):
 def get_health_pro_reports(patient_id):
     """Get reports from health_pro_reports collection"""
     try:
-        # Validate health professional access
         current_user = mongo.db.users.find_one(
             {"_id": ObjectId(get_jwt_identity())}
         )
         if not current_user or current_user.get('specialization') not in ['Health Professional', 'Psychiatrist']:
             return jsonify({"error": "Unauthorized access"}), 403
-
-        # Verify patient exists first
         patient = mongo.db.users.find_one({"_id": ObjectId(patient_id)})
         if not patient:
             return jsonify({"error": "Patient not found"}), 404
-
         reports = list(mongo.db.health_pro_reports.find(
             {"patient_id": ObjectId(patient_id)},
             sort=[("created_at", -1)]
-        ).limit(50))  # Prevent overload
-
+        ).limit(50)) 
         if not reports:
             return jsonify({
                 "success": True,
@@ -1019,8 +851,6 @@ def get_health_pro_reports(patient_id):
                 "message": "No reports found for this patient",
                 "reports": []
             })
-
-        # Format response with complete report data
         formatted = []
         for r in reports:
             try:
@@ -1041,13 +871,11 @@ def get_health_pro_reports(patient_id):
             except Exception as e:
                 logging.error(f"Error formatting report {r['_id']}: {str(e)}")
                 continue
-
         return jsonify({
             "success": True,
             "count": len(formatted),
             "reports": formatted
         })
-
     except Exception as e:
         logging.error(f"Failed to fetch health pro reports: {str(e)}", exc_info=True)
         return jsonify({
@@ -1062,16 +890,13 @@ def get_patient_reports():
     """Get all reports for the current patient (read-only)"""
     try:
         current_user_id = get_jwt_identity()
-        
         current_user = mongo.db.users.find_one({"_id": ObjectId(current_user_id)})
         if not current_user or current_user.get('specialization') != 'Patient':
             return jsonify({"error": "Unauthorized - Patient access only"}), 403
-
         reports = list(mongo.db.user_reports.find(
             {"user_id": ObjectId(current_user_id)},
             sort=[("report_date", -1)]
         ))
-        
         formatted_reports = []
         for report in reports:
             formatted_reports.append({
@@ -1080,12 +905,10 @@ def get_patient_reports():
                 "summary": report.get('content', {}).get('sections', {}).get('ai_analysis', 'No analysis available'),
                 "type": report.get('source', 'fallback')
             })
-        
         return jsonify({
             "success": True,
             "reports": formatted_reports
         })
-        
     except Exception as e:
         logging.error(f"Error getting patient reports: {str(e)}")
         return jsonify({
@@ -1093,38 +916,26 @@ def get_patient_reports():
             "error": str(e)
         }), 500
 
-
-
 @app.route('/api/health/reports/<patient_id>', methods=['GET'])
 @jwt_required()
 def get_patient_reports_for_health_pro(patient_id):
     try:
-        # Validate patient_id format
         if not ObjectId.is_valid(patient_id):
             return jsonify({"error": "Invalid patient ID format"}), 400
-            
         current_user_id = get_jwt_identity()
-        
-        # Verify health professional status
         current_user = mongo.db.users.find_one({"_id": ObjectId(current_user_id)})
         if not current_user:
             return jsonify({"error": "User not found"}), 404
-            
         allowed_roles = ['Health Professional', 'Psychiatrist', 'Psychologist', 'Therapist']
         if current_user.get('specialization') not in allowed_roles:
             return jsonify({"error": "Unauthorized - Health professional access only"}), 403
-
-        # Verify patient exists
         patient = mongo.db.users.find_one({"_id": ObjectId(patient_id)})
         if not patient:
             return jsonify({"error": "Patient not found"}), 404
-
-        # Get reports
         reports = list(mongo.db.user_reports.find(
             {"user_id": ObjectId(patient_id)},
             sort=[("report_date", -1)]
-        ))
-        
+        )) 
         formatted_reports = []
         for report in reports:
             formatted_reports.append({
@@ -1133,12 +944,10 @@ def get_patient_reports_for_health_pro(patient_id):
                 "summary": report.get('content', {}).get('summary', 'No summary available'),
                 "type": report.get('source', 'unknown')
             })
-        
         return jsonify({
             "success": True,
             "reports": formatted_reports
         })
-        
     except Exception as e:
         logging.exception("Error in get_patient_reports_for_health_pro")
         return jsonify({
@@ -1151,38 +960,27 @@ def get_patient_reports_for_health_pro(patient_id):
 def generate_patient_report_for_health_pro(patient_id):
     """Generate a new report in the health_pro_reports collection"""
     try:
-        # Validate inputs
         if not ObjectId.is_valid(patient_id):
             return jsonify({"error": "Invalid patient ID"}), 400
-            
         current_user_id = get_jwt_identity()
-        
-        # Verify health professional status
         current_user = mongo.db.users.find_one({"_id": ObjectId(current_user_id)})
         if not current_user or current_user.get('specialization') not in ['Health Professional', 'Psychiatrist', 'Psychologist', 'Therapist']:
             return jsonify({"error": "Unauthorized - Health professional access only"}), 403
-
-        # Verify patient exists
         patient = mongo.db.users.find_one({"_id": ObjectId(patient_id)})
         if not patient:
             return jsonify({"error": "Patient not found"}), 404
-
-        # Generate report data
         report_data = generate_report_data(patient_id)
-        
         if 'error' in report_data:
             return jsonify({
                 "success": False,
                 "error": report_data['error']
             }), 400
-        
-       # Create report record with additional metadata
         report_record = {
             "patient_id": ObjectId(patient_id),
-            "hp_id": ObjectId(current_user_id),  # health professional ID
+            "hp_id": ObjectId(current_user_id), 
             "created_at": datetime.utcnow(),
             "last_updated": datetime.utcnow(),
-            "report_data": report_data,  # The actual report content
+            "report_data": report_data,  
             "metadata": {
                 "source": "ai_generated",
                 "version": "2.2",
@@ -1194,51 +992,38 @@ def generate_patient_report_for_health_pro(patient_id):
                 "shareable": False
             }
         }
-        
-        # Insert into the new collection
         result = mongo.db.health_pro_reports.insert_one(report_record)
-        
-        # Verify insertion
         if not result.inserted_id:
             raise ValueError("Failed to create report in database")
-
         return jsonify({
             "success": True,
             "message": "Health professional report generated successfully",
             "report_id": str(result.inserted_id),
-            "collection": "health_pro_reports"  # For debugging
+            "collection": "health_pro_reports" 
         })
-
     except Exception as e:
         logging.exception("Health professional report generation failed")
         return jsonify({
             "success": False,
             "error": str(e),
-            "stage": "database_insertion"  # Helps debug where it failed
+            "stage": "database_insertion"  
         }), 500
-
+    
 def generate_report_data(user_id):
     """Generate report data with proper error handling"""
     try:
-        # Get user data
         user = mongo.db.users.find_one({"_id": ObjectId(user_id)})
         if not user:
             raise ValueError("User not found")
-
-        # Get game performance data with safe defaults
         thirty_days_ago = datetime.utcnow() - timedelta(days=30)
         game_history = list(mongo.db.game_records.find(
             {"user_id": ObjectId(user_id), "timestamp": {"$gte": thirty_days_ago}},
             sort=[("timestamp", -1)]
-        )) or []  # Default to empty list if no results
-        
-        # Get test results with safe defaults
+        )) or []
         test_results = list(mongo.db.test_results.find(
             {"user_id": ObjectId(user_id)},
             sort=[("timestamp", -1)]
-        )) or []  # Default to empty list if no results
-        
-        # Generate the report content with safe data access
+        )) or []  
         report_content = {
             "sections": {
                 "header": {
@@ -1267,9 +1052,7 @@ def generate_report_data(user_id):
                 "disclaimer": "This report is generated automatically. Consult a professional for clinical interpretation."
             }
         }
-        
         return report_content
-        
     except Exception as e:
         logging.error(f"Error generating report data: {str(e)}")
         return {
@@ -1277,7 +1060,6 @@ def generate_report_data(user_id):
             "user_id": str(user_id)
         }
 
-    
 @app.route('/')
 def home():
     return jsonify({
@@ -1420,17 +1202,14 @@ def save_game_result():
     try:
         current_user_id = get_jwt_identity()
         data = request.get_json()
-
         required_fields = ['game_category', 'game_type', 'level', 'difficulty', 'score']
         missing_fields = [field for field in required_fields if field not in data]
-        
         if missing_fields:
             return jsonify({
                 "success": False,
                 "error": "Missing required fields",
                 "missing": missing_fields
             }), 400
-
         game_record = {
             "user_id": ObjectId(current_user_id),
             "game_category": data['game_category'],
@@ -1446,18 +1225,14 @@ def save_game_result():
             "timestamp": datetime.utcnow(),
             "details": data.get('details', {})
         }
-
         result = mongo.db.game_records.insert_one(game_record)
         record_id = str(result.inserted_id)
-
         update_user_game_stats(current_user_id, game_record)
-
         return jsonify({
             "success": True,
             "message": "Game result saved successfully",
             "record_id": record_id
         }), 201
-
     except Exception as e:
         logging.error(f"Error saving game result: {str(e)}")
         return jsonify({
@@ -1468,14 +1243,11 @@ def save_game_result():
 def update_user_game_stats(user_id, game_record):
     """Update user's game statistics with more detailed tracking"""
     try:
-        # Calculate performance metrics
         performance_metrics = {
             'score': game_record['score'],
             'time_spent': game_record.get('time_spent', 0),
             'efficiency': game_record['score'] / max(1, game_record.get('time_spent', 1))
         }
-        
-        # Update overall stats
         update_result = mongo.db.user_stats.update_one(
             {"user_id": ObjectId(user_id)},
             {
@@ -1501,8 +1273,6 @@ def update_user_game_stats(user_id, game_record):
             },
             upsert=True
         )
-
-        # Update best scores
         best_score_key = f"best_scores.{game_record['game_type']}"
         mongo.db.user_stats.update_one(
             {
@@ -1520,18 +1290,14 @@ def update_user_game_stats(user_id, game_record):
                 }
             }
         )
-
-        # Update performance trends
         if update_result.modified_count > 0:
             update_performance_trends(user_id, game_record['game_type'])
-
     except Exception as e:
         logging.error(f"Error updating user stats: {str(e)}")
 
 def update_performance_trends(user_id, game_type):
     """Calculate and update performance trends for a game type"""
     try:
-        # Get last 5 games of this type
         recent_games = list(mongo.db.game_records.find(
             {
                 "user_id": ObjectId(user_id),
@@ -1540,23 +1306,16 @@ def update_performance_trends(user_id, game_type):
             sort=[("timestamp", -1)],
             limit=5
         ))
-        
-        if len(recent_games) < 3:  # Not enough data
+        if len(recent_games) < 3: 
             return
-            
-        # Calculate average score and trend
         scores = [game['score'] for game in recent_games]
         avg_score = sum(scores) / len(scores)
-        
-        # Simple trend calculation (increasing, decreasing, or stable)
         if scores[0] > avg_score * 1.1:
             trend = "improving"
         elif scores[0] < avg_score * 0.9:
             trend = "declining"
         else:
             trend = "stable"
-            
-        # Update the trend in user stats
         mongo.db.user_stats.update_one(
             {"user_id": ObjectId(user_id)},
             {
@@ -1566,7 +1325,6 @@ def update_performance_trends(user_id, game_type):
                 }
             }
         )
-        
     except Exception as e:
         logging.error(f"Error updating performance trends: {str(e)}")
 
@@ -1576,7 +1334,6 @@ def get_user_game_stats():
     """Get comprehensive game statistics for the current user"""
     try:
         current_user_id = get_jwt_identity()
-
         stats = mongo.db.user_stats.find_one({"user_id": ObjectId(current_user_id)})
         if not stats:
             return jsonify({
@@ -1594,27 +1351,22 @@ def get_user_game_stats():
                     }
                 }
             })
-
         category_stats = {}
         for cat in GameCategory:
             cat_stats = stats.get('stats', {}).get(cat.value, {})
             games_played = cat_stats.get('games_played', 0)
             total_score = cat_stats.get('total_score', 0)
-            
             category_stats[cat.value] = {
                 "games_played": games_played,
                 "total_score": total_score,
                 "average_score": round(total_score / games_played, 2) if games_played > 0 else 0
             }
-
         print(f"Fetching stats for user: {current_user_id}") 
-
         recent_games = list(mongo.db.game_records.find(
             {"user_id": ObjectId(current_user_id)},
             sort=[("timestamp", -1)],
             limit=5
         ))
-
         response = {
             "success": True,
             "stats": {
@@ -1632,16 +1384,13 @@ def get_user_game_stats():
                 ]
             }
         }
-
         return jsonify(response)
-
     except Exception as e:
         logging.error(f"Error getting user stats: {str(e)}")
         return jsonify({
             "success": False,
             "error": str(e)
         }), 500
-
 
 print("Collections in database:", mongo.db.list_collection_names())
 print("Game records count:", mongo.db.game_records.count_documents({}))
@@ -1684,9 +1433,7 @@ def get_game_history():
                 "pages": (total + per_page - 1) // per_page
             }
         }
-
         return jsonify(response)
-
     except Exception as e:
         logging.error(f"Error getting game history: {str(e)}")
         return jsonify({
@@ -1721,29 +1468,24 @@ def signup():
         'birthday', 'gender'
     ]
     missing_fields = [field for field in required_fields if not data.get(field)]
-    
     if missing_fields:
         return jsonify({
             'error': 'Missing required fields',
             'missing': missing_fields
         }), 400
-
     validations = [
         ('firstName', data['firstName'], NAME_REGEX, 'Invalid first name (2-50 letters only)'),
         ('lastName', data['lastName'], NAME_REGEX, 'Invalid last name (2-50 letters only)'),
         ('email', data['email'], EMAIL_REGEX, 'Invalid email format'),
         ('phone', data['phone'], PHONE_REGEX, 'Invalid phone number (10-15 digits)'),
     ]
-    
     for field, value, pattern, error_msg in validations:
         if not pattern.match(str(value)):
             return jsonify({'error': error_msg}), 400
-
     if len(data['password']) < 8:
         return jsonify({
             'error': 'Password must be at least 8 characters'
         }), 400
-
     try:
         birth_date = datetime.strptime(data['birthday'], '%Y-%m-%d')
         age = (datetime.now() - birth_date).days // 365
@@ -1753,20 +1495,16 @@ def signup():
             }), 400
     except ValueError:
         return jsonify({'error': 'Invalid date format (YYYY-MM-DD required)'}), 400
-
     specialization = mongo.db.specializations.find_one(
         {"name": data['specialization'].strip()},
         {"_id": 0, "type": 1}
     )
     if not specialization:
         return jsonify({"error": "Invalid specialization"}), 400
-
     if data['gender'].lower() not in GENDERS:
         return jsonify({'error': 'Invalid gender value'}), 400
-
     if mongo.db.users.find_one({'email': data['email'].strip().lower()}):
         return jsonify({'error': 'Email already registered'}), 409
-
     user = {
         'firstName': data['firstName'].strip(),
         'lastName': data['lastName'].strip(),
@@ -1784,14 +1522,11 @@ def signup():
         'profileComplete': False,
         'lastLogin': None
     }
-
     result = mongo.db.users.insert_one(user)
     user_id = str(result.inserted_id)
     access_token = create_access_token(identity=user_id)
-
     is_professional = specialization.get('type') == 'professional'
     redirect_path = '/professional-profile' if is_professional else '/profile-settings2'
-
     response_data = {
         'message': 'User registered successfully. Please verify your email.',
         'user': {
@@ -1806,9 +1541,7 @@ def signup():
         'redirect_to': redirect_path,
         'is_professional': is_professional
     }
-    
     return jsonify(response_data), 201
-
 
 def handle_errors(f):
     @wraps(f)
@@ -1828,16 +1561,12 @@ def signup_options():
     try:
         print("\n=== MongoDB Debug ===")
         print("Available collections:", mongo.db.list_collection_names())
-        
         collection_names = mongo.db.list_collection_names()
         collection_name = next((name for name in collection_names if name.lower() == 'specializations'), None)
-        
         if not collection_name:
-            return jsonify({"error": "Specializations collection not found"}), 500
-            
+            return jsonify({"error": "Specializations collection not found"}), 500 
         specs = list(mongo.db[collection_name].find({}, {'_id': 0}))
         print("Found specializations:", specs)
-        
         return jsonify({
             "specializations": specs,
             "genders": ["male", "female", "other"],
@@ -1853,11 +1582,9 @@ def signup_options():
                 }
             }
         })
-        
     except Exception as e:
         print("Endpoint error:", str(e))
         return jsonify({"error": "Server error"}), 500                  
-
 
 @app.route('/api/debug')
 def debug():
@@ -1872,22 +1599,16 @@ def login():
     """Simplified login without account status check"""
     try:
         data = request.get_json()
-        
         if not data or 'email' not in data or 'password' not in data:
             return jsonify({"error": "Email and password are required"}), 400
-
         email = data['email'].strip().lower()
         password = data['password']
-
         user = mongo.db.users.find_one({"email": email})
         if not user:
             return jsonify({"error": "Invalid credentials"}), 401
-
         if not check_password_hash(user['password'], password):
             return jsonify({"error": "Invalid credentials"}), 401
-
         access_token = create_access_token(identity=str(user['_id']))
-        
         return jsonify({
             "access_token": access_token,
             "user": {
@@ -1897,10 +1618,8 @@ def login():
                 "lastName": user.get('lastName', '')
             }
         }), 200
-
     except Exception as e:
         return jsonify({"error": "Login failed", "details": str(e)}), 500
-    
 
 @app.route('/api/verify-token', methods=['GET'])
 @jwt_required()
@@ -1931,28 +1650,21 @@ def forgot_password():
         
         if not email:
             return jsonify({"error": "Email is required"}), 400
-        
         user = mongo.db.users.find_one({"email": email})
         if not user:
             logger.info(f"Password reset requested for non-existent email: {email}")
             return jsonify({"message": "If this email exists, a reset link has been sent"}), 200
-        
         token = secrets.token_urlsafe(32)
-        
         reset_tokens[token] = {
             'user_id': str(user['_id']),
             'expires': datetime.utcnow() + timedelta(hours=1)
         }
-        
         logger.info(f"Password reset token for {email}: {token}")
-        
         success, message = send_reset_email(email, token)
         if not success:
             logger.error(f"Failed to send reset email: {message}")
             return jsonify({"error": "Failed to send reset email"}), 500
-        
         return jsonify({"message": "Password reset link sent"}), 200
-
     except Exception as e:
         logger.error(f"Forgot password error: {str(e)}")
         return jsonify({"error": "An unexpected error occurred"}), 500
@@ -1967,28 +1679,22 @@ def reset_password():
         
         if not token or not new_password:
             return jsonify({"error": "Token and new password are required"}), 400
-        
         token_data = reset_tokens.get(token)
         if not token_data:
             logger.warning(f"Invalid reset token attempt: {token}")
             return jsonify({"error": "Invalid or expired token"}), 400
-        
         if datetime.utcnow() > token_data['expires']:
             del reset_tokens[token]
             logger.warning(f"Expired reset token attempt: {token}")
             return jsonify({"error": "Token has expired"}), 400
-        
         hashed_password = generate_password_hash(new_password)
         mongo.db.users.update_one(
             {"_id": ObjectId(token_data['user_id'])},
             {"$set": {"password": hashed_password}}
         )
-        
         del reset_tokens[token]
-        
         logger.info(f"Password reset successful for user: {token_data['user_id']}")
         return jsonify({"message": "Password updated successfully"}), 200
-
     except Exception as e:
         logger.error(f"Reset password error: {str(e)}")
         return jsonify({"error": "An unexpected error occurred"}), 500
@@ -2002,7 +1708,6 @@ def protected():
         user = mongo.db.users.find_one({"_id": ObjectId(current_user_id)})
         if not user:
             return jsonify({"error": "User not found"}), 404
-            
         return jsonify({
             "message": "Protected endpoint",
             "user": {
@@ -2023,22 +1728,17 @@ def get_signup_options():
         'genders': GENDERS
     }), 200
 
-
 @app.route('/api/users/<user_id>', methods=['GET'])
 @jwt_required()
 def get_user_by_id(user_id):
     """Get user data by ID (protected route)"""
     try:
         current_user_id = get_jwt_identity()
-        
         if not ObjectId.is_valid(user_id):
             return jsonify({"error": "Invalid user ID format"}), 400
-
         user = mongo.db.users.find_one({"_id": ObjectId(user_id)})
-        
         if not user:
             return jsonify({"error": "User not found"}), 404
-
         user_data = {
             "id": str(user['_id']),
             "firstName": user.get('firstName'),
@@ -2052,9 +1752,7 @@ def get_user_by_id(user_id):
         }
         if user.get('birthday'):
             user_data['birthday'] = user['birthday'].strftime('%Y-%m-%d')
-
         return jsonify(user_data), 200
-
     except Exception as e:
         logger.error(f"Error fetching user data: {str(e)}")
         return jsonify({
@@ -2065,7 +1763,6 @@ def get_user_by_id(user_id):
 def init_specializations():
     if 'specializations' not in mongo.db.list_collection_names():
         mongo.db.create_collection('specializations')
-        
         default_specializations = [
             {'name': 'Health Professional', 'type': 'professional'},
             {'name': 'Psychiatrist', 'type': 'professional'},
@@ -2075,7 +1772,6 @@ def init_specializations():
             {'name': 'Patient', 'type': 'patient'}
         ]
         mongo.db.specializations.insert_many(default_specializations)
-
 init_specializations()
 
 @app.route('/api/specializations', methods=['GET'])
@@ -2095,27 +1791,21 @@ def add_specialization():
     try:
         current_user_id = get_jwt_identity()
         user = mongo.db.users.find_one({"_id": ObjectId(current_user_id)})
-        
         if not user or not user.get('is_admin', False):
             return jsonify({"error": "Unauthorized"}), 403
-            
         data = request.get_json()
         if not data or 'name' not in data or 'type' not in data:
             return jsonify({"error": "Name and type are required"}), 400
-            
         if mongo.db.specializations.find_one({"name": data['name']}):
             return jsonify({"error": "Specialization already exists"}), 409
-            
         new_spec = {
             "name": data['name'],
             "type": data['type'],  
             "createdAt": datetime.utcnow(),
             "createdBy": current_user_id
         }
-        
         mongo.db.specializations.insert_one(new_spec)
         return jsonify({"message": "Specialization added successfully"}), 201
-        
     except Exception as e:
         logger.error(f"Error adding specialization: {str(e)}")
         return jsonify({"error": "Failed to add specialization"}), 500
@@ -2125,12 +1815,9 @@ def add_specialization():
 def update_user(user_id):
     try:
         current_user_id = get_jwt_identity()
-        
         if current_user_id != user_id:
             return jsonify({"error": "Unauthorized"}), 403
-
         data = request.get_json()
-        
         if not data:
             return jsonify({"error": "No data provided"}), 400
         if 'birthday' in data:
@@ -2146,17 +1833,13 @@ def update_user(user_id):
                     "details": str(e),
                     "received": data['birthday']
                 }), 400
-
         allowed_fields = ['firstName', 'lastName', 'phone', 'birthday', 'gender']
         updates = {k: v for k, v in data.items() if k in allowed_fields}
-        
         updates['updatedAt'] = datetime.utcnow()
-
         result = mongo.db.users.update_one(
             {"_id": ObjectId(user_id)},
             {"$set": updates}
         )
-
         updated_user = mongo.db.users.find_one({"_id": ObjectId(user_id)})
         if not updated_user:
             return jsonify({"error": "User not found"}), 404
@@ -2166,12 +1849,10 @@ def update_user(user_id):
             updated_user['birthday'] = updated_user['birthday'].isoformat() + 'Z'
         if 'updatedAt' in updated_user and isinstance(updated_user['updatedAt'], datetime):
             updated_user['updatedAt'] = updated_user['updatedAt'].isoformat() + 'Z'
-
         return jsonify({
             "message": "User updated successfully",
             "user": updated_user
         }), 200
-
     except Exception as e:
         return jsonify({
             "error": "An unexpected error occurred",
@@ -2183,13 +1864,10 @@ def paginate_questions(request, selection):
     page = request.args.get('page', 1, type=int)
     per_page = request.args.get('per_page', 10, type=int)
     start = (page - 1) * per_page
-    end = start + per_page
-    
+    end = start + per_page 
     questions = [question.format() for question in selection]
     current_questions = questions[start:end]
-    
     return current_questions
-
 
 class JSONEncoder(json.JSONEncoder):
     def default(self, o):
@@ -2210,16 +1888,13 @@ def paginate_questions(request, questions):
     paginated_questions = questions[start:end]
     return paginated_questions
 
-
 @app.route('/api/iqtest/test_results', methods=['GET'])
 @jwt_required()
 def get_iq_test_results():
     """Get aggregated IQ test results for the user"""
     try:
-        
         current_user_id = get_jwt_identity()
         print(f"Current user ID: {current_user_id}") 
-
         pipeline = [
             {"$match": {"user_id": ObjectId(current_user_id), "type": "iq_test"}},
             {"$group": {
@@ -2229,9 +1904,7 @@ def get_iq_test_results():
                 "last_taken": {"$max": "$timestamp"}
             }}
         ]
-        
         results = list(mongo.db.test_results.aggregate(pipeline))
-        
         formatted_results = []
         for result in results:
             formatted_results.append({
@@ -2240,12 +1913,10 @@ def get_iq_test_results():
                 "count": result["count"],
                 "last_taken": result["last_taken"].isoformat() + 'Z' if result["last_taken"] else None
             })
-        
         return jsonify({
             "success": True,
             "results": formatted_results
         }), 200
-
     except Exception as e:
         logging.error(f"Error getting IQ test results: {str(e)}")
         return jsonify({
@@ -2262,12 +1933,10 @@ def get_iq_test_history():
         page = request.args.get('page', 1, type=int)
         per_page = request.args.get('per_page', 10, type=int)
         skip = (page - 1) * per_page
-
         total = mongo.db.test_results.count_documents({
             "user_id": ObjectId(current_user_id),
             "type": "iq_test"
         })
-
         tests = list(mongo.db.test_results.find(
             {
                 "user_id": ObjectId(current_user_id),
@@ -2277,7 +1946,6 @@ def get_iq_test_history():
             skip=skip,
             limit=per_page
         ))
-
         formatted_tests = []
         for test in tests:
             formatted_tests.append({
@@ -2287,7 +1955,6 @@ def get_iq_test_history():
                 "timestamp": test["timestamp"].isoformat() + 'Z',
                 "details": test.get("details", {})
             })
-
         return jsonify({
             "success": True,
             "tests": formatted_tests,
@@ -2298,7 +1965,6 @@ def get_iq_test_history():
                 "pages": (total + per_page - 1) // per_page
             }
         })
-
     except Exception as e:
         logging.error(f"Error getting IQ test history: {str(e)}")
         return jsonify({
@@ -2312,17 +1978,12 @@ def save_iq_test_result():
     try:
         current_user_id = get_jwt_identity()
         data = request.get_json()
-        
-        # Debug print the incoming data
         print("Received data to save:", data)
-        
-        # Validate required fields
         if not data or 'test_type' not in data or 'score' not in data:
             return jsonify({
                 "success": False,
                 "error": "Missing required fields (test_type and score)"
             }), 400
-
         test_record = {
             "user_id": ObjectId(current_user_id),
             "type": "iq_test",
@@ -2331,25 +1992,16 @@ def save_iq_test_result():
             "timestamp": datetime.utcnow(),
             "details": data.get('details', {})
         }
-        
-        # Debug output
         print("Attempting to save:", test_record)
-        
-        # Force collection creation if it doesn't exist
         if 'test_results' not in mongo.db.list_collection_names():
             mongo.db.create_collection('test_results')
-        
         result = mongo.db.test_results.insert_one(test_record)
-        
-        # Verify insertion
         saved_record = mongo.db.test_results.find_one({"_id": result.inserted_id})
         print("Saved record:", saved_record)
-        
         return jsonify({
             "success": True,
             "record_id": str(result.inserted_id)
         }), 201
-        
     except Exception as e:
         print("SAVE ERROR:", str(e))
         return jsonify({
@@ -2365,21 +2017,18 @@ def debug_db():
         "test_results_sample": list(mongo.db.test_results.find().limit(5))
     })
 
-
 @app.route('/api/questions', methods=['GET'])
 def get_questions():
     """Get questions by category with proper initialization"""
     try:
         test_type = request.args.get('type')
         logger.info(f"Fetching questions for category: {test_type}")
-        
         if not test_type:
             return jsonify({
                 'success': False,
                 'message': 'Test type parameter is required',
                 'valid_types': ['logical', 'numerical', 'memory']
             }), 400
-        
         category_count = mongo.db.questions.count_documents({"category": test_type})
         if category_count < 16:
             Question.initialize_sample_questions()
@@ -2391,14 +2040,11 @@ def get_questions():
                     'available': category_count,
                     'required': 16
                 }), 404
-        
         pipeline = [
             {"$match": {"category": test_type}},
             {"$sample": {"size": 16}}
         ]
-        
         questions = list(mongo.db.questions.aggregate(pipeline))
-        
         formatted_questions = []
         for q in questions:
             q['_id'] = str(q['_id'])
@@ -2407,35 +2053,30 @@ def get_questions():
             if 'memorizationContent' in q:
                 q['memorization_content'] = q.pop('memorizationContent')
             formatted_questions.append(q)
-        
         return jsonify({
             'success': True,
             'category': test_type,
             'count': len(formatted_questions),
             'questions': formatted_questions
         })
-        
     except Exception as e:
         logger.error(f"Error fetching questions: {str(e)}")
         return jsonify({
             'success': False,
             'error': str(e)
         }), 500
-    
 
 @app.route('/force-init-questions', methods=['GET'])
 def force_init_questions():
     from models.question import Question
     mongo.db.questions.delete_many({})
     success = Question.initialize_sample_questions(force=True)
-    
     counts = {
         'total': mongo.db.questions.count_documents({}),
         'logical': mongo.db.questions.count_documents({"category": "logical"}),
         'numerical': mongo.db.questions.count_documents({"category": "numerical"}),
         'memory': mongo.db.questions.count_documents({"category": "memory"})
     }
-    
     return jsonify({
         'success': success,
         'message': 'Questions reinitialized',
@@ -2448,29 +2089,23 @@ def create_question():
     """Create a new question (admin only)"""
     try:
         current_user_id = get_jwt_identity()
-        user = mongo.db.users.find_one({"_id": ObjectId(current_user_id)})
-        
+        user = mongo.db.users.find_one({"_id": ObjectId(current_user_id)}) 
         if not user or not user.get('is_admin', False):
-            return jsonify({"error": "Unauthorized"}), 403
-            
+            return jsonify({"error": "Unauthorized"}), 403   
         data = request.get_json()
-        
         required_fields = ['question', 'options', 'correct_answer', 'difficulty', 'category']
         missing_fields = [field for field in required_fields if field not in data or not data[field]]
-        
         if missing_fields:
             return jsonify({
                 'success': False,
                 'error': 'Missing required fields',
                 'missing': missing_fields
             }), 400
-            
         if data['correct_answer'] not in data['options']:
             return jsonify({
                 'success': False,
                 'error': 'Correct answer must be one of the options'
-            }), 400
-            
+            }), 400   
         question_data = {
             'question': data['question'],
             'options': data['options'],
@@ -2480,20 +2115,16 @@ def create_question():
             'created_at': datetime.utcnow(),
             'updated_at': datetime.utcnow()
         }
-        
         if 'memorization_content' in data:
             question_data['memorization_content'] = data['memorization_content']
         if 'explanation' in data:
             question_data['explanation'] = data['explanation']
-            
         result = mongo.db.questions.insert_one(question_data)
-        
         return jsonify({
             'success': True,
             'message': 'Question created successfully',
             'question_id': str(result.inserted_id)
         }), 201
-        
     except Exception as e:
         logger.error(f"Error creating question: {str(e)}")
         return jsonify({
@@ -2520,7 +2151,6 @@ def init_specializations():
     """Initialize specializations collection if it doesn't exist"""
     if 'specializations' not in mongo.db.list_collection_names():
         mongo.db.create_collection('specializations')
-        
         default_specializations = [
             {'name': 'Health Professional', 'type': 'professional'},
             {'name': 'Psychiatrist', 'type': 'professional'},
@@ -2531,18 +2161,15 @@ def init_specializations():
         ]
         mongo.db.specializations.insert_many(default_specializations)
 
-
 @app.route('/api/games/categories', methods=['GET'])
 def get_all_game_categories():
     """Get all game categories with their games"""
     try:
         categories = list(mongo.db.game_categories.find({}))
-        
         formatted_categories = []
         for category in categories:
             category['_id'] = str(category['_id'])
             formatted_categories.append(category)
-        
         return jsonify({
             "success": True,
             "categories": formatted_categories
@@ -2560,32 +2187,25 @@ def create_game_category():
     try:
         current_user_id = get_jwt_identity()
         user = mongo.db.users.find_one({"_id": ObjectId(current_user_id)})
-        
         if not user or not user.get('is_admin', False):
-            return jsonify({"error": "Unauthorized"}), 403
-            
+            return jsonify({"error": "Unauthorized"}), 403 
         data = request.get_json()
-        
         required_fields = ['name', 'description', 'icon', 'tab']
         missing_fields = [field for field in required_fields if field not in data]
-        
         if missing_fields:
             return jsonify({
                 "error": "Missing required fields",
                 "missing": missing_fields
             }), 400
-            
         if data['tab'] not in [cat.value for cat in GameCategory]:
             return jsonify({
                 "error": "Invalid game category tab",
                 "valid_tabs": [cat.value for cat in GameCategory]
             }), 400
-            
         if mongo.db.game_categories.find_one({"tab": data['tab']}):
             return jsonify({
                 "error": "Game category with this tab already exists"
             }), 409
-            
         category = {
             "name": data['name'],
             "description": data['description'],
@@ -2595,15 +2215,12 @@ def create_game_category():
             "created_at": datetime.utcnow(),
             "updated_at": datetime.utcnow()
         }
-        
         result = mongo.db.game_categories.insert_one(category)
-        
         return jsonify({
             "success": True,
             "message": "Game category created successfully",
             "category_id": str(result.inserted_id)
         }), 201
-        
     except Exception as e:
         return jsonify({
             "success": False,
@@ -2617,40 +2234,31 @@ def update_game_category(tab):
     try:
         current_user_id = get_jwt_identity()
         user = mongo.db.users.find_one({"_id": ObjectId(current_user_id)})
-        
         if not user or not user.get('is_admin', False):
-            return jsonify({"error": "Unauthorized"}), 403
-            
+            return jsonify({"error": "Unauthorized"}), 403  
         data = request.get_json()
-        
         if not data:
             return jsonify({"error": "No data provided"}), 400
-            
         updates = {
             "name": data.get('name'),
             "description": data.get('description'),
             "icon": data.get('icon'),
             "updated_at": datetime.utcnow()
         }
-        
         updates = {k: v for k, v in updates.items() if v is not None}
-        
         result = mongo.db.game_categories.update_one(
             {"tab": tab},
             {"$set": updates}
         )
-        
         if result.modified_count == 0:
             return jsonify({
                 "success": False,
                 "error": "Category not found or no changes made"
-            }), 404
-            
+            }), 404 
         return jsonify({
             "success": True,
             "message": "Category updated successfully"
         })
-        
     except Exception as e:
         return jsonify({
             "success": False,
@@ -2664,52 +2272,41 @@ def add_game_to_category(tab):
     try:
         current_user_id = get_jwt_identity()
         user = mongo.db.users.find_one({"_id": ObjectId(current_user_id)})
-        
         if not user or not user.get('is_admin', False):
-            return jsonify({"error": "Unauthorized"}), 403
-            
+            return jsonify({"error": "Unauthorized"}), 403 
         data = request.get_json()
-        
         required_fields = ['name', 'type', 'description']
         missing_fields = [field for field in required_fields if field not in data]
-        
         if missing_fields:
             return jsonify({
                 "error": "Missing required fields",
                 "missing": missing_fields
             }), 400
-            
         if data['type'] not in [t.value for t in SpecificGameType]:
             return jsonify({
                 "error": "Invalid game type",
                 "valid_types": [t.value for t in SpecificGameType]
             }), 400
-            
         category = mongo.db.game_categories.find_one({"tab": tab})
         if not category:
             return jsonify({"error": "Category not found"}), 404
-            
         if any(game['type'] == data['type'] for game in category.get('games', [])):
             return jsonify({
                 "error": "Game with this type already exists in category"
             }), 409
-            
         game = {
             "name": data['name'],
             "type": data['type'],
             "description": data['description']
         }
-        
         result = mongo.db.game_categories.update_one(
             {"tab": tab},
             {"$push": {"games": game}, "$set": {"updated_at": datetime.utcnow()}}
         )
-        
         return jsonify({
             "success": True,
             "message": "Game added to category successfully"
         })
-        
     except Exception as e:
         return jsonify({
             "success": False,
@@ -2721,25 +2318,20 @@ def get_game_levels():
     """Get levels for a specific game type"""
     try:
         game_type = request.args.get('game_type')
-        
         if not game_type:
             return jsonify({
                 "error": "game_type parameter is required",
                 "valid_types": [t.value for t in SpecificGameType]
-            }), 400
-            
+            }), 400      
         levels = list(mongo.db.game_levels.find({"game_type": game_type}))
-        
         formatted_levels = []
         for level in levels:
             level['_id'] = str(level['_id'])
             formatted_levels.append(level)
-        
         return jsonify({
             "success": True,
             "levels": formatted_levels
         })
-        
     except Exception as e:
         return jsonify({
             "success": False,
@@ -2753,27 +2345,21 @@ def create_game_level():
     try:
         current_user_id = get_jwt_identity()
         user = mongo.db.users.find_one({"_id": ObjectId(current_user_id)})
-        
         if not user or not user.get('is_admin', False):
-            return jsonify({"error": "Unauthorized"}), 403
-            
+            return jsonify({"error": "Unauthorized"}), 403  
         data = request.get_json()
-        
         required_fields = ['name', 'difficulty', 'description', 'settings', 'game_type']
         missing_fields = [field for field in required_fields if field not in data]
-        
         if missing_fields:
             return jsonify({
                 "error": "Missing required fields",
                 "missing": missing_fields
             }), 400
-            
         if data['game_type'] not in [t.value for t in SpecificGameType]:
             return jsonify({
                 "error": "Invalid game type",
                 "valid_types": [t.value for t in SpecificGameType]
-            }), 400
-            
+            }), 400   
         level = {
             "name": data['name'],
             "difficulty": data['difficulty'],
@@ -2783,15 +2369,12 @@ def create_game_level():
             "created_at": datetime.utcnow(),
             "updated_at": datetime.utcnow()
         }
-        
         result = mongo.db.game_levels.insert_one(level)
-        
         return jsonify({
             "success": True,
             "message": "Game level created successfully",
             "level_id": str(result.inserted_id)
         }), 201
-        
     except Exception as e:
         return jsonify({
             "success": False,
@@ -2803,12 +2386,10 @@ def get_picture_levels():
     """Get all picture levels"""
     try:
         levels = list(mongo.db.picture_levels.find({}))
-        
         formatted_levels = []
         for level in levels:
             level['_id'] = str(level['_id'])
             formatted_levels.append(level)
-        
         return jsonify({
             "success": True,
             "levels": formatted_levels
@@ -2826,21 +2407,16 @@ def create_picture_level():
     try:
         current_user_id = get_jwt_identity()
         user = mongo.db.users.find_one({"_id": ObjectId(current_user_id)})
-        
         if not user or not user.get('is_admin', False):
-            return jsonify({"error": "Unauthorized"}), 403
-            
+            return jsonify({"error": "Unauthorized"}), 403 
         data = request.get_json()
-        
         required_fields = ['name', 'viewTime', 'questionsCount', 'scoreMultiplier']
         missing_fields = [field for field in required_fields if field not in data]
-        
         if missing_fields:
             return jsonify({
                 "error": "Missing required fields",
                 "missing": missing_fields
             }), 400
-            
         level = {
             "name": data['name'],
             "viewTime": data['viewTime'],
@@ -2850,21 +2426,17 @@ def create_picture_level():
             "created_at": datetime.utcnow(),
             "updated_at": datetime.utcnow()
         }
-        
         result = mongo.db.picture_levels.insert_one(level)
-        
         return jsonify({
             "success": True,
             "message": "Picture level created successfully",
             "level_id": str(result.inserted_id)
         }), 201
-        
     except Exception as e:
         return jsonify({
             "success": False,
             "error": str(e)
         }), 500
-
 
 @app.route('/api/professionals/<professional_id>', methods=['GET'])
 @jwt_required(optional=True)
@@ -2873,7 +2445,6 @@ def get_professional(professional_id):
     try:
         if not ObjectId.is_valid(professional_id):
             return jsonify({"error": "Invalid professional ID format"}), 400
-
         professional = mongo.db.users.find_one(
             {
                 "_id": ObjectId(professional_id),
@@ -2887,10 +2458,8 @@ def get_professional(professional_id):
                 "emailVerified": 0
             }
         )
-
         if not professional:
             return jsonify({"error": "Professional not found"}), 404
-
         professional['_id'] = str(professional['_id'])
         if 'birthday' in professional:
             professional['birthday'] = professional['birthday'].isoformat()
@@ -2898,9 +2467,7 @@ def get_professional(professional_id):
             professional['createdAt'] = professional['createdAt'].isoformat()
         if 'updatedAt' in professional:
             professional['updatedAt'] = professional['updatedAt'].isoformat()
-
         return jsonify(professional), 200
-
     except Exception as e:
         logger.error(f"Error fetching professional: {str(e)}")
         return jsonify({"error": "An unexpected error occurred"}), 500
@@ -2915,18 +2482,14 @@ def get_all_users():
         response.headers.add('Access-Control-Allow-Methods', 'GET,OPTIONS')
         response.headers.add('Access-Control-Allow-Origin', '*')  
         return response, 200
-
     try:
         current_user_id = get_jwt_identity()
         print(f"JWT Identity: {current_user_id}") 
-
         admin_user = mongo.db.admins.find_one({"_id": ObjectId(current_user_id)})
         print(f"Admin lookup result: {admin_user}")
-        
         if not admin_user:
                 print("Failed admin verification - User not found in admins collection")
                 return jsonify({"success": False, "error": "Admin privileges required"}), 403
-
         try:
             page = int(request.args.get('page', 1))
             per_page = int(request.args.get('per_page', 10))
@@ -2948,7 +2511,6 @@ def get_all_users():
                 },
                 "code": 422
             }), 422
-
         search_term = request.args.get('search', '').strip()
         query = {}
         if search_term:
@@ -2957,11 +2519,9 @@ def get_all_users():
                 {'lastName': {'$regex': search_term, '$options': 'i'}},
                 {'email': {'$regex': search_term, '$options': 'i'}}
             ]
-
         skip = (page - 1) * per_page
         total_users = mongo.db.users.count_documents(query)
         total_pages = (total_users + per_page - 1) // per_page
-
         users_cursor = mongo.db.users.find(
             query,
             {
@@ -2971,7 +2531,6 @@ def get_all_users():
                 "emailVerificationToken": 0
             }
         ).skip(skip).limit(per_page)
-
         users = []
         for user in users_cursor:
             user['_id'] = str(user['_id'])
@@ -2982,7 +2541,6 @@ def get_all_users():
             if 'updatedAt' in user and isinstance(user['updatedAt'], datetime):
                 user['updatedAt'] = user['updatedAt'].isoformat()
             users.append(user)
-
         return jsonify({
             "success": True,
             "data": {
@@ -2995,7 +2553,6 @@ def get_all_users():
                 }
             }
         }), 200
-
     except Exception as e:
         logging.error(f"Error in get_all_users: {str(e)}", exc_info=True)
         return jsonify({
@@ -3010,27 +2567,19 @@ def get_all_users():
 def report_user(user_id):
     """Report a user with robust email notification handling"""
     try:
-        # Debugging setup
         print(f"\n=== NEW REPORT REQUEST ===")
         print(f"Endpoint: /api/users/{user_id}/report")
-        
-        # Validate request
         current_user_id = get_jwt_identity()
         data = request.get_json()
-        
         if not data:
             print("Error: No JSON data received")
             return jsonify({"error": "Request body is required"}), 400
-            
         if 'reason' not in data or not data['reason'].strip():
             print("Error: Missing or empty reason")
             return jsonify({"error": "Reason for report is required"}), 400
-            
         if current_user_id == user_id:
             print("Error: User tried to report themselves")
             return jsonify({"error": "You cannot report yourself"}), 400
-
-        # Verify user exists
         try:
             reported_user = mongo.db.users.find_one({"_id": ObjectId(user_id)})
             if not reported_user:
@@ -3039,8 +2588,6 @@ def report_user(user_id):
         except InvalidURL:
             print(f"Error: Invalid user ID format {user_id}")
             return jsonify({"error": "Invalid user ID format"}), 400
-
-        # Prepare report document with enhanced email tracking
         report = {
             "reported_user_id": ObjectId(user_id),
             "reporter_id": ObjectId(current_user_id),
@@ -3059,8 +2606,6 @@ def report_user(user_id):
             "created_at": datetime.utcnow(),
             "updated_at": datetime.utcnow()
         }
-
-        # Enhanced email notification handling
         if reported_user.get('email'):
             try:
                 print(f"Attempting to send notification to {reported_user['email']}")
@@ -3071,11 +2616,8 @@ def report_user(user_id):
                            f"You have been reported for: {data['reason']}\n\n"
                            f"Please review your behavior."
                 }
-                
                 report['notifications']['email']['attempted'] = True
                 report['notifications']['email']['last_attempt'] = datetime.utcnow()
-                
-                # Try sending email with retry logic
                 max_retries = 2
                 for attempt in range(max_retries + 1):
                     try:
@@ -3088,21 +2630,15 @@ def report_user(user_id):
                     except Exception as e:
                         report['notifications']['email']['error'] = str(e)
                         print(f"Email attempt {attempt + 1} failed: {str(e)}")
-                    
                     if attempt < max_retries:
-                        time.sleep(1)  # Wait before retrying
+                        time.sleep(1)  
                         report['notifications']['email']['retry_count'] += 1
-                
             except Exception as e:
                 print(f"Unexpected email error: {str(e)}")
                 report['notifications']['email']['error'] = str(e)
-
-        # Insert report record
         result = mongo.db.reports.insert_one(report)
         report_id = str(result.inserted_id)
         print(f"Report created with ID: {report_id}")
-
-        # Prepare detailed response
         response_data = {
             "success": True,
             "message": "Report processed successfully",
@@ -3114,8 +2650,6 @@ def report_user(user_id):
                 "in_app_sent": False
             }
         }
-
-        # Admin notification with separate error handling
         admin_email = os.getenv("ADMIN_EMAIL")
         if admin_email:
             try:
@@ -3133,9 +2667,7 @@ def report_user(user_id):
                     print("Warning: Admin notification failed")
             except Exception as e:
                 print(f"Admin notification error: {str(e)}")
-
         return jsonify(response_data), 201
-
     except Exception as e:
         print(f"Unexpected error in report_user: {str(e)}")
         print(traceback.format_exc())
@@ -3155,26 +2687,21 @@ def get_reports():
         
         if not current_user or not current_user.get('is_admin', False):
             return jsonify({"error": "Unauthorized"}), 403
-            
         page = int(request.args.get('page', 1))
         per_page = int(request.args.get('per_page', 10))
         status = request.args.get('status', 'pending')
         skip = (page - 1) * per_page
-        
         query = {}
         if status != 'all':
             query['status'] = status
-            
         reports = list(mongo.db.reports.find(
             query,
             sort=[("created_at", -1)]
         ).skip(skip).limit(per_page))
-        
         for report in reports:
             report['_id'] = str(report['_id'])
             report['reported_user_id'] = str(report['reported_user_id'])
             report['reporter_id'] = str(report['reporter_id'])
-            
             reported_user = mongo.db.users.find_one(
                 {"_id": ObjectId(report['reported_user_id'])},
                 {"firstName": 1, "lastName": 1, "email": 1}
@@ -3183,8 +2710,7 @@ def get_reports():
                 report['reported_user'] = {
                     "name": f"{reported_user.get('firstName', '')} {reported_user.get('lastName', '')}",
                     "email": reported_user.get('email')
-                }
-                
+                }   
             reporter = mongo.db.users.find_one(
                 {"_id": ObjectId(report['reporter_id'])},
                 {"firstName": 1, "lastName": 1, "email": 1}
@@ -3194,17 +2720,14 @@ def get_reports():
                     "name": f"{reporter.get('firstName', '')} {reporter.get('lastName', '')}",
                     "email": reporter.get('email')
                 }
-            
         total_reports = mongo.db.reports.count_documents(query)
-        
         return jsonify({
             "reports": reports,
             "total": total_reports,
             "page": page,
             "per_page": per_page,
             "total_pages": (total_reports + per_page - 1) // per_page
-        }), 200
-        
+        }), 200 
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
@@ -3214,13 +2737,11 @@ def send_email(to_email, subject, body):
         if app.config['ENV'] == 'development' and not os.getenv("MAIL_SERVER"):
             print(f"Would send email to {to_email}: {subject}")
             print(f"Email body:\n{body}")
-            return True
-            
+            return True    
         msg = MIMEText(body)
         msg['Subject'] = subject
         msg['From'] = os.getenv("EMAIL_USER", "maysounhamdouni@gmail.com")
         msg['To'] = to_email
-        
         with smtplib.SMTP_SSL(
             os.getenv("MAIL_SERVER", "smtp.gmail.com"),
             int(os.getenv("MAIL_PORT", 465))
@@ -3229,28 +2750,24 @@ def send_email(to_email, subject, body):
                 os.getenv("EMAIL_USER", "maysounhamdouni@gmail.com"),
                 os.getenv("EMAIL_PASSWORD")
             )
-            server.sendmail(msg['From'], [to_email], msg.as_string())
-            
+            server.sendmail(msg['From'], [to_email], msg.as_string())  
         return True
-        
     except Exception as e:
         print(f"Failed to send email: {str(e)}")
         logger.error(f"Email sending failed: {str(e)}")
         return False
+    
 @app.route('/api/admin/profile', methods=['GET', 'PUT'])
 @jwt_required()
 def admin_profile():
     try:
         current_user_id = get_jwt_identity()
-        
         if not ObjectId.is_valid(current_user_id):
             return jsonify({"error": "Invalid admin ID format"}), 400
-
         if request.method == 'GET':
             admin = mongo.db.admins.find_one({"_id": ObjectId(current_user_id)})
             if not admin:
                 return jsonify({"error": "Admin not found"}), 404
-                
             admin_data = {
                 "id": str(admin['_id']),
                 "name": admin.get('name', ''),
@@ -3260,7 +2777,6 @@ def admin_profile():
                 "address": admin.get('address', '')
             }
             return jsonify(admin_data), 200
-            
         elif request.method == 'PUT':
             data = request.get_json()
             update_data = {
@@ -3270,19 +2786,14 @@ def admin_profile():
                 "address": data.get('address'),
                 "updated_at": datetime.utcnow()
             }
-            
             update_data = {k: v for k, v in update_data.items() if v is not None}
-            
             result = mongo.db.admins.update_one(
                 {"_id": ObjectId(current_user_id)},
                 {"$set": update_data}
             )
-            
             if result.modified_count == 0:
                 return jsonify({"message": "No changes made"}), 200
-                
             return jsonify({"message": "Profile updated successfully"}), 200
-            
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
@@ -3293,7 +2804,6 @@ def admin_change_password():
     try:
         current_user_id = get_jwt_identity()
         data = request.get_json()
-        
         required_fields = ['current_password', 'new_password']
         missing_fields = [field for field in required_fields if field not in data]
         if missing_fields:
@@ -3301,26 +2811,22 @@ def admin_change_password():
                 "success": False,
                 "error": f"Missing required fields: {', '.join(missing_fields)}"
             }), 400
-            
         if len(data['new_password']) < 8:
             return jsonify({
                 "success": False,
                 "error": "Password must be at least 8 characters"
             }), 400
-            
         admin = mongo.db.admins.find_one({"_id": ObjectId(current_user_id)})
         if not admin:
             return jsonify({
                 "success": False,
                 "error": "Admin not found"
             }), 404
-            
         if not check_password_hash(admin['password'], data['current_password']):
             return jsonify({
                 "success": False,
                 "error": "Current password is incorrect"
             }), 401
-            
         hashed_password = generate_password_hash(data['new_password'])
         result = mongo.db.admins.update_one(
             {"_id": ObjectId(current_user_id)},
@@ -3331,7 +2837,6 @@ def admin_change_password():
                 }
             }
         )
-        
         if result.modified_count == 1:
             return jsonify({
                 "success": True,
@@ -3341,8 +2846,7 @@ def admin_change_password():
             return jsonify({
                 "success": False,
                 "error": "Failed to update password"
-            }), 500
-            
+            }), 500   
     except Exception as e:
         logger.error(f"Password change error: {str(e)}")
         return jsonify({
@@ -3356,10 +2860,8 @@ def init_admin_account():
         if 'admins' not in mongo.db.list_collection_names():
             mongo.db.create_collection('admins')
             print("Created 'admins' collection")
-
         admin_email = os.getenv('DEFAULT_ADMIN_EMAIL', 'admin@example.com')
         admin_password = os.getenv('DEFAULT_ADMIN_PASSWORD', 'admin123')
-        
         if not mongo.db.admins.find_one({"email": admin_email}):
             mongo.db.admins.insert_one({
                 "name": "Admin",
@@ -3380,30 +2882,24 @@ def admin_login():
     print("Admin login endpoint hit!")  
     data = request.get_json()
     print("Received data:", data)  
-    
     if request.method == 'OPTIONS':
         response = jsonify({'status': 'preflight'})
         response.headers.add('Access-Control-Allow-Origin', 'http://localhost:4200')
         response.headers.add('Access-Control-Allow-Headers', 'Content-Type,Authorization')
         response.headers.add('Access-Control-Allow-Methods', 'POST,OPTIONS')
         return response
-    
     if not data or 'email' not in data or 'password' not in data:
         print("Missing email or password")  
         return jsonify({"error": "Email and password required"}), 400
-
     admin = mongo.db.admins.find_one({"email": data['email']})
     if not admin:
         print("Admin not found") 
         return jsonify({"error": "Invalid credentials"}), 401
-
     if not check_password_hash(admin['password'], data['password']):
         print("Password mismatch")  
         return jsonify({"error": "Invalid credentials"}), 401
-
     access_token = create_access_token(identity=str(admin['_id']))
     print("Login successful, token generated")  
-    
     return jsonify({
         "access_token": access_token,
         "admin": {
@@ -3419,10 +2915,8 @@ def admin_login():
             }
         }
     }), 200
-
 print("Admin exists:", bool(mongo.db.admins.find_one({"email": "maysounhamdouni@gmail.com"})))
 print("Collections:", mongo.db.list_collection_names())
-
 
 @app.route('/api/admin/logout', methods=['POST'])
 @jwt_required()
@@ -3438,13 +2932,11 @@ def admin_debug():
     """Debug endpoint to check admin collection"""
     try:
         admin_count = mongo.db.admins.count_documents({})
-        admins = list(mongo.db.admins.find({}, {'password': 0}).limit(5))
-        
+        admins = list(mongo.db.admins.find({}, {'password': 0}).limit(5))   
         for admin in admins:
             admin['_id'] = str(admin['_id'])
             if 'dob' in admin and isinstance(admin['dob'], datetime):
                 admin['dob'] = admin['dob'].isoformat()
-        
         return jsonify({
             "admin_count": admin_count,
             "sample_admins": admins,
@@ -3453,7 +2945,6 @@ def admin_debug():
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
-
 @app.route('/api/admin/check-collection', methods=['GET'])
 def check_admin_collection():
     """Check if admin collection exists and has users"""
@@ -3461,7 +2952,6 @@ def check_admin_collection():
         collections = mongo.db.list_collection_names()
         admin_exists = 'admins' in collections
         admin_count = mongo.db.admins.count_documents({}) if admin_exists else 0
-        
         return jsonify({
             "admin_collection_exists": admin_exists,
             "admin_count": admin_count,
@@ -3476,33 +2966,23 @@ def admin_delete_user(user_id):
     """Delete a user (admin only)"""
     if request.method == 'OPTIONS':
         return jsonify({'status': 'ok'}), 200
-
     try:
         current_user_id = get_jwt_identity()
         admin = mongo.db.admins.find_one({"_id": ObjectId(current_user_id)})
-        
         if not admin:
             return jsonify({"success": False, "error": "Admin privileges required"}), 403
-
         if not ObjectId.is_valid(user_id):
             return jsonify({"success": False, "error": "Invalid user ID format"}), 400
-
-        # First delete related data
         mongo.db.game_records.delete_many({"user_id": ObjectId(user_id)})
         mongo.db.user_stats.delete_many({"user_id": ObjectId(user_id)})
         mongo.db.test_results.delete_many({"user_id": ObjectId(user_id)})
-
-        # Then delete the user
         result = mongo.db.users.delete_one({"_id": ObjectId(user_id)})
-        
         if result.deleted_count == 0:
             return jsonify({"success": False, "error": "User not found"}), 404
-
         return jsonify({
             "success": True,
             "message": "User deleted successfully"
         }), 200
-
     except Exception as e:
         logging.error(f"Error deleting user: {str(e)}")
         return jsonify({
@@ -3539,9 +3019,7 @@ def add_test_question():
                 "success": False,
                 "error": "Unauthorized - Professional privileges required"  
             }), 403
-
         data = request.get_json()
-        
         required_fields = [
             'question', 
             'options', 
@@ -3550,50 +3028,42 @@ def add_test_question():
             'category'
         ]
         missing_fields = [field for field in required_fields if field not in data]
-        
         if missing_fields:
             return jsonify({
                 "success": False,
                 "error": "Missing required fields",
                 "missing": missing_fields
             }), 400
-
         if len(data['question']) < 10:
             return jsonify({
                 "success": False,
                 "error": "Question must be at least 10 characters long"
             }), 400
-
         if len(data['options']) < 2:
             return jsonify({
                 "success": False,
                 "error": "At least 2 options are required"
             }), 400
-
         if data['correct_answer'] not in data['options']:
             return jsonify({
                 "success": False,
                 "error": "Correct answer must be one of the provided options"
             }), 400
-
         if data['difficulty'] not in [1, 2, 3]:
             return jsonify({
                 "success": False,
                 "error": "Difficulty must be 1 (easy), 2 (medium), or 3 (hard)"
             }), 400
-
         valid_categories = ['logical', 'numerical', 'memory']
         if data['category'] not in valid_categories:
             return jsonify({
                 "success": False,
                 "error": f"Invalid category. Must be one of: {', '.join(valid_categories)}"
             }), 400
-
         evaluation_method = data.get('evaluation_method', 'binary')
         points = data.get('points', 1)
         explanation = data.get('explanation', '')
         memorization_content = data.get('memorization_content', '')
-
         question_data = {
             "question": data['question'],
             "options": data['options'],
@@ -3611,10 +3081,8 @@ def add_test_question():
             "times_used": 0,
             "success_rate": 0.0
         }
-
         result = mongo.db.questions.insert_one(question_data)
         question_id = str(result.inserted_id)
-
         return jsonify({
             "success": True,
             "message": "Question added successfully",
@@ -3626,7 +3094,6 @@ def add_test_question():
                 "difficulty": data['difficulty']
             }
         }), 201
-
     except Exception as e:
         logging.error(f"Error adding test question: {str(e)}")
         return jsonify({
@@ -3654,38 +3121,28 @@ def get_recent_activities(limit=10):
         {"user_id": 1, "game_type": 1, "score": 1, "timestamp": 1}
     ).sort("timestamp", -1).limit(limit))
 
-# Admin Dashboard Routes
 @app.route('/api/admin/dashboard/stats', methods=['GET'])
 @jwt_required()
 def admin_dashboard_stats():
     """Get comprehensive dashboard statistics"""
     try:
-        # Calculate time ranges
         now = datetime.utcnow()
         today_start = datetime(now.year, now.month, now.day)
         week_start = today_start - timedelta(days=now.weekday())
         month_start = datetime(now.year, now.month, 1)
-
-        # User statistics
         total_users = mongo.db.users.count_documents({})
         new_users_today = mongo.db.users.count_documents({"createdAt": {"$gte": today_start}})
         new_users_week = mongo.db.users.count_documents({"createdAt": {"$gte": week_start}})
         new_users_month = mongo.db.users.count_documents({"createdAt": {"$gte": month_start}})
         active_users = mongo.db.users.count_documents({"lastLogin": {"$gte": now - timedelta(days=30)}})
-
-        # Game statistics
         total_games = mongo.db.game_records.count_documents({})
         games_today = mongo.db.game_records.count_documents({"timestamp": {"$gte": today_start}})
         games_week = mongo.db.game_records.count_documents({"timestamp": {"$gte": week_start}})
         games_month = mongo.db.game_records.count_documents({"timestamp": {"$gte": month_start}})
-
-        # Test statistics
         total_tests = mongo.db.test_results.count_documents({})
         tests_today = mongo.db.test_results.count_documents({"timestamp": {"$gte": today_start}})
         tests_week = mongo.db.test_results.count_documents({"timestamp": {"$gte": week_start}})
         tests_month = mongo.db.test_results.count_documents({"timestamp": {"$gte": month_start}})
-
-        # Category statistics
         categories = ['memory', 'attention', 'problem_solving', 'speed']
         category_stats = []
         for category in categories:
@@ -3697,8 +3154,6 @@ def admin_dashboard_stats():
                     "total_played": stats['total_played'],
                     "unique_users": len(stats['unique_users'])
                 })
-
-        # Recent activities
         recent_activities = []
         for activity in get_recent_activities():
             user = mongo.db.users.find_one(
@@ -3712,7 +3167,6 @@ def admin_dashboard_stats():
                     "score": activity["score"],
                     "timestamp": activity["timestamp"].isoformat()
                 })
-
         return jsonify({
             "success": True,
             "stats": {
@@ -3739,7 +3193,6 @@ def admin_dashboard_stats():
                 "recent_activities": recent_activities
             }
         })
-
     except Exception as e:
         return jsonify({"success": False, "error": str(e)}), 500
 
@@ -3751,8 +3204,6 @@ def admin_user_activity():
         page = request.args.get('page', 1, type=int)
         per_page = request.args.get('per_page', 10, type=int)
         skip = (page - 1) * per_page
-
-        # Build query
         query = {}
         search_term = request.args.get('search', '').strip()
         if search_term:
@@ -3761,8 +3212,6 @@ def admin_user_activity():
                 {'lastName': {'$regex': search_term, '$options': 'i'}},
                 {'email': {'$regex': search_term, '$options': 'i'}}
             ]
-
-        # Get users with pagination
         total_users = mongo.db.users.count_documents(query)
         users = list(mongo.db.users.find(
             query,
@@ -3776,13 +3225,9 @@ def admin_user_activity():
                 "specialization": 1
             }
         ).skip(skip).limit(per_page))
-
-        # Get additional stats for each user
         user_activities = []
         for user in users:
             user_id = user['_id']
-            
-            # Game stats
             game_stats = list(mongo.db.game_records.aggregate([
                 {"$match": {"user_id": user_id}},
                 {"$group": {
@@ -3792,8 +3237,6 @@ def admin_user_activity():
                     "last_played": {"$max": "$timestamp"}
                 }}
             ]))
-            
-            # Test stats
             test_stats = list(mongo.db.test_results.aggregate([
                 {"$match": {"user_id": user_id}},
                 {"$group": {
@@ -3803,7 +3246,6 @@ def admin_user_activity():
                     "last_taken": {"$max": "$timestamp"}
                 }}
             ]))
-            
             user_activities.append({
                 "id": str(user_id),
                 "name": f"{user.get('firstName', '')} {user.get('lastName', '')}",
@@ -3819,7 +3261,6 @@ def admin_user_activity():
                 "test_avg_score": round(test_stats[0]['average_score'], 2) if test_stats and test_stats[0]['average_score'] else 0,
                 "last_test": test_stats[0]['last_taken'].isoformat() if test_stats and test_stats[0]['last_taken'] else None
             })
-
         return jsonify({
             "success": True,
             "data": {
@@ -3832,7 +3273,6 @@ def admin_user_activity():
                 }
             }
         })
-
     except Exception as e:
         return jsonify({"success": False, "error": str(e)}), 500
 
@@ -3843,8 +3283,6 @@ def admin_game_statistics():
     try:
         time_range = request.args.get('time_range', 'month')
         now = datetime.utcnow()
-        
-        # Calculate time range
         time_ranges = {
             'day': now - timedelta(days=1),
             'week': now - timedelta(weeks=1),
@@ -3853,8 +3291,6 @@ def admin_game_statistics():
             'all': datetime.min
         }
         time_filter = time_ranges.get(time_range, time_ranges['month'])
-
-        # Overall statistics
         overall_stats = list(mongo.db.game_records.aggregate([
             {"$match": {"timestamp": {"$gte": time_filter}}},
             {"$group": {
@@ -3865,8 +3301,6 @@ def admin_game_statistics():
                 "categories": {"$addToSet": "$game_category"}
             }}
         ]))
-
-        # By category
         category_stats = list(mongo.db.game_records.aggregate([
             {"$match": {"timestamp": {"$gte": time_filter}}},
             {"$group": {
@@ -3878,8 +3312,6 @@ def admin_game_statistics():
             }},
             {"$sort": {"total_played": -1}}
         ]))
-
-        # Top games
         game_type_stats = list(mongo.db.game_records.aggregate([
             {"$match": {"timestamp": {"$gte": time_filter}}},
             {"$group": {
@@ -3893,7 +3325,6 @@ def admin_game_statistics():
             {"$sort": {"total_played": -1}},
             {"$limit": 10}
         ]))
-
         return jsonify({
             "success": True,
             "time_range": time_range,
@@ -3919,7 +3350,6 @@ def admin_game_statistics():
                 "best_score": stat['best_score']
             } for stat in game_type_stats]
         })
-
     except Exception as e:
         return jsonify({"success": False, "error": str(e)}), 500
 
@@ -3931,8 +3361,6 @@ def admin_user_progress():
         time_range = request.args.get('time_range', 'month')
         category_filter = request.args.get('category')
         now = datetime.utcnow()
-        
-        # Calculate time range
         time_ranges = {
             'day': now - timedelta(days=1),
             'week': now - timedelta(weeks=1),
@@ -3941,13 +3369,9 @@ def admin_user_progress():
             'all': datetime.min
         }
         time_filter = time_ranges.get(time_range, time_ranges['month'])
-
-        # Build query
         query = {"timestamp": {"$gte": time_filter}}
         if category_filter:
             query["game_category"] = category_filter
-
-        # Get progress data
         progress_data = list(mongo.db.game_records.aggregate([
             {"$match": query},
             {"$project": {
@@ -3963,25 +3387,20 @@ def admin_user_progress():
             }},
             {"$sort": {"_id": 1}}
         ]))
-
-        # Format response
         formatted_data = [{
             "date": day['_id'],
             "average_score": round(day['average_score'], 2),
             "games_played": day['games_played'],
             "categories_played": len(day['categories_played'])
         } for day in progress_data]
-
         return jsonify({
             "success": True,
             "time_range": time_range,
             "category": category_filter if category_filter else "all",
             "data": formatted_data
         })
-
     except Exception as e:
         return jsonify({"success": False, "error": str(e)}), 500
-
 
 if __name__ == '__main__':
     init_specializations()

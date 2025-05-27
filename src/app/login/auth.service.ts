@@ -104,19 +104,16 @@ login(email: string, password: string): Observable<AuthResponse> {
   }).pipe(
     tap({
       next: (response) => {
-        console.log('Login response:', response); // Debug log
-
+        console.log('Login response:', response); 
         if (!response.access_token || !response.user) {
           throw new Error('Invalid server response');
         }
         
-        // Store only what we need
         localStorage.setItem('access_token', response.access_token);
         localStorage.setItem('user', JSON.stringify(response.user));
         this.currentUserSubject.next(response.user);
       },
       error: (error) => {
-        // Simplified error handling - only check for 401
         const message = error.status === 401 
           ? 'Invalid email or password' 
           : 'Login failed. Please try again.';
@@ -170,7 +167,6 @@ login(email: string, password: string): Observable<AuthResponse> {
   }
 
 getCurrentUser(): User | Professional | null {
-  // Ensure we always return a properly parsed user
   const userJson = localStorage.getItem('user');
   if (userJson && !this.currentUserSubject.value) {
     try {
@@ -348,10 +344,8 @@ verifyToken(): Observable<boolean> {
   const userData = this.prepareUserData(user);
   localStorage.setItem('user', JSON.stringify(userData));
   
-  // Ensure this is called after all storage operations
   this.currentUserSubject.next(userData);
   
-  // Add this debug line to verify the user is being set
   console.log('User data stored and emitted:', userData);
 }
 

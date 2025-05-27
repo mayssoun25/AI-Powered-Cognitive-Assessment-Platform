@@ -4,13 +4,8 @@
     <app-sidebar></app-sidebar>   
 
 <div class="main-wrapper">
-
-
-    
-  <!-- Page Wrapper -->
   <div class="page-wrapper">
     <div class="content container-fluid">
-      <!-- Page Header -->
       <div class="page-header">
         <div class="row">
           <div class="col">
@@ -21,16 +16,13 @@
             </ul>
           </div>
         </div>
-      </div>
-      <!-- /Page Header -->
-      
+      </div>      
       <div class="row">
         <div class="col-md-12">
           <div class="profile-header">
             <div class="row align-items-center">
               <div class="col-auto profile-image">
                 <a href="#">
-                  <!--img class="rounded-circle" alt="User Image" src="assets/img/profiles/avatar-01.jpg"-->
                 </a>
               </div>
               <div class="col ml-md-n2 profile-user-info">
@@ -58,7 +50,6 @@
           </div>
           
           <div class="tab-content profile-tab-cont">
-            <!-- Personal Details Tab -->
             <div class="tab-pane fade show active" id="per_details_tab">
               <div class="row">
                 <div class="col-lg-12">
@@ -95,8 +86,6 @@
                 </div>
               </div>
             </div>
-            
-            <!-- Change Password Tab -->
             <div id="password_tab" class="tab-pane fade">
               <div class="card">
                 <div class="card-body">
@@ -130,7 +119,6 @@
   </div>
 </div>
 
-<!-- Edit Details Modal -->
 <div class="modal fade" id="edit_personal_details" aria-hidden="true" role="dialog">
   <div class="modal-dialog modal-dialog-centered" role="document">
     <div class="modal-content">
@@ -142,7 +130,6 @@
       </div>
       <div class="modal-body">
         <form (ngSubmit)="onSubmitPersonalDetails()">
-          <!-- Form content remains the same but with [(ngModel)] bindings -->
           <div class="row form-row">
             <div class="col-12 col-sm-6">
               <div class="form-group">
@@ -150,7 +137,6 @@
                 <input type="text" class="form-control" [(ngModel)]="user.name" name="firstName">
               </div>
             </div>
-            <!-- Add other form fields similarly -->
           </div>
           <button type="submit" class="btn btn-primary btn-block">Save Changes</button>
         </form>

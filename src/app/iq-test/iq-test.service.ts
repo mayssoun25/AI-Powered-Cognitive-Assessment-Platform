@@ -34,7 +34,7 @@ export class IqTestService {
 
   constructor(private http: HttpClient) { }
 private getHeaders() {
-  const token = localStorage.getItem('acess_token'); // or wherever you store it
+  const token = localStorage.getItem('acess_token'); 
   return new HttpHeaders({
     'Authorization': `Bearer ${token}`
   });
@@ -67,7 +67,6 @@ private getHeaders() {
     );
   }
 
-  // Get IQ test results (averages by test type)
 getTestResults(): Observable<IQTestStats[]> {
   return this.http.get<{results: IQTestStats[]}>(
     `${this.apiUrl}/iqtest/test_results`,
@@ -84,19 +83,18 @@ getTestResults(): Observable<IQTestStats[]> {
 }
 
 private getAuthHeaders() {
-  const token = localStorage.getItem('access_token'); // Ensure this matches what your backend expects
+  const token = localStorage.getItem('access_token');
   return new HttpHeaders({
     'Authorization': `Bearer ${token}`,
     'Content-Type': 'application/json'
   });
 }
 
-  // Get paginated IQ test history
 getTestHistory(): Observable<IQTestHistoryItem[]> {
   return this.http.get<{tests: IQTestHistoryItem[]}>(
     `${this.apiUrl}/iqtest/history`,
     { 
-      headers: this.getAuthHeaders()  // Use local method instead of authService
+      headers: this.getAuthHeaders()  
     }
   ).pipe(
       map(response => response.tests),
@@ -104,14 +102,12 @@ getTestHistory(): Observable<IQTestHistoryItem[]> {
         console.error('Error fetching test history:', error);
               if (error.status === 401) {
         console.warn('Authentication expired - try refreshing token');
-        // You could add automatic token refresh here if needed
       }
         return of([]);
       })
     );
   }
 
-  // Save IQ test result
   saveTestResult(testData: {
   test_type: string;
   score: number;
@@ -130,7 +126,6 @@ getTestHistory(): Observable<IQTestHistoryItem[]> {
       console.error('Error saving test result:', error);
       if (error.status === 401) {
         console.warn('Authentication expired');
-        // Consider adding token refresh logic here
       }
       return of({
         success: false,
@@ -140,8 +135,6 @@ getTestHistory(): Observable<IQTestHistoryItem[]> {
   );
 }
 
-
-  // Get comprehensive IQ test data (results + history)
   getIqTestData(): Observable<{results: IQTestStats[], history: IQTestHistoryItem[]}> {
     return forkJoin({
       results: this.getTestResults(),

@@ -1,6 +1,5 @@
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
 
-/* Main Container - Updated to match IQ test style */
 .cognitive-games-container {
   min-height: 100vh;
   display: flex;
@@ -12,12 +11,10 @@
   color: #2d3748;
 }
 
-/* Remove the overlay effect from the original */
 .cognitive-games-container::before {
   content: none;
 }
 
-/* Common View Styles - Matching IQ test card style */
 .intro-view,
 .categories-view,
 .level-select-view,
@@ -31,7 +28,6 @@
   text-align: center;
 }
 
-/* Header Styles */
 .intro-view h1,
 .categories-view h1,
 .level-select-header h1,
@@ -42,7 +38,6 @@
   color: #1a202c;
 }
 
-/* Text Styles */
 .intro-view p,
 .category-description,
 .game-card p,
@@ -72,7 +67,6 @@
   transition: background-color 0.3s ease, transform 0.2s ease;
 }
 
-/* Specific button styles */
 .primary-btn,
 .button {
   background-color: #1976D2;
@@ -127,7 +121,6 @@
   margin-right: 8px;
 }
 
-/* For visual enhancements */
 .category-tab {
   padding: 10px 20px;
   margin: 5px;
@@ -144,7 +137,6 @@
   color: white;
   border-color: #1976D2;
 }
-/* Games Grid - Cleaner cards */
 .games-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
@@ -180,7 +172,6 @@
   color: #2d3748;
 }
 
-/* Level Select View - Cleaner cards */
 .level-cards {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -219,7 +210,6 @@
   display: inline-block;
 }
 
-/* Game View Components */
 .game-wrapper {
   background-color: white;
   border-radius: 8px;
@@ -254,7 +244,6 @@
   font-weight: 700;
 }
 
-/* Game Complete Styling */
 .game-complete {
   background-color: white;
   padding: 2rem;
@@ -270,7 +259,6 @@
   margin-bottom: 1rem;
 }
 
-/* Memory Game - Updated */
 .memory-board {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -324,7 +312,6 @@
   color: white;
 }
 
-/* Answer Options - Cleaner style */
 .answer-options {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -351,7 +338,6 @@
   color: white;
 }
 
-/* Feedback Styling */
 .feedback {
   margin-top: 1rem;
   font-size: 1rem;
@@ -370,7 +356,6 @@
   color: #f56565;
 }
 
-/* Responsive Adjustments */
 @media (max-width: 768px) {
   .intro-view,
   .categories-view,

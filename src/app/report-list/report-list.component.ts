@@ -49,78 +49,90 @@ export class ReportListComponent implements OnInit {
   selectedReport: HealthProReport | null = null;
   isGeneratingReport: boolean = false;
   error: string | null = null;
+  healthProfessionalId: string | null = null; 
+
 
   constructor(
     private route: ActivatedRoute,
     private reportService: ReportService,
     private snackBar: MatSnackBar,
     private router: Router,
-    private authService: AuthService // Assuming authService is injected for user validation
+    private authService: AuthService 
   ) {}
 
 ngOnInit(): void {
-    // Verify authentication and professional status
-    const currentUser = this.authService.getCurrentUser();
-    console.log('Current user:', currentUser);
+  const currentUser = this.authService.getCurrentUser();
+  console.log('Current user:', currentUser);
+  
+  if (!currentUser) {
+    this.snackBar.open('Authentication required', 'Close', { duration: 5000 });
+    this.router.navigate(['/login']);
+    return;
+  }
+
+  this.healthProfessionalId = currentUser._id || currentUser.id || null;
+  console.log('Health Professional ID:', this.healthProfessionalId);
+
+  this.route.paramMap.subscribe(params => {
+  const patientId = params.get('id');
+  console.log('Raw patient ID from params:', patientId, typeof patientId);
+  
+  if (!patientId) {
+    console.error('Patient ID is missing');
+    this.snackBar.open('Patient ID is required', 'Close', { duration: 5000 });
+    this.router.navigate(['/patients']);
+    return;
+  }
+
+  console.log('Is valid ID?', this.reportService.isValidObjectId(patientId));
+  if (!this.reportService.isValidObjectId(patientId)) {
+    console.error('Invalid patient ID format:', patientId);
+    this.snackBar.open(`Invalid patient ID format: ${patientId}`, 'Close', { duration: 5000 });
+    this.router.navigate(['/patients']);
+    return;
+  }
+
+  this.patientId = patientId;
+  this.loadHealthProReports();
+});}
+
+
+ private validateReport(report: any): report is HealthProReport {
+    return report && 
+           typeof report._id === 'string' &&
+           typeof report.patient_id === 'string' &&
+           typeof report.hp_id === 'string' &&
+           (report.report_data ? typeof report.report_data === 'object' : true);
+  }
+
+ loadHealthProReports(): void {
+    this.isLoading = true;
     
-    if (!currentUser) {
-      this.snackBar.open('Authentication required', 'Close', { duration: 5000 });
-      this.router.navigate(['/login']);
+    if (!this.healthProfessionalId) {
+      this.snackBar.open('Professional ID not available', 'Close', { duration: 5000 });
+      this.isLoading = false;
       return;
     }
 
-    // Get health professional ID from current user
-    this['healthProfessionalId'] = currentUser._id || currentUser.id || null;
-    console.log('Health Professional ID:', this['healthProfessionalId']);
-
-    // Get patient ID from route parameters
-    this.route.paramMap.subscribe(params => {
-      this.patientId = params.get('id') || '';
-      
-      if (!this.reportService.isValidObjectId(this.patientId)) {
-        this.snackBar.open('Invalid patient ID', 'Close', { duration: 5000 });
-        this.router.navigate(['/patients']);
-        return;
+    this.reportService.getHealthProReports(this.patientId).subscribe({
+      next: (response) => {
+        this.reports = response.reports
+          .filter((report: any) => this.validateReport(report))
+          .map((report: { created_at: string; report_data: { sections: { header: { title: any; }; }; }; }) => ({
+            ...report,
+            formattedDate: this.formatDate(report.created_at),
+            shortSummary: report.report_data?.sections?.header?.title || 'Untitled Report'
+          }));
+        this.isLoading = false;
+      },
+      error: (err) => {
+        console.error('Error loading reports:', err);
+        this.snackBar.open('Failed to load reports', 'Close', { duration: 5000 });
+        this.isLoading = false;
       }
-
-      console.log('Patient ID:', this.patientId, 
-                 'Valid:', this.reportService.isValidObjectId(this.patientId));
-      
-      this.loadHealthProReports();
     });
   }
 
-private validateReport(report: any): report is HealthProReport {
-  return report && 
-         typeof report._id === 'string' &&
-         (report.report_data ? typeof report.report_data === 'object' : true);
-}
-
-loadHealthProReports(): void {
-  this.isLoading = true;
-  this.reportService.getHealthProReports(this.patientId).subscribe({
-    next: (response: ReportListResponse) => {
-      if (!response.success || !Array.isArray(response.reports)) {
-        throw new Error('Invalid response format');
-      }
-
-      this.reports = response.reports
-      .filter(report => this.validateReport(report))
-      .map(report => ({
-        ...report,
-        formattedDate: this.formatDate(report.created_at),
-        shortSummary: report.report_data?.sections?.header?.title
-      }));
-
-      this.isLoading = false;
-    },
-    error: (err) => {
-      console.error('Error loading reports:', err);
-      this.snackBar.open(err.message || 'Failed to load reports', 'Close', { duration: 5000 });
-      this.isLoading = false;
-    }
-  });
-}
 
 
 
@@ -213,21 +225,20 @@ public getReportTitle(report: HealthProReport): string {
   }
 }
 
-  formatDate(dateString: string): string {
-  if (!dateString) return 'No date available';
-  try {
-    return new Date(dateString).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric'
-    });
-  } catch (e) {
-    console.warn('Invalid date string:', dateString);
-    return 'Invalid date';
+   public formatDate(dateString: string): string {
+    if (!dateString) return 'No date available';
+    try {
+      return new Date(dateString).toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric'
+      });
+    } catch (e) {
+      return 'Invalid date';
+    }
   }
-}
 
-  // Utility function for text truncation
+
   truncateText(text: string, limit: number = 100, trail: string = '...'): string {
     if (!text) return '';
     return text.length > limit ? text.substring(0, limit) + trail : text;

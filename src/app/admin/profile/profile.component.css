@@ -1,4 +1,3 @@
-/* ===== Main Layout Structure ===== */
 .main-wrapper {
   display: flex;
   min-height: 100vh;
@@ -7,7 +6,6 @@
   width: 100%;
 }
 
-/* ===== Header Styles ===== */
 .header {
   height: var(--header-height);
   background: #fff;
@@ -88,7 +86,6 @@
   cursor: pointer;
 }
 
-/* ===== Updated Page Wrapper ===== */
 .page-wrapper {
   margin-left: var(--sidebar-width);
   margin-top: 70px;
@@ -99,7 +96,6 @@
   flex: 1;
 }
 
-/* ===== Page Header ===== */
 .page-header {
   background: #fff;
   border-radius: 5px;
@@ -114,7 +110,6 @@
   margin-bottom: 0;
 }
 
-/* ===== Profile Page Specific Styles ===== */
 .profile-header {
   background: #fff;
   border-radius: 5px;
@@ -197,7 +192,6 @@
   border-color: var(--primary-dark);
 }
 
-/* Profile Menu Tabs */
 .profile-menu {
   background: #fff;
   border-radius: 5px;
@@ -223,7 +217,6 @@
   background: transparent;
 }
 
-/* ===== Updated Profile Content Tabs ===== */
 .profile-tab-cont {
   background: #fff;
   border-radius: 5px;
@@ -267,7 +260,6 @@
   margin-right: 5px;
 }
 
-/* Form Styles */
 .form-group {
   margin-bottom: 20px;
 }
@@ -284,7 +276,6 @@
   box-shadow: 0 0 0 0.2rem rgba(32, 192, 243, 0.25);
 }
 
-/* ===== Responsive Styles ===== */
 @media (max-width: 1199px) {
   .top-nav-search {
     width: 250px;

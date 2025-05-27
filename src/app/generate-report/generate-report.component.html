@@ -27,7 +27,6 @@
 
   <div *ngIf="reportData.rawData && !isLoading" class="report-content">
     <mat-tab-group [(selectedIndex)]="activeTabIndex" animationDuration="0ms">
-      <!-- Summary Tab -->
       <mat-tab label="Summary">
         <div class="tab-content">
           <div *ngIf="reportData.sections?.aiAnalysis" class="ai-analysis mat-elevation-z2">
@@ -52,10 +51,8 @@
         </div>
       </mat-tab>
 
-      <!-- Detailed Metrics Tab -->
       <mat-tab label="Detailed Metrics">
         <div class="tab-content">
-          <!-- User Profile Section -->
           <mat-card class="metric-section">
             <mat-card-header>
               <mat-icon matCardAvatar>person</mat-icon>
@@ -72,7 +69,6 @@
             </mat-card-content>
           </mat-card>
 
-          <!-- Performance Section -->
           <mat-card class="metric-section">
             <mat-card-header>
               <mat-icon matCardAvatar>sports_esports</mat-icon>
@@ -122,7 +118,6 @@
             </mat-card-content>
           </mat-card>
 
-          <!-- Test Results Section -->
           <mat-card class="metric-section">
             <mat-card-header>
               <mat-icon matCardAvatar>psychology</mat-icon>
@@ -155,7 +150,6 @@
             </mat-card-content>
           </mat-card>
 
-          <!-- Strengths & Weaknesses Section -->
           <mat-card class="metric-section">
             <mat-card-header>
               <mat-icon matCardAvatar>assessment</mat-icon>

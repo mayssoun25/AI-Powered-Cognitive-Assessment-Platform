@@ -75,7 +75,6 @@ export class ResultsComponent {
     this.error = null;
     this.historyError = null;
 
-    // Optional: Add authentication check if needed
     if (this.authService && typeof this.authService.isAuthenticated === 'function') {
       if (!this.authService.isAuthenticated()) {
         console.warn('User not authenticated - loading basic results');
@@ -104,7 +103,7 @@ export class ResultsComponent {
         console.error('History error:', err);
         this.historyError = 'Failed to load test history';
         this.isLoadingHistory = false;
-        this.loadTestStats(); // Try to load stats even if history fails
+        this.loadTestStats(); 
       }
     });
   }

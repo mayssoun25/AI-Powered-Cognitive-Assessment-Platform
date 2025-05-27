@@ -45,12 +45,10 @@ export class ResetPasswordComponent {
     });
   }
 
-  // Getter for easy access to form controls
   get newPassword() {
     return this.resetForm.get('newPassword');
   }
 
-  // Custom validator to check if passwords match
   passwordMatchValidator(form: FormGroup) {
     const password = form.get('newPassword')?.value;
     const confirmPassword = form.get('confirmPassword')?.value;
@@ -58,7 +56,6 @@ export class ResetPasswordComponent {
   }
 
   onSubmit() {
-    // Exit if form is invalid or token is missing
     if (this.resetForm.invalid || !this.token) return;
 
     this.isLoading = true;

@@ -121,22 +121,18 @@ submitReport() {
 private handleReportResponse(response: any): void {
   this.isLoading = false;
   
-  // Determine notification status
   const notificationStatus = response.notifications?.email 
     ? 'The user has been successfully notified.'
     : 'The user was successfully reported but could not be notified.';
   
-  // Prepare success message
   const successMessage = [
     '✅ Report submitted successfully!',
     notificationStatus,
     response.notifications?.email_error ? `(Reason: ${response.notifications.email_error})` : ''
   ].filter(Boolean).join('\n\n');
 
-  // Show result to user
   alert(successMessage);
   
-  // Reset form
   this.resetReportForm();
 }
 

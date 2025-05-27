@@ -21,7 +21,7 @@ interface User {
   phone: string;
   specialization: string | string[];
   gender: string;
-  accountStatus?: string; // Make optional to match imported User type
+  accountStatus?: string; 
   createdAt: string;
   birthday: string;
 
@@ -75,7 +75,6 @@ export class ProfileSettings2Component implements OnInit {
   }
 
   fetchUserData(): void {
-    // Cancel previous request if exists
     if (this.dataSubscription) {
       this.dataSubscription.unsubscribe();
     }
@@ -117,7 +116,6 @@ export class ProfileSettings2Component implements OnInit {
           if (response) {
             this.user = response;
             this.age = this.calculateAge(response.birthday);
-            // Update form values if in editing mode
             if (this.isEditing) {
               this.profileForm.patchValue({
                 firstName: response.firstName,
@@ -170,7 +168,7 @@ export class ProfileSettings2Component implements OnInit {
       birthday: this.formatDateForBackend(this.profileForm.value.birthday)
     };
   
-    this.authService.updateUser(formData).pipe( // ✅ Now passing only 1 argument
+    this.authService.updateUser(formData).pipe( 
       finalize(() => this.isUpdating = false)
     ).subscribe({
       next: (response: UserUpdateResponse) => {
@@ -191,10 +189,10 @@ export class ProfileSettings2Component implements OnInit {
   private formatDateForBackend(dateString: string): string {
     try {
       const date = new Date(dateString);
-      return date.toISOString().split('T')[0]; // YYYY-MM-DD format
+      return date.toISOString().split('T')[0]; 
     } catch (e) {
       console.error('Date formatting error:', e);
-      return dateString; // Fallback to original
+      return dateString; 
     }
   }
   
@@ -222,7 +220,6 @@ export class ProfileSettings2Component implements OnInit {
 
   private safelyInitializeCanvas(): void {
     try {
-      // Method 1: Using ViewChild
       if (this.canvasRef?.nativeElement) {
         const ctx = this.canvasRef.nativeElement.getContext('2d');
         if (ctx) {
@@ -230,7 +227,6 @@ export class ProfileSettings2Component implements OnInit {
         }
       }
       
-      // Method 2: Fallback to direct DOM access
       const canvasElements = document.querySelectorAll('canvas');
       canvasElements.forEach(canvas => {
         const ctx = canvas.getContext('2d');

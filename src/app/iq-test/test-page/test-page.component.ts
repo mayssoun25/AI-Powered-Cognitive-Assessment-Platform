@@ -19,10 +19,9 @@ export class TestPageComponent implements OnInit, OnDestroy {
   @Output() testCompleted = new EventEmitter<{score: number, answered: number}>();
   @Output() cancelTest = new EventEmitter<void>();
 
-  // Component state
   memorizationPhase = false;
   memorizationTimer: any;
-  memorizationTime = 5000; // 5 seconds for memorization
+  memorizationTime = 5000; 
   showMemorizationContent = false;
   currentTestIndex = 0;
   currentTest: IQQuestion | null = null;
@@ -150,7 +149,7 @@ export class TestPageComponent implements OnInit, OnDestroy {
     if (!this.selectedOption || !this.currentTest) return;
     
     this.isCorrect = this.selectedOption === this.currentTest.correct_answer;
-    this.questionsAnswered++; // Increment answered count
+    this.questionsAnswered++; 
     
     if (this.isCorrect) {
       this.score++;

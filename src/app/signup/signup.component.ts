@@ -85,14 +85,13 @@ export class SignupComponent implements OnInit {
   private fetchSignupOptions(): void {
   this.http.get<SignupOptions>(`${this.apiUrl}/api/signup/options`).subscribe({
     next: (options) => {
-      // Safely process specializations
       this.specializations = (options?.specializations || []).reduce((acc, spec) => {
         if (spec?.name && typeof spec.name === 'string') {
           acc.push({
             name: spec.name.trim(),
             type: (spec.type && ['professional', 'patient'].includes(spec.type.toLowerCase())) 
               ? spec.type.toLowerCase() as 'professional' | 'patient'
-              : 'patient' // default to patient if invalid type
+              : 'patient' 
           });
         }
         return acc;

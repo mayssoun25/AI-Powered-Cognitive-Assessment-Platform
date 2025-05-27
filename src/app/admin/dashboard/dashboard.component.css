@@ -1,14 +1,12 @@
-/* Page Wrapper */
 .page-wrapper {
   margin-left: var(--sidebar-width);
-  margin-top: 70px;  /* Fix: prevents header from overlapping */
+  margin-top: 70px; 
   padding: 20px;
   transition: all 0.3s;
   min-height: calc(100vh - 70px);
   background-color: #f5f6fa;
 }
 
-/* Page Header */
 .page-header {
   margin-bottom: 20px;
 }
@@ -38,7 +36,6 @@
   color: var(--gray);
 }
 
-/* Dashboard Widgets */
 .dash-widget-header {
   display: flex;
   align-items: center;
@@ -103,7 +100,6 @@
   border-radius: 3px;
 }
 
-/* Charts */
 .card-chart {
   height: 100%;
 }

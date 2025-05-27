@@ -1,7 +1,6 @@
 <app-header></app-header>
 <div class="cognitive-games-container">
 
-  <!-- Intro View -->
   <div class="intro-view" *ngIf="currentView === 'intro'">
     <h1>Cognitive Games</h1>
     <p>Improve your cognitive skills with these fun games!</p>
@@ -11,11 +10,9 @@
     </button>
   </div>
 
-  <!-- Categories View -->
   <div class="categories-view" *ngIf="currentView === 'categories'">
     <h1>Game Categories</h1>
     
-    <!-- Categories Navigation -->
     <div class="categories-nav">
       <ng-container *ngFor="let category of gameCategories; trackBy: trackByTab">
         <button class="category-tab" 
@@ -27,7 +24,6 @@
       </ng-container>
     </div>
     
-    <!-- Games Container -->
     <div class="games-container">
       <ng-container *ngFor="let category of gameCategories">
         <div class="category-section" *ngIf="activeTab === category.tab">
@@ -52,7 +48,6 @@
     </button>
   </div>
 
-  <!-- Level Selection View -->
   <div class="level-select-view" *ngIf="currentView === 'level_select'">
     <div class="level-select-header">
       <h1>{{ getCurrentGameName() }}</h1>
@@ -74,16 +69,13 @@
 
   </div>
 
-  <!-- Game View -->
   <div class="game-view" *ngIf="currentView === 'game'">
     <div class="game-header">
       <h1>{{ getCurrentGameName() }}</h1>
       <div class="level-indicator" *ngIf="currentLevel">Level: {{ currentLevel.name }}</div>
     </div>
 
-    <!-- Memory Games -->
     <div *ngIf="activeTab === 'memory'">
-      <!-- Flip Card Memory Game -->
       <div *ngIf="currentSubGame['memory'] === 0">
         <div class="game-wrapper">
           <div class="game-container">
@@ -137,7 +129,6 @@
         </div>
       </div>
       
-      <!-- Picture Flash Game -->
       <div *ngIf="currentSubGame['memory'] === 1">
         <div class="game-wrapper">
           <div class="game-container">
@@ -200,9 +191,7 @@
       </div>
     </div>
 
-    <!-- Attention Games -->
     <div *ngIf="activeTab === 'attention'">
-      <!-- Eagle Eye Game -->
       <div *ngIf="currentSubGame['attention'] === 0">
         <div class="game-wrapper">
           <div class="game-container">
@@ -250,7 +239,6 @@
         </div>
       </div>
       
-      <!-- Color Match Game -->
       <div *ngIf="currentSubGame['attention'] === 1">
         <div class="game-wrapper">
           <div class="game-container">
@@ -290,7 +278,6 @@
               </div>
               
               <div class="controls">
-                <!-- Word Mode Controls -->
                 <div *ngIf="currentMode === 'word'" class="word-mode-controls">
                   <button class="word-btn" (click)="checkColorMatch(true)">
                     WORD: {{ currentDisplayText }}
@@ -300,7 +287,6 @@
                   </button>
                 </div>
                 
-                <!-- Both Mode Controls -->
                 <div *ngIf="currentMode === 'both'" class="both-mode-controls">
                   <button class="match-btn" (click)="checkColorMatch(true)">
                     MATCH
@@ -316,9 +302,7 @@
       </div>
     </div>
 
-    <!-- Problem Solving Games -->
     <div *ngIf="activeTab === 'problem_solving'">
-      <!-- Pet Detective Game -->
       <div *ngIf="currentSubGame['problem_solving'] === 0">
         <div class="game-wrapper">
           <div class="game-container">
@@ -358,7 +342,6 @@
         </div>
       </div>
 
-      <!-- Word Bubbles Game -->
       <div *ngIf="currentSubGame['problem_solving'] === 1">
         <div class="game-wrapper">
           <div class="game-container">
@@ -403,9 +386,7 @@
       </div>
     </div>
 
-    <!-- Speed Games -->
     <div *ngIf="activeTab === 'speed'">
-      <!-- Speed Match Game -->
       <div *ngIf="currentSubGame['speed'] === 0">
         <div class="game-wrapper">
           <div class="game-container">
@@ -445,7 +426,6 @@
         </div>
       </div>
 
-      <!-- Lost in Migration Game -->
       <div *ngIf="currentSubGame['speed'] === 1">
         <div class="game-wrapper">
           <div class="game-container">

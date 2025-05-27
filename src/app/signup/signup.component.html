@@ -3,22 +3,18 @@
   <form [formGroup]="signupForm" (ngSubmit)="onSubmit()">
     <h2>Create Account</h2>
     
-    <!-- Debug Info -->
     <div *ngIf="specializations.length > 0" class="debug-info">
       <p>Loaded {{ specializations.length }} specializations</p>
     </div>
     
-    <!-- Success Message -->
     <div *ngIf="successMessage" class="success-message">
       {{ successMessage }}
     </div>
     
-    <!-- Error Message -->
     <div *ngIf="errorMessage" class="error-message">
       {{ errorMessage }}
     </div>
     
-    <!-- Name Fields -->
     <div class="name-fields-container">
       <div class="input-field">
         <input type="text" formControlName="firstName" required>
@@ -37,7 +33,6 @@
       </div>
     </div>
     
-    <!-- Email -->
     <div class="input-field">
       <input type="email" formControlName="email" required>
       <label>Email</label>
@@ -46,7 +41,6 @@
       </div>
     </div>
     
-    <!-- Phone -->
     <div class="input-field">
       <input type="tel" formControlName="phone" required>
       <label>Phone Number</label>
@@ -55,7 +49,6 @@
       </div>
     </div>
     
-    <!-- Specialization Dropdown -->
     <div class="input-field">
       <select formControlName="specialization" required>
         <option value="" disabled>Select Specialization</option>
@@ -75,7 +68,6 @@
       </div>
     </div>
     
-    <!-- Birthday -->
     <div class="input-field">
       <input type="date" formControlName="birthday" required>
       <div *ngIf="signupForm.get('birthday')?.errors?.['required'] && signupForm.get('birthday')?.touched" class="error-text">
@@ -83,7 +75,6 @@
       </div>
     </div>
     
-    <!-- Gender -->
     <div class="radio-group">
       <div class="radio-options">
         <label *ngFor="let gender of genders">
@@ -96,7 +87,6 @@
       </div>
     </div>
     
-    <!-- Password -->
     <div class="input-field">
       <input type="password" formControlName="password" required>
       <label>Password</label>
@@ -105,7 +95,6 @@
       </div>
     </div>
     
-    <!-- Confirm Password -->
     <div class="input-field">
       <input type="password" formControlName="confirmPassword" required>
       <label>Confirm Password</label>

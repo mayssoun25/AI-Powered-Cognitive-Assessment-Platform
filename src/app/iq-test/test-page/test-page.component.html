@@ -1,5 +1,4 @@
 <div class="iq-test-page">
-  <!-- Memorization Phase -->
   <div *ngIf="memorizationPhase && currentTest && showMemorizationContent" class="memorization-phase">
     <div class="memorization-content">
       <h2>Memorize This:</h2>
@@ -19,19 +18,16 @@
     </div>
   </div>
   
-  <!-- Loading State -->
   <div *ngIf="loading" class="loading-state">
     <div class="spinner"></div>
     <p>Loading questions...</p>
   </div>
 
-  <!-- Error State -->
   <div *ngIf="error && !loading" class="error-state">
     <p>{{ error }}</p>
     <button (click)="loadQuestions()" class="retry-button">Retry</button>
   </div>
   
-  <!-- Question Phase -->
   <div *ngIf="(!memorizationPhase || !showMemorizationContent) && currentTest && !loading && !error" class="question-phase">
     <div class="progress-container">
       <div class="progress-wrapper">
@@ -104,7 +100,6 @@
     </section>
   </div>
   
-  <!-- Test Completed State -->
   <div *ngIf="isTestCompleted" class="test-completed">
     <h2>Test Completed!</h2>
     <div class="score-display">

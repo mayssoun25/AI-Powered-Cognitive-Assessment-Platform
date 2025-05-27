@@ -1,10 +1,8 @@
 <app-header></app-header>
 
-<!-- Page Content -->
 <div class="content">
   <div class="container-fluid">
     <div class="row">
-      <!-- Sidebar -->
       <div class="col-md-5 col-lg-4 col-xl-3 theiaStickySidebar">
         <div class="profile-sidebar">
           <div class="widget-profile pro-widget-content">
@@ -67,30 +65,23 @@
           </div>
         </div>
       </div>
-      <!-- /Sidebar -->
       
-      <!-- Main Content -->
       <div class="col-md-7 col-lg-8 col-xl-9">
-        <!-- Loading Indicator -->
         <div *ngIf="isLoading" class="text-center py-5">
           <div class="spinner-border text-primary" role="status">
             <span class="sr-only">Loading...</span>
           </div>
         </div>
 
-        <!-- Error Message -->
         <div *ngIf="error && !isLoading" class="alert alert-danger">
           {{ error }}
         </div>
 
-        <!-- Success Message -->
         <div *ngIf="successMessage" class="alert alert-success">
           {{ successMessage }}
         </div>
 
-        <!-- Profile Content -->
         <div *ngIf="professional && !isLoading">
-          <!-- Basic Information -->
           <div class="card">
             <div class="card-body">
               <h4 class="card-title">Basic Information</h4>
@@ -171,9 +162,7 @@
               </div>
             </div>
           </div>
-          <!-- /Basic Information -->
           
-          <!-- About Me -->
           <div class="card">
             <div class="card-body">
               <h4 class="card-title">About Me</h4>
@@ -185,9 +174,6 @@
               </div>
             </div>
           </div>
-          <!-- /About Me -->
-          
-          <!-- Clinic Info -->
           <div class="card">
             <div class="card-body">
               <h4 class="card-title">Clinic Info</h4>
@@ -217,9 +203,7 @@
               </div>
             </div>
           </div>
-          <!-- /Clinic Info -->
 
-          <!-- Services and Specialization -->
           <div class="card services-card">
             <div class="card-body">
               <div class="form-group mb-0">
@@ -234,9 +218,7 @@
               </div> 
             </div>              
           </div>
-          <!-- /Services and Specialization -->
         
-          <!-- Experience -->
           <div class="card">
             <div class="card-body">
               <h4 class="card-title">Experience</h4>
@@ -294,9 +276,7 @@
               </div>
             </div>
           </div>
-          <!-- /Experience -->
           
-          <!-- Action Buttons -->
           <div class="submit-section submit-btn-bottom">
             <button type="button" class="btn btn-primary" 
               *ngIf="!isEditing" (click)="enableEditing()">

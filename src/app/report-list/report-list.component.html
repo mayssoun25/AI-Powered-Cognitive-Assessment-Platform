@@ -10,8 +10,8 @@
   </div>
 
   <div class="content">
-    <!-- Reports List Section -->
-<div class="reports-list" *ngIf="!isLoading">
+
+    <div class="reports-list" *ngIf="!isLoading">
   <ng-container *ngIf="reports.length > 0; else noReportsTemplate">
     <mat-card *ngFor="let report of reports" (click)="viewReportDetails(report._id)">
       <mat-card-header>
@@ -41,8 +41,8 @@
   </ng-template>
 </div>
 
-    <!-- Report Details Section -->
-    <div class="report-details" *ngIf="selectedReport && !isLoading">
+
+<div class="report-details" *ngIf="selectedReport && !isLoading">
       <div class="report-header">
         <h2>{{ selectedReport.report_data?.sections?.header?.title || 'Untitled Report' }}</h2>
         <span class="report-date">{{ formatDate(selectedReport.created_at || '') }}</span>
@@ -50,7 +50,7 @@
       </div>
 
       <mat-tab-group>
-        <!-- Summary Tab -->
+
         <mat-tab label="Summary">
           <div class="tab-content">
             <div class="section">
@@ -96,7 +96,6 @@
           </div>
         </mat-tab>
 
-        <!-- Test Results Tab -->
         <mat-tab label="Test Results">
           <div class="tab-content">
             <div *ngIf="selectedReport?.report_data?.sections?.test_results" class="section test-results">
@@ -126,7 +125,7 @@
           </div>
         </mat-tab>
 
-        <!-- Professional Notes Tab -->
+
         <mat-tab label="Professional Notes">
           <div class="tab-content">
             <div class="section notes-section">
@@ -160,7 +159,6 @@
       
     </div>
 
-    <!-- Loading Spinner -->
     <div *ngIf="isLoading" class="loading-spinner">
       <mat-spinner diameter="50"></mat-spinner>
       <p>Loading reports...</p>

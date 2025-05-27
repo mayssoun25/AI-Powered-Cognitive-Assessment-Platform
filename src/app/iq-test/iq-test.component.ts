@@ -46,7 +46,6 @@ export class IqTestComponent {
   totalQuestions: number = 0;
   questionsAnswered: number = 0;
 
-  // Define number of questions per test type
   readonly testConfigurations = {
     logical: { totalQuestions: 16 },
     numerical: { totalQuestions: 16 },

@@ -1,4 +1,3 @@
-// auth.interceptor.ts
 import { Injectable } from '@angular/core';
 import {
   HttpRequest,
@@ -23,7 +22,6 @@ export class AuthInterceptor implements HttpInterceptor {
   ) {}
 
   intercept(request: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
-    // Skip adding token for auth requests
     if (request.url.includes('/login') || request.url.includes('/refresh')) {
       return next.handle(request);
     }
@@ -52,7 +50,7 @@ private addToken(request: HttpRequest<any>, token: string): HttpRequest<any> {
     setHeaders: {
       Authorization: `Bearer ${token}`
     },
-    withCredentials: true  // Ensure credentials are included
+    withCredentials: true  
   });
 }
 
@@ -67,7 +65,6 @@ private addToken(request: HttpRequest<any>, token: string): HttpRequest<any> {
           return next.handle(this.addToken(request, token.access_token));
         }),
         catchError((err) => {
-          // If refresh fails, logout and redirect
           this.authService.clearAuth();
           this.router.navigate(['/login']);
           return throwError(() => err);

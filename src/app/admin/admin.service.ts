@@ -34,7 +34,6 @@ export class AdminService {
   login(credentials: { email: string, password: string }): Observable<any> {
   return this.http.post(`${environment.apiUrl}/api/admin/login`, credentials).pipe(
     tap((response: any) => {
-      // Store the admin token upon successful login
       if (response.token) {
         localStorage.setItem('admin_token', response.token);
       }
@@ -50,8 +49,8 @@ export class AdminService {
 
 
   getProfile(): Observable<any> {
-    console.log('Token:', localStorage.getItem('admin_token')); // Add this
-  console.log('Headers:', this.getAuthHeaders()); // Add this
+    console.log('Token:', localStorage.getItem('admin_token')); 
+  console.log('Headers:', this.getAuthHeaders()); 
     return this.http.get(`${this.apiUrl}/profile`, { 
       headers: this.getAuthHeaders() 
     }).pipe(
@@ -77,7 +76,6 @@ export class AdminService {
   }
 
 changePassword(passwordData: { current_password: string, new_password: string }): Observable<any> {
-  // Validate on client side first
   if (!passwordData.current_password || !passwordData.new_password) {
     return throwError(() => new Error('Current and new password are required'));
   }

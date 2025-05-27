@@ -1,5 +1,4 @@
 <header class="header">
-  <!-- Logo -->
   <div class="header-left">
     <a routerLink="/admin/dashboard" class="logo">
       <img src="assets/dash/images/cognivista.png" alt="Cognivista Logo">
@@ -8,7 +7,6 @@
       <img src="assets/dash/images/C.png" alt="Cognivista Icon" width="30" height="30">
     </a>
   </div>
-  <!-- /Logo -->
   
   <div class="top-nav-search">
     <form (submit)="onSearch($event)">
@@ -19,28 +17,21 @@
     </form>
   </div>
   
-  <!-- Mobile Menu Toggle -->
   <button class="mobile_btn" id="mobile_btn" aria-expanded="false" aria-controls="sidebar">
     <i class="fa fa-bars"></i>
   </button>
-  <!-- /Mobile Menu Toggle -->
   
-  <!-- Header Right Menu -->
   <ul class="nav user-menu">
 
-    <!-- Notifications -->
     <li class="nav-item dropdown noti-dropdown">
       <a href="#" class="dropdown-toggle nav-link" data-bs-toggle="dropdown" aria-expanded="false" role="button">
         <i class="fe fe-bell"></i> <span class="badge badge-pill">3</span>
         <span class="visually-hidden">Notifications</span>
       </a>
       <div class="dropdown-menu notifications" aria-labelledby="notificationsDropdown">
-        <!-- Notification content remains the same -->
       </div>
     </li>
-    <!-- /Notifications -->
     
-    <!-- User Menu -->
     <li class="nav-item dropdown has-arrow">
       <a href="#" class="dropdown-toggle nav-link" data-bs-toggle="dropdown" aria-expanded="false" role="button">
         <span class="user-img">
@@ -63,8 +54,6 @@
         <a class="dropdown-item" (click)="onLogout()">Logout</a>
       </div>
     </li>
-    <!-- /User Menu -->
     
   </ul>
-  <!-- /Header Right Menu -->
 </header>

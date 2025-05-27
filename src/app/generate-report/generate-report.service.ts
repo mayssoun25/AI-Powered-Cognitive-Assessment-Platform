@@ -107,7 +107,6 @@ export class GenerateReportService {
   constructor(private http: HttpClient, private authService: AuthService) { }
 
   /**
-   * Generate a comprehensive cognitive performance report
    * @returns Observable with report data
    */
   generateReport(): Observable<ReportResponse> {

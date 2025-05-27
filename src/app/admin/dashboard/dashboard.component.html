@@ -1,18 +1,13 @@
-<!-- Header -->
 <app-header 
   (search)="handleSearch($event)" 
   (logout)="handleLogout()">
 </app-header>
 
-<!-- Main Wrapper -->
 <div class="main-wrapper">
-  <!-- Sidebar -->
   <app-sidebar></app-sidebar>
   
-  <!-- Page Wrapper -->
   <main class="page-wrapper">
     <div class="content container-fluid">
-      <!-- Loading and Error States -->
       <div *ngIf="isLoading" class="text-center py-5">
         <div class="spinner-border text-primary" role="status">
           <span class="visually-hidden">Loading...</span>
@@ -26,7 +21,6 @@
       </div>
 
       <div *ngIf="!isLoading">
-        <!-- Page Header -->
         <div class="page-header">
           <div class="row">
             <div class="col-sm-12">
@@ -39,9 +33,7 @@
             </div>
           </div>
         </div>
-        <!-- /Page Header -->
     
-        <!-- Time Range Selector -->
         <div class="row mb-3">
           <div class="col-md-12">
             <div class="btn-group" role="group">
@@ -61,7 +53,6 @@
           </div>
         </div>
     
-        <!-- Dashboard cards -->
         <div class="row">
           <div class="col-xl-3 col-sm-6 col-12" *ngFor="let stat of stats">
             <div class="card">
@@ -85,7 +76,6 @@
           </div>
         </div>
     
-        <!-- Charts Section -->
         <div class="row">
           <div class="col-md-6">
             <div class="card card-chart">
@@ -112,7 +102,6 @@
           </div>
         </div>
     
-        <!-- Second Row Charts -->
         <div class="row mt-4">
           <div class="col-md-6">
             <div class="card card-chart">
@@ -155,7 +144,6 @@
           </div>
         </div>
     
-        <!-- Recent Users -->
         <div class="row mt-4">
           <div class="col-md-12">
             <div class="card card-table">
@@ -208,7 +196,6 @@
           </div>
         </div>
     
-        <!-- Recent Activities -->
         <div class="row mt-4">
           <div class="col-md-12">
             <div class="card card-table">

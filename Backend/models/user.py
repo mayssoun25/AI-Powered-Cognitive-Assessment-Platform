@@ -17,14 +17,11 @@ class User:
     
     def create_user(self, user_data):
         """Create a new user in the database"""
-        # Check if user already exists by email or phone
         if self.users.find_one({'$or': [
             {'email': user_data['email']},
             {'phone': user_data['phone']}
         ]}):
             return None, 'Email or phone number already registered'
-        
-        # Prepare user document
         user_doc = {
             'firstName': user_data['firstName'],
             'lastName': user_data['lastName'],
@@ -36,11 +33,10 @@ class User:
             'created_at': datetime.utcnow(),
             'updated_at': datetime.utcnow(),
             'is_active': True,
-            'roles': ['user'],  # Default role
-            'cognitive_profile': {}  # Placeholder for cognitive data
+            'roles': ['user'],  
+            'cognitive_profile': {} 
         }
         
-        # Insert into database
         result = self.users.insert_one(user_doc)
         user_doc['_id'] = str(result.inserted_id)
         

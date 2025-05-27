@@ -2,7 +2,6 @@
 
 <div class="all">
   <div class="main-content">
-    <!-- Welcome Page -->
     <app-welcome 
       *ngIf="currentView === 'welcome'"
       (startTest)="goToTestTypes()">
@@ -14,7 +13,6 @@
       (back)="backToWelcome()">
     </app-test-selection>
     
-    <!-- Test Page -->
     <app-test-page 
       *ngIf="currentView === 'test'"
       [testType]="currentTestType"
@@ -22,7 +20,6 @@
       (cancelTest)="selectNewTest()">
     </app-test-page>
   
-    <!-- Results Page -->
     <app-results
       *ngIf="currentView === 'results'"
       [score]="score"

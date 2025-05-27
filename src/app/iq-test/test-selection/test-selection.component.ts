@@ -36,7 +36,6 @@ export class TestSelectionComponent {
   }
 
   handleImageError(event: any) {
-    event.target.style.display = 'none'; // or set a fallback image
-    // event.target.src = 'assets/dash/images/default.png';
+    event.target.style.display = 'none'; 
   }
 }
