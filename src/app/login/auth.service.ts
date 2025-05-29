@@ -61,6 +61,11 @@ getAuthHeaders(): HttpHeaders {
   });
 }
 
+isPatient(): boolean {
+  const user = this.getCurrentUser();
+  return user?.specialization === 'Patient';
+}
+
 isHealthProfessional(): boolean {
   const user = this.getCurrentUser();
   if (!user) return false;
@@ -71,7 +76,14 @@ isHealthProfessional(): boolean {
     'Psychologist', 
     'Therapist'
   ];
-  return allowedRoles.includes((user as any).specialization || (user as any).role || '');
+  const specialization = Array.isArray(user.specialization) ? user.specialization.join(', ') : user.specialization;
+  return allowedRoles.includes(specialization);
+}
+
+getUserRole(): string {
+  const user = this.getCurrentUser();
+  if (!user) return '';
+  return this.normalizeSpecialization(user.specialization);
 }
 
 

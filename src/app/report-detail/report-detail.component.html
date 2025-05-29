@@ -1,0 +1,67 @@
+<app-header></app-header>
+  <div class="report-detail-container">
+  <h2 mat-dialog-title>Report Details</h2>
+  <mat-dialog-content>
+    <div *ngIf="isLoading" class="loading-spinner">
+      <mat-spinner></mat-spinner>
+    </div>
+
+    <div *ngIf="!isLoading && report" class="report-content">
+      <mat-card>
+        <mat-card-header>
+          <mat-card-title>{{ report.report_data?.sections?.header?.title || 'Report' }}</mat-card-title>
+          <mat-card-subtitle>
+            Generated on: {{ formatDate(report.created_at) }}
+          </mat-card-subtitle>
+        </mat-card-header>
+
+        <mat-card-content>
+          <div class="section" *ngIf="report.report_data?.sections?.user_profile">
+            <h3>Patient Information</h3>
+            <mat-divider></mat-divider>
+            <div class="profile-details">
+              <p><strong>Name:</strong> {{ report.report_data.sections.user_profile.name }}</p>
+              <p><strong>Age:</strong> {{ report.report_data.sections.user_profile.age }}</p>
+              <p><strong>Gender:</strong> {{ report.report_data.sections.user_profile.gender }}</p>
+            </div>
+          </div>
+
+          <div class="section" *ngIf="report.report_data?.sections?.performance">
+            <h3>Performance Analysis</h3>
+            <mat-divider></mat-divider>
+            <div *ngIf="report.report_data.sections.performance.error">
+              <p>{{ report.report_data.sections.performance.error }}</p>
+            </div>
+            <div *ngIf="!report.report_data.sections.performance.error">
+              <p>Games Played: {{ report.report_data.sections.performance.games_played }}</p>
+              <!-- Add more performance metrics as needed -->
+            </div>
+          </div>
+
+          <div class="section" *ngIf="report.report_data?.sections?.test_results">
+            <h3>Test Results</h3>
+            <mat-divider></mat-divider>
+            <p>Average IQ Score: {{ report.report_data.sections.test_results.average_iq }}</p>
+            <h4>Recent Tests:</h4>
+            <mat-list>
+              <mat-list-item *ngFor="let test of report.report_data.sections.test_results.recent_tests">
+                {{ test.date }} - {{ test.type }}: {{ test.score }}
+              </mat-list-item>
+            </mat-list>
+          </div>
+
+          <div class="section" *ngIf="report.hp_notes">
+            <h3>Health Professional Notes</h3>
+            <mat-divider></mat-divider>
+            <p>{{ report.hp_notes }}</p>
+          </div>
+        </mat-card-content>
+      </mat-card>
+    </div>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button mat-dialog-close>Close</button>
+  </mat-dialog-actions>
+</div>
+<app-footer></app-footer>

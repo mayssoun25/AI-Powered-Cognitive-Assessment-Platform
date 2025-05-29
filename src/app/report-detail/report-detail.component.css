@@ -1,0 +1,29 @@
+/* report-detail.component.scss */
+.report-detail-container {
+  max-width: 800px;
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.loading-spinner {
+  display: flex;
+  justify-content: center;
+  padding: 50px;
+}
+
+.report-content {
+  overflow-y: auto;
+}
+
+.section {
+  margin-bottom: 20px;
+}
+
+.profile-details {
+  margin-top: 10px;
+}
+
+mat-divider {
+  margin: 10px 0;
+}

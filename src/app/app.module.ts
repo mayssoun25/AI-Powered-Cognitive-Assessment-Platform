@@ -37,7 +37,8 @@ import { AuthInterceptor } from './login/auth.interceptor';
     HttpClientModule,
     FormsModule,
     CommonModule,
-    BrowserAnimationsModule,  
+    BrowserAnimationsModule,
+ 
 
   ],
  

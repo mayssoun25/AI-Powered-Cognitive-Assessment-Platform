@@ -29,6 +29,7 @@ import { HealthProDashboardComponent } from './professional-dashboard/profession
 import { AddQuestionComponent } from './create-test/create-test.component';
 import { ReportComponent } from './generate-report/generate-report.component';
 import { ReportListComponent } from './report-list/report-list.component';
+import { ReportDetailComponent } from './report-detail/report-detail.component';
 
 export const appRoutes: Routes = [
   { path: '', redirectTo: 'home', pathMatch: 'full' },
@@ -84,8 +85,8 @@ export const appRoutes: Routes = [
   { path: 'admin/register', component: RegisterComponent },
   { path: 'healthprodashboard' , component: HealthProDashboardComponent},
   { path: 'generate-report', component: ReportComponent },
-{ path: 'patient-reports/:id', component: ReportListComponent },
-  { path: '**', redirectTo: 'admin/error-404' }
+  { path: 'report-list', component: ReportListComponent },
+  { path: 'report-detail/:id', component: ReportDetailComponent },
 ];
 
 @NgModule({
