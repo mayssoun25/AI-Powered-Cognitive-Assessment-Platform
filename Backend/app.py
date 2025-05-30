@@ -1335,63 +1335,72 @@ def get_user_game_stats():
     try:
         current_user_id = get_jwt_identity()
         stats = mongo.db.user_stats.find_one({"user_id": ObjectId(current_user_id)})
-        if not stats:
-            return jsonify({
-                "success": True,
-                "stats": {
-                    "total_score": 0,
-                    "games_played": 0,
-                    "best_scores": {},
-                    "category_stats": {
-                        cat.value: {
-                            "games_played": 0,
-                            "total_score": 0,
-                            "average_score": 0
-                        } for cat in GameCategory
-                    }
-                }
-            })
-        category_stats = {}
-        for cat in GameCategory:
-            cat_stats = stats.get('stats', {}).get(cat.value, {})
-            games_played = cat_stats.get('games_played', 0)
-            total_score = cat_stats.get('total_score', 0)
-            category_stats[cat.value] = {
-                "games_played": games_played,
-                "total_score": total_score,
-                "average_score": round(total_score / games_played, 2) if games_played > 0 else 0
-            }
-        print(f"Fetching stats for user: {current_user_id}") 
-        recent_games = list(mongo.db.game_records.find(
-            {"user_id": ObjectId(current_user_id)},
-            sort=[("timestamp", -1)],
-            limit=5
-        ))
+        
         response = {
             "success": True,
-            "stats": {
+            "total_score": 0,
+            "games_played": 0,
+            "best_scores": {},
+            "stats": {}  # Raw scores, not percentages
+        }
+
+        if stats:
+            category_stats = {}
+            for cat in GameCategory:
+                cat_stats = stats.get('stats', {}).get(cat.value, {})
+                games_played = cat_stats.get('games_played', 0)
+                total_score = cat_stats.get('total_score', 0)
+                
+                category_stats[cat.value] = {
+                    "games_played": games_played,
+                    "total_score": total_score,
+                    "average_score": total_score / games_played if games_played > 0 else 0  # Raw average
+                }
+
+            response.update({
                 "total_score": stats.get('total_score', 0),
                 "games_played": stats.get('games_played', 0),
                 "best_scores": stats.get('best_scores', {}),
-                "category_stats": category_stats,
-                "recent_games": [
-                    {
-                        "game_type": game['game_type'],
-                        "score": game['score'],
-                        "level": game['level'],
-                        "timestamp": game['timestamp'].isoformat()
-                    } for game in recent_games
-                ]
-            }
-        }
+                "stats": category_stats
+            })
+
         return jsonify(response)
+        
     except Exception as e:
         logging.error(f"Error getting user stats: {str(e)}")
-        return jsonify({
-            "success": False,
-            "error": str(e)
-        }), 500
+        return jsonify({"success": False, "error": str(e)}), 500
 
+def update_user_stats(user_id, game_type, score, level):
+    """Update user statistics after a game is completed"""
+    stats = mongo.db.user_stats.find_one_and_update(
+        {"user_id": ObjectId(user_id)},
+        {
+            "$inc": {
+                "total_score": score,
+                "games_played": 1,
+                f"stats.{game_type}.games_played": 1,
+                f"stats.{game_type}.total_score": score
+            },
+            "$max": {
+                f"best_scores.{game_type}": score
+            }
+        },
+        upsert=True,
+        return_document=True
+    )
+    
+    # Calculate new averages
+    if stats:
+        for cat in stats.get('stats', {}):
+            cat_stats = stats['stats'][cat]
+            if cat_stats['games_played'] > 0:
+                cat_stats['average_score'] = round(cat_stats['total_score'] / cat_stats['games_played'], 2)
+        
+        mongo.db.user_stats.update_one(
+            {"_id": stats["_id"]},
+            {"$set": {"stats": stats["stats"]}}
+        )
+    
 print("Collections in database:", mongo.db.list_collection_names())
 print("Game records count:", mongo.db.game_records.count_documents({}))
 
@@ -1895,13 +1904,15 @@ def get_iq_test_results():
     try:
         current_user_id = get_jwt_identity()
         print(f"Current user ID: {current_user_id}") 
+        query = {'user_id': ObjectId(current_user_id), 'type': 'iq_test'}
+        print(f"Total matching documents: {mongo.db.test_results.count_documents(query)}")
         pipeline = [
             {"$match": {"user_id": ObjectId(current_user_id), "type": "iq_test"}},
             {"$group": {
                 "_id": "$test_type",
-                "average_score": {"$avg": "$score"},
+                "score": {"$avg": "$score"},
                 "count": {"$sum": 1},
-                "last_taken": {"$max": "$timestamp"}
+                "timestamp": {"$max": "$timestamp"}
             }}
         ]
         results = list(mongo.db.test_results.aggregate(pipeline))
@@ -1909,20 +1920,17 @@ def get_iq_test_results():
         for result in results:
             formatted_results.append({
                 "test_type": result["_id"],
-                "average_score": round(result["average_score"], 1),
+                "score": round(result["score"], 1),
                 "count": result["count"],
-                "last_taken": result["last_taken"].isoformat() + 'Z' if result["last_taken"] else None
+                "timestamp": result["timestamp"].isoformat() + 'Z' if result["timestamp"] else None
             })
         return jsonify({
             "success": True,
-            "results": formatted_results
+            "results": formatted_results  
         }), 200
     except Exception as e:
         logging.error(f"Error getting IQ test results: {str(e)}")
-        return jsonify({
-            "success": False,
-            "error": str(e)
-        }), 500
+        return jsonify({"success": False, "error": str(e)}), 500
 
 @app.route('/api/iqtest/history', methods=['GET'])
 @jwt_required()

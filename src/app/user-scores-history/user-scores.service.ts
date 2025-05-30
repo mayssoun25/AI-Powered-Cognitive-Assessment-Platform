@@ -1,7 +1,8 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable, forkJoin } from 'rxjs';
-import { map, catchError } from 'rxjs/operators';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { Observable, forkJoin, of } from 'rxjs';
+import { map, catchError, filter } from 'rxjs/operators';
+import { AuthService } from '../login/auth.service';
 
 interface Score {
   category: string;
@@ -56,73 +57,99 @@ interface UserStats {
 export class UserScoresService {
   private apiUrl = 'http://localhost:5000/api';
 
-  constructor(private http: HttpClient) { }
+  constructor(private http: HttpClient,
+              private authService: AuthService
+  ) { }
+ private getAuthHeaders(): { headers: HttpHeaders } {
+    const token = this.authService.getToken();
+    if (!token) {
+      throw new Error('No authentication token available');
+    }
+    return {
+      headers: new HttpHeaders({
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      })
+    };
+  }
 
 getUserScores(): Observable<Score[]> {
   return forkJoin({
-    gameStats: this.http.get<UserStats>(`${this.apiUrl}/games/user-stats`),
-    iqResults: this.http.get<IQTestResult[]>(`${this.apiUrl}/iqtest/test_results`)
+    gameStats: this.http.get<any>(`${this.apiUrl}/games/user-stats`, this.getAuthHeaders()),
+    iqResults: this.http.get<any>(`${this.apiUrl}/iqtest/test_results`, this.getAuthHeaders())
   }).pipe(
-      map(({gameStats, iqResults}) => {
-        const gameScores = Object.entries(gameStats.stats).map(([category, catStats]) => ({
-          category: this.formatCategoryName(category),
-          score: Math.round(catStats.average_score),
-          level: this.getLevelName(catStats.average_score),
-          icon: this.getCategoryIcon(category),
-          color: this.getLevelColor(catStats.average_score),
-          type: 'game' as const
-        }));
+    map(({gameStats, iqResults}) => {
+            console.log('IQ Test Results:', iqResults); // Add this line for debugging
 
-        const iqScores = iqResults.map(result => ({
-          category: this.formatIQTestName(result.test_type),
-          score: result.score,
-          level: this.getLevelName(result.score),
-          icon: this.getIQTestIcon(result.test_type),
-          color: this.getLevelColor(result.score),
-          type: 'iq' as const
-        }));
+      const stats = gameStats.stats || {};
+      
+      // Process game scores (raw values)
+      const gameScores = Object.entries(stats).map(([category, catStats]: [string, any]) => ({
+        category: this.formatCategoryName(category),
+        score: Math.round(catStats.average_score || 0), // Raw score
+        level: this.getLevelName(catStats.average_score || 0),
+        icon: this.getCategoryIcon(category),
+        color: this.getLevelColor(catStats.average_score || 0),
+        type: 'game' as const
+      }));
 
+      // Process IQ scores (raw values)
+       const iqScores = (iqResults.results || []).map((result: { test_type: string; average_score: any; score: any; }) => ({
+        category: this.formatIQTestName(result.test_type),
+        score: result.average_score || result.score || 0, // Handle both formats
+        level: this.getLevelName(result.average_score || result.score || 0),
+        icon: this.getIQTestIcon(result.test_type),
+        color: this.getLevelColor(result.average_score || result.score || 0),
+        type: 'iq' as const
+      }));
         return [...gameScores, ...iqScores];
       }),
       catchError(error => {
         console.error('Error loading scores:', error);
-        throw error;
+        return of([]); // Return empty array instead of throwing error
       })
     );
   }
 
-getUserHistory(): Observable<HistoryItem[]> {
+   private getValidNumber(value: any, defaultValue: number = 0): number {
+    // Convert to number and handle NaN/undefined/null cases
+    const num = Number(value);
+    return isNaN(num) ? defaultValue : num;
+  }
+
+  getUserHistory(): Observable<HistoryItem[]> {
   return forkJoin({
-    gameHistory: this.http.get<{games: GameRecord[]}>(`${this.apiUrl}/games/history`),
-    iqHistory: this.http.get<IQTestResult[]>(`${this.apiUrl}/iqtest/history`)
+    gameHistory: this.http.get<any>(`${this.apiUrl}/games/history`, this.getAuthHeaders()),
+    iqHistory: this.http.get<any>(`${this.apiUrl}/iqtest/history`, this.getAuthHeaders())
   }).pipe(
-      map(({gameHistory, iqHistory}) => {
-        const gameItems = gameHistory.games.map(game => ({
-          date: new Date(game.timestamp).toLocaleDateString(),
-          category: this.formatCategoryName(game.game_type),
-          testName: game.level,
-          score: `${game.score}%`,
-          type: 'game' as const
-        }));
+    map(({gameHistory, iqHistory}) => {
+      // Process game history (raw scores)
+      const gameItems = (Array.isArray(gameHistory?.games) )? gameHistory.games.map((game: { timestamp: string | number | Date; game_type: string; level: any; score: any; }) => ({
+        date: game?.timestamp ? new Date(game.timestamp).toLocaleDateString() : 'N/A',
+        category: this.formatCategoryName(game?.game_type),
+        testName: game?.level || 'Unknown',
+        score: String(game?.score || 0), // Raw score as string
+        type: 'game' as const
+      })) : [];
 
-        const iqItems = iqHistory.map(result => ({
-          date: new Date(result.timestamp).toLocaleDateString(),
-          category: this.formatIQTestName(result.test_type),
-          testName: this.formatIQTestName(result.test_type),
-          score: `${result.score}%`,
-          type: 'iq' as const
-        }));
+      // Process IQ history (raw scores)
+      const iqResults = Array.isArray(iqHistory) ? iqHistory : 
+                       (iqHistory?.results && Array.isArray(iqHistory.results)) ? iqHistory.results : [];
 
-        return [...gameItems, ...iqItems].sort((a, b) => 
-          new Date(b.date).getTime() - new Date(a.date).getTime()
-        );
-      }),
-      catchError(error => {
-        console.error('Error loading history:', error);
-        throw error;
-      })
-    );
-  }
+      const iqItems = iqResults.map((result: any) => ({
+        date: result?.timestamp ? new Date(result.timestamp).toLocaleDateString() : 'N/A',
+        category: this.formatIQTestName(result?.test_type),
+        testName: this.formatIQTestName(result?.test_type),
+        score: String(result?.score || 0), // Raw score as string
+        type: 'iq' as const
+      }));
+
+      return [...gameItems, ...iqItems].sort((a, b) => 
+        new Date(b.date).getTime() - new Date(a.date).getTime()
+      );
+    })
+  );
+}
 
   private formatCategoryName(category: string): string {
     const nameMap: {[key: string]: string} = {

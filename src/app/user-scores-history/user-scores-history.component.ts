@@ -4,8 +4,7 @@ import { UserScoresService } from './user-scores.service';
 import { HttpClientModule } from '@angular/common/http';
 import { AuthService } from '../login/auth.service';
 import { FormsModule } from '@angular/forms';
-import { NgModel } from '@angular/forms';
-
+import { Router } from '@angular/router';
 
 interface Score {
   category: string;
@@ -39,81 +38,138 @@ export class UserScoresHistoryComponent implements OnInit {
   isLoading = true;
   error: string | null = null;
   averageScore: number | null = null;
+  retryCount = 0;
+  maxRetries = 2;
 
   constructor(
     private scoresService: UserScoresService,
-    private authService: AuthService
+    private authService: AuthService,
+    private router: Router
   ) { }
 
   ngOnInit(): void {
     this.loadUserData();
   }
 
-loadUserData(): void {
-  const currentUser = this.authService.getCurrentUser();
-  
-  if (!currentUser) {
-    this.error = 'User not authenticated';
-    this.isLoading = false;
-    return;
+  loadUserData(): void {
+    this.isLoading = true;
+    this.error = null;
+    
+    const currentUser = this.authService.getCurrentUser();
+    
+    if (!currentUser) {
+      this.handleError('User not authenticated - please login');
+      this.router.navigate(['/login']);
+      return;
+    }
+
+    this.loadScores();
+    this.loadHistory();
   }
 
-  this.scoresService.getUserScores().subscribe({
-    next: (scores) => {
-      this.scores = scores;
-      this.calculateAverageScore();
-    },
-    error: (err) => {
-      console.error('Error loading scores:', err);
-      this.error = 'Failed to load scores';
-      this.isLoading = false;
-    }
-  });
+  loadScores(): void {
+    this.scoresService.getUserScores().subscribe({
+      next: (scores) => {
+        console.log('Scores loaded:', scores); // Debug log
+        this.scores = scores;
+        this.calculateAverageScore();
+        this.retryCount = 0; // Reset retry count on success
+      },
+      error: (err) => {
+        console.error('Failed to load scores:', err); // Error log
+        this.handleError('Failed to load scores', err);
+        if (this.retryCount < this.maxRetries) {
+          this.retryCount++;
+          setTimeout(() => this.loadScores(), 1000 * this.retryCount);
+        }
+      }
+    });
+  }
 
+
+  loadHistory(): void {
   this.scoresService.getUserHistory().subscribe({
     next: (history) => {
       this.history = history;
       this.isLoading = false;
+      this.retryCount = 0;
     },
     error: (err) => {
-      console.error('Error loading history:', err);
-      this.error = 'Failed to load history';
-      this.isLoading = false;
+      if (err.status === 401) {
+        this.authService.logout();
+        this.router.navigate(['/login']);
+        return;
+      }
+      
+      console.error('Failed to load history', err);
+      this.error = 'Failed to load history. Please try again later.';
+      
+      if (this.retryCount < this.maxRetries) {
+        this.retryCount++;
+        setTimeout(() => this.loadHistory(), 1000 * this.retryCount);
+      } else {
+        this.isLoading = false;
+      }
     }
   });
 }
-
-getGameScores(): Score[] {
-  return this.scores.filter(s => s.type === 'game');
-}
-
-getIqScores(): Score[] {
-  return this.scores.filter(s => s.type === 'iq');
-}
-
-hasGameScores(): boolean {
-  return this.getGameScores().length > 0;
-}
-
-hasIqScores(): boolean {
-  return this.getIqScores().length > 0;
-}
-
-
-
-  calculateAverageScore(): void {
-    try {
-      if (this.scores.length > 0) {
-        const total = this.scores.reduce((acc, score) => acc + score.score, 0);
-        this.averageScore = Math.round(total / this.scores.length);
-      } else {
-        this.averageScore = null;
-      }
-    } catch (error) {
-      console.error('Error calculating average score:', error);
-      this.averageScore = null;
+  handleError(message: string, error?: any): void {
+    console.error(message, error);
+    this.error = message;
+    this.isLoading = false;
+    
+    // If it's an authentication error, redirect to login
+    if (error?.status === 401) {
+      this.authService.logout();
+      this.router.navigate(['/login']);
     }
   }
+
+  retry(): void {
+    this.retryCount = 0;
+    this.loadUserData();
+  }
+
+  getGameScores(): Score[] {
+    return this.scores.filter(s => s.type === 'game');
+  }
+
+  getIqScores(): Score[] {
+    return this.scores.filter(s => s.type === 'iq');
+  }
+
+  hasGameScores(): boolean {
+    return this.getGameScores().length > 0;
+  }
+
+  hasIqScores(): boolean {
+    return this.getIqScores().length > 0;
+  }
+
+  calculateAverageScore(): void {
+  try {
+    if (!this.scores || this.scores.length === 0) {
+      this.averageScore = null;
+      return;
+    }
+    
+    const validScores = this.scores.filter(score => 
+      typeof score.score === 'number' && !isNaN(score.score)
+    );
+    
+    if (validScores.length === 0) {
+      this.averageScore = null;
+      return;
+    }
+    
+    const total = validScores.reduce((acc, score) => acc + score.score, 0);
+    this.averageScore = Math.round(total / validScores.length);
+    console.log('Calculated average:', this.averageScore); // Debug log
+  } catch (error) {
+    console.error('Error calculating average score:', error);
+    this.averageScore = null;
+  }
+}
 
   get paginatedHistory() {
     const startIndex = (this.currentPage - 1) * this.itemsPerPage;

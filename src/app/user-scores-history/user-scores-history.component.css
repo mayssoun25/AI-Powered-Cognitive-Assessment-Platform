@@ -221,3 +221,168 @@ h5 {
 .level-red {
   background: linear-gradient(135deg, #ff416c, #ff4b2b);
 }
+
+/* Replace .percentage-circle with */
+.score-circle {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  font-weight: bold;
+  margin: 0 auto;
+  color: white;
+}
+
+/* Score Card Styles */
+.score-card {
+  background: white;
+  border-radius: 10px;
+  padding: 20px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  display: flex;
+  align-items: center;
+  height: 100%;
+  transition: transform 0.2s;
+}
+
+.score-card:hover {
+  transform: translateY(-3px);
+}
+
+.score-value {
+  font-size: 2.5rem;
+  font-weight: 700;
+  margin-right: 20px;
+  min-width: 80px;
+  text-align: center;
+}
+
+.score-details {
+  flex: 1;
+}
+
+.score-category {
+  font-size: 1.1rem;
+  margin-bottom: 5px;
+  color: #333;
+}
+
+/* Color Classes for Scores */
+.text-danger { color: #dc3545; }
+.text-primary { color: #0d6efd; }
+.text-warning { color: #fd7e14; }
+.text-success { color: #198754; }
+
+/* Badge Styles */
+.badge {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 50px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Responsive Adjustments */
+@media (max-width: 768px) {
+  .score-value {
+    font-size: 2rem;
+    min-width: 60px;
+  }
+  .score-category {
+    font-size: 1rem;
+  }
+}
+
+.score-card {
+    background: white;
+    border-radius: 10px;
+    padding: 20px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    display: flex;
+    align-items: center;
+    height: 100%;
+    transition: transform 0.2s;
+  }
+
+  .score-card:hover {
+    transform: translateY(-3px);
+  }
+
+  .score-value {
+    font-size: 2.5rem;
+    font-weight: 700;
+    margin-right: 20px;
+    min-width: 80px;
+    text-align: center;
+  }
+
+  .score-details {
+    flex: 1;
+  }
+
+  .score-category {
+    font-size: 1.1rem;
+    margin-bottom: 5px;
+    color: #333;
+  }
+
+  .gamification-card {
+    padding: 20px;
+    border-radius: 8px;
+    background: white;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    transition: transform 0.2s;
+    height: 100%;
+  }
+
+  .gamification-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+  }
+
+  .level-badge {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+  }
+
+  .empty-state-icon {
+    opacity: 0.5;
+  }
+
+  .level-danger { background-color: #f8d7da; color: #721c24; }
+  .level-primary { background-color: #cfe2ff; color: #084298; }
+  .level-warning { background-color: #fff3cd; color: #664d03; }
+  .level-success { background-color: #d1e7dd; color: #0a3622; }
+
+  .text-danger { color: #dc3545; }
+  .text-primary { color: #0d6efd; }
+  .text-warning { color: #fd7e14; }
+  .text-success { color: #198754; }
+
+  .badge {
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 50px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  @media (max-width: 768px) {
+    .score-value {
+      font-size: 2rem;
+      min-width: 60px;
+    }
+    .score-category {
+      font-size: 1rem;
+    }
+  }
