@@ -5,7 +5,8 @@ import { HttpClientModule } from '@angular/common/http';
 import { AuthService } from '../login/auth.service';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-
+import { HeaderComponent } from '../header/header.component';
+import { SidebarComponent } from '../patient-sidebar/patient-sidebar.component';
 interface Score {
   category: string;
   score: number;
@@ -28,7 +29,7 @@ interface HistoryItem {
   standalone: true,
   templateUrl: './user-scores-history.component.html',
   styleUrls: ['./user-scores-history.component.css'],
-  imports: [CommonModule, HttpClientModule, FormsModule]
+  imports: [CommonModule, HttpClientModule, FormsModule,  HeaderComponent, SidebarComponent],
 })
 export class UserScoresHistoryComponent implements OnInit {
   scores: Score[] = [];

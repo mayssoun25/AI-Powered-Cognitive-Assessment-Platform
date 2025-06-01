@@ -3,11 +3,51 @@
   font-family: 'Poppins', 'Roboto', sans-serif;
   font-size: 15px;
   color: #333;
-  background: #f5f7fa; 
+  background: #f5f7fa;
   min-height: 100vh;
   margin: 0;
   padding: 0;
 }
+
+app-header {
+  position: relative; 
+  width: 100%;
+  z-index: 1000;
+}
+
+app-sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  z-index: 900; 
+  width: 250px;
+  height: 100vh;
+  background: #ffffff;
+  box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
+  transition: width 0.3s ease;
+}
+.main-content {
+  margin-left: 250px; 
+  padding: 20px;
+  transition: margin-left 0.3s ease;
+}
+
+
+.sidebar-collapsed :host {
+  padding-left: 80px;
+}
+
+
+
+.sidebar-collapsed app-sidebar {
+  width: 80px;
+}
+
+.sidebar-collapsed .main-content {
+  margin-left: 80px;
+}
+
 
 .card {
   background: #ffffff;

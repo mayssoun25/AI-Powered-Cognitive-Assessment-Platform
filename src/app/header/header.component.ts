@@ -3,7 +3,6 @@ import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { JwtHelperService, JWT_OPTIONS } from '@auth0/angular-jwt';
 import { AuthService } from '../login/auth.service';
-import { Observable } from 'rxjs';
 
 interface User {
   id: string;
@@ -12,6 +11,8 @@ interface User {
   email: string;
   specialization: string;
   avatar?: string;
+  profileImage?: string;
+  gender?: string;
 }
 
 @Component({
@@ -32,7 +33,8 @@ export class HeaderComponent implements OnInit {
   userLastName = '';
   userEmail = '';
   userId = '';
-  userAvatar = 'assets/dash/images/female-silhouette.jpg';
+  userAvatar: string | null = null;
+  user: User | null = null;
 
   constructor(
     private authService: AuthService,
@@ -70,12 +72,21 @@ export class HeaderComponent implements OnInit {
 
     if (userData) {
       try {
-        const user: User = JSON.parse(userData);
-        this.userFirstName = user.firstName || '';
-        this.userLastName = user.lastName || '';
-        this.userEmail = user.email || '';
-        this.userId = user.id || '';
-        this.userAvatar = user.avatar || 'assets/dash/images/female-silhouette.jpg';
+        this.user = JSON.parse(userData);
+        this.userFirstName = this.user?.firstName || '';
+        this.userLastName = this.user?.lastName || '';
+        this.userEmail = this.user?.email || '';
+        this.userId = this.user?.id || '';
+        
+        // Priority for avatar images:
+        // 1. Custom avatar URL if provided
+        // 2. Profile image if provided
+        // 3. Gender-based silhouette
+        this.userAvatar = this.user?.avatar || 
+                         this.user?.profileImage || 
+                         (this.user?.gender === 'male' ? 
+                          'assets/dash/images/male-silhouette.jpg' : 
+                          'assets/dash/images/female-silhouette.jpg');
       } catch (error) {
         console.error('Error parsing user data:', error);
         if (token) {
@@ -96,6 +107,9 @@ export class HeaderComponent implements OnInit {
       this.userLastName = decoded.family_name || decoded.lastName || '';
       this.userEmail = decoded.email || '';
       this.userId = decoded.sub || decoded.userId || '';
+      
+      // Default avatar when loading from token
+      this.userAvatar = 'assets/dash/images/female-silhouette.jpg';
     } catch (error) {
       console.error('Error decoding token:', error);
     }
@@ -119,6 +133,8 @@ export class HeaderComponent implements OnInit {
     this.userLastName = '';
     this.userEmail = '';
     this.userId = '';
+    this.userAvatar = 'assets/dash/images/female-silhouette.jpg';
+    this.user = null;
     this.router.navigate(['/login']);
   }
 }

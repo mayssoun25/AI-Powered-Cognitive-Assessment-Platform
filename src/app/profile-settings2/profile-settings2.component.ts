@@ -8,8 +8,8 @@ import { of, Subscription } from 'rxjs';
 import { AuthService } from '../login/auth.service';
 import { HeaderComponent } from "../header/header.component";
 import { FooterComponent } from '../footer/footer.component';
-import { UserScoresHistoryComponent } from '../user-scores-history/user-scores-history.component';
 import { ErrorResponse, UserUpdateResponse } from '../login/auth.model';
+import { SidebarComponent } from '../patient-sidebar/patient-sidebar.component';
 
 
 interface User {
@@ -24,7 +24,7 @@ interface User {
   accountStatus?: string; 
   createdAt: string;
   birthday: string;
-
+  profileImage?: string;
 }
 
 @Component({
@@ -35,10 +35,10 @@ interface User {
   imports: [
     CommonModule,
     FormsModule,
-    ReactiveFormsModule,
     HeaderComponent,
     FooterComponent,
-    UserScoresHistoryComponent
+    SidebarComponent,
+    ReactiveFormsModule
   ]
 })
 export class ProfileSettings2Component implements OnInit {
@@ -46,29 +46,31 @@ export class ProfileSettings2Component implements OnInit {
   isLoading = true;
   isUpdating = false;
   isEditing = false;
+  isUploading = false;
   error: string | null = null;
   successMessage: string | null = null;
   age: number | null = null;
   profileForm: FormGroup;
+  profileImage: string | null = null;
   private dataSubscription?: Subscription;
 
-  constructor(
+  @ViewChild('fileInput') fileInput!: ElementRef;
+  @ViewChild('profileCanvas') profileCanvas?: ElementRef<HTMLCanvasElement>;
+
+   constructor(
     private http: HttpClient,
     public authService: AuthService,
     private fb: FormBuilder
   ) {
-    this.profileForm = this.fb.group({
+ this.profileForm = this.fb.group({
       firstName: ['', [Validators.required]],
       lastName: ['', [Validators.required]],
       phone: ['', [Validators.required, Validators.pattern('[+0-9 ]{10,}')]],
       birthday: ['', [Validators.required]],
       gender: ['', [Validators.required]]
     });
+  
   }
-
-  @ViewChild('profileCanvas', { static: false }) canvasRef?: ElementRef<HTMLCanvasElement>;
-
-
 
   ngOnInit(): void {
     this.fetchUserData();
@@ -115,6 +117,7 @@ export class ProfileSettings2Component implements OnInit {
         next: (response) => {
           if (response) {
             this.user = response;
+            this.profileImage = response.profileImage || null;
             this.age = this.calculateAge(response.birthday);
             if (this.isEditing) {
               this.profileForm.patchValue({
@@ -133,7 +136,7 @@ export class ProfileSettings2Component implements OnInit {
       });
   }
 
-  private handleError(message: string): void {
+    private handleError(message: string): void {
     this.error = message;
     this.isLoading = false;
     this.user = null;
@@ -218,29 +221,71 @@ export class ProfileSettings2Component implements OnInit {
     });
   }
 
-  private safelyInitializeCanvas(): void {
-    try {
-      if (this.canvasRef?.nativeElement) {
-        const ctx = this.canvasRef.nativeElement.getContext('2d');
-        if (ctx) {
-          this.initializeCanvas(ctx);
-        }
-      }
-      
-      const canvasElements = document.querySelectorAll('canvas');
-      canvasElements.forEach(canvas => {
-        const ctx = canvas.getContext('2d');
-        if (ctx) {
-          this.initializeCanvas(ctx);
-        }
-      });
-    } catch (error) {
-      console.error('Canvas initialization error:', error);
-    }
-  }
   initializeCanvas(ctx: CanvasRenderingContext2D) {
     throw new Error('Method not implemented.');
   }
 
+  loadUserData(): void {
+    this.isLoading = true;
+    this.error = null;
+
+    // Simulate API call with timeout
+    setTimeout(() => {
+      const currentUser = this.authService.getCurrentUser();
+      if (currentUser) {
+        this.user = {
+          _id: currentUser._id || '',
+          firstName: currentUser.firstName || '',
+          lastName: currentUser.lastName || '',
+          email: currentUser.email || '',
+          phone: currentUser.phone || '',
+          gender: currentUser.gender || '',
+          birthday: currentUser.birthday || new Date().toISOString(),
+          createdAt: currentUser.createdAt || new Date().toISOString(),
+          specialization: currentUser.specialization || ''
+        };
+      } else {
+        this.error = 'User data not available';
+      }
+      this.isLoading = false;
+    }, 800);
+  }
+
+  handleFileInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    
+    if (!file) return;
+
+    // Client-side validation
+    if (file.size > 2097152) {
+      this.error = 'File size exceeds 2MB limit';
+      setTimeout(() => this.error = null, 3000);
+      return;
+    }
+
+    if (!file.type.match(/image\/(jpeg|png|jpg)/)) {
+      this.error = 'Only JPG/PNG images are allowed';
+      setTimeout(() => this.error = null, 3000);
+      return;
+    }
+
+    this.isUploading = true;
+    
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      this.profileImage = e.target?.result as string;
+      this.isUploading = false;
+      this.successMessage = 'Profile image updated';
+      setTimeout(() => this.successMessage = null, 3000);
+    };
+    reader.readAsDataURL(file);
+  }
+
+  removeProfileImage(): void {
+    this.profileImage = null;
+    this.successMessage = 'Profile image removed';
+    setTimeout(() => this.successMessage = null, 3000);
+  }
 
 }
