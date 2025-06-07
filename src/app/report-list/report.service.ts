@@ -1,14 +1,14 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Observable, BehaviorSubject } from 'rxjs';
-import { map, tap } from 'rxjs/operators';
+import { Observable, throwError } from 'rxjs';
+import { catchError, switchMap } from 'rxjs/operators';
 import { AuthService } from '../login/auth.service';
 
-interface ReportSummary {
+interface Report {
   id: string;
-  report_date: string;
-  summary: string;
+  date: string;
   type: string;
+  summary: string;
   patient_id?: string;
   patient_name?: string;
 }
@@ -32,40 +32,69 @@ interface ReportDetail {
   providedIn: 'root'
 })
 export class ReportService {
-  private apiUrl = 'http://localhost:5000/api'; 
-  private selectedReportSubject = new BehaviorSubject<ReportDetail | null>(null);
-  selectedReport$ = this.selectedReportSubject.asObservable();
+  private apiUrl = 'http://localhost:5000/api';
 
-  constructor(private http: HttpClient
-, private authService: AuthService
+  constructor(
+    private http: HttpClient,
+    private authService: AuthService
   ) {}
 
-  private getHeaders(): HttpHeaders {
-    const token = localStorage.getItem('access_token'); 
-    return new HttpHeaders({
-      'Authorization': `Bearer ${token}`
-    });
+getPatientReports(patientId: string): Observable<{success: boolean, reports: Report[]}> {
+  const headers = this.authService.getAuthHeaders();
+  
+  // Fix the endpoint paths to match backend
+  let url;
+  if (this.authService.isHealthProfessional()) {
+    url = `${this.apiUrl}/health/reports/${patientId}`; // Changed from /list to match backend
+  } else {
+    url = `${this.apiUrl}/patients/reports`;
   }
 
-   getPatientReports(patientId: string): Observable<any> {
-    const headers = new HttpHeaders({
-      'Authorization': `Bearer ${this.authService.getToken()}`
-    });
-    return this.http.get(`${this.apiUrl}/health/reports/${patientId}`, { headers });
-  }
+  return this.http.get<{success: boolean, reports: Report[]}>(url, { headers }).pipe(
+    catchError(error => {
+      if (error.status === 403) {
+        // Attempt token refresh
+        return this.authService.refreshToken().pipe(
+          switchMap(() => {
+            // Get new headers after refresh
+            const newHeaders = this.authService.getAuthHeaders();
+            return this.http.get<{success: boolean, reports: Report[]}>(url, { headers: newHeaders });
+          })
+        );
+      }
+      return throwError(() => error);
+    })
+  );
+}
 
-   getReportDetail(reportId: string): Observable<any> {
-    const headers = new HttpHeaders({
-      'Authorization': `Bearer ${this.authService.getToken()}`
-    });
-    return this.http.get(`${this.apiUrl}/health/reports/detail/${reportId}`, { headers });
-  }
+  getAssignedPatients(): Observable<{success: boolean, patients: any[]}> {
+    if (!this.authService.isHealthProfessional()) {
+      return throwError(() => new Error('Unauthorized access'));
+    }
 
-  getAllReports(): Observable<ReportSummary[]> {
-    return this.http.get<{success: boolean, reports: ReportSummary[]}>(
-      `${this.apiUrl}/health/reports/list`
+    const headers = this.authService.getAuthHeaders();
+    return this.http.get<{success: boolean, patients: any[]}>(
+      `${this.apiUrl}/health/patients`,
+      { headers }
     ).pipe(
-      map(response => response.reports)
+      catchError(this.handleError)
     );
+  }
+
+  getReportDetail(reportId: string): Observable<{success: boolean, report: ReportDetail}> {
+    const headers = this.authService.getAuthHeaders();
+    return this.http.get<{success: boolean, report: ReportDetail}>(
+      `${this.apiUrl}/health/reports/detail/${reportId}`, 
+      { headers }
+    ).pipe(
+      catchError(this.handleError)
+    );
+  }
+
+  private handleError(error: any): Observable<never> {
+    console.error('An error occurred:', error);
+    return throwError(() => new Error(
+      error.error?.message || error.message || 'Server error'
+    ));
   }
 }

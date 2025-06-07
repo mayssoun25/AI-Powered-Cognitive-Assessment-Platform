@@ -1,0 +1,41 @@
+<app-header></app-header>
+<div class="feedback-container" *ngIf="!submitted; else thankYou">
+  <h2>Share Your Feedback</h2>
+  <form (ngSubmit)="submitFeedback()">
+    <div class="form-group">
+      <label for="name">Name (optional)</label>
+      <input type="text" id="name" [(ngModel)]="feedback.name" name="name">
+    </div>
+    
+    <div class="form-group">
+      <label for="email">Email (optional)</label>
+      <input type="email" id="email" [(ngModel)]="feedback.email" name="email">
+    </div>
+    
+    <div class="form-group">
+      <label>Rating</label>
+      <div class="rating">
+        <span *ngFor="let star of [1,2,3,4,5]" 
+              (click)="feedback.rating = star" 
+              [class.active]="star <= feedback.rating">★</span>
+      </div>
+    </div>
+    
+    <div class="form-group">
+      <label for="comment">Your Feedback*</label>
+      <textarea id="comment" [(ngModel)]="feedback.comment" name="comment" required></textarea>
+    </div>
+    
+    <div class="error" *ngIf="error">{{error}}</div>
+    
+    <button type="submit" class="submit-btn">Submit Feedback</button>
+  </form>
+</div>
+
+<ng-template #thankYou>
+  <div class="thank-you">
+    <h2>Thank You!</h2>
+    <p>We appreciate your feedback.</p>
+    <button (click)="submitted = false" class="submit-btn">Leave Another Feedback</button>
+  </div>
+</ng-template>

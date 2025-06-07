@@ -1,10 +1,15 @@
-import { Component, OnInit } from '@angular/core';
+// professional-dashboard.component.ts
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HeaderComponent } from '../header/header.component';
-import { Chart } from 'chart.js';
-import { ProfessionalSidebarComponent } from "../professional-sidebar/professional-sidebar.component";
+import { ProfessionalSidebarComponent } from '../professional-sidebar/professional-sidebar.component';
+import { Chart, registerables } from 'chart.js';
+import { ProfessionalDashboardService } from './professional-dashboard.service';
+import { AuthService } from '../login/auth.service';
+
+Chart.register(...registerables);
 
 interface DashboardStat {
   title: string;
@@ -15,272 +20,292 @@ interface DashboardStat {
   progressClass: string;
 }
 
-interface RecentAssessment {
-  patientId: number;
-  type: string;
-  date: string;
+interface Patient {
+  id: string;
+  name: string;
+  profile_image: string;
+  status: string;
+  last_active: string;
+  since: string;
+  is_active: boolean;
+}
+
+interface RecentActivity {
+  user: {
+    name: string;
+    profile_image: string;
+  };
+  game: string;
+  category: string;
   score: number;
+  timestamp: string;
+  date: string;
+  time: string;
 }
 
-interface Exercise {
-  type: string;
-  attempts: number;
-  avgScore: number;
-  improvement: number;
+interface CategoryStat {
+  category: string;
+  average_score: number;
+  total_played: number;
+  unique_users: number;
 }
 
-interface PatientInsight {
-  area: string;
-  avgScore: number;
-  trendIcon: string;
-  trendClass: string;
-  trendValue: number;
-  recommendation: string;
+interface Tip {
+  title: string;
+  message: string;
+  action: string;
+  icon: string;
 }
-
-declare var Morris: any;
 
 @Component({
-  selector: 'app-healthpro-dashboard',
+  selector: 'app-professional-dashboard',
   templateUrl: './professional-dashboard.component.html',
   styleUrls: ['./professional-dashboard.component.css'],
   standalone: true,
   imports: [CommonModule, FormsModule, HeaderComponent, ProfessionalSidebarComponent]
 })
-export class HealthProDashboardComponent implements OnInit {
-  stats: DashboardStat[] = [
-    {
-      title: 'Active Patients',
-      count: 48,
-      icon: 'fe fe-users',
-      iconClass: 'text-primary border-primary',
-      progress: 65,
-      progressClass: 'bg-primary'
-    },
-    {
-      title: 'Assessments Completed',
-      count: '287',
-      icon: 'fe fe-activity',
-      iconClass: 'text-success',
-      progress: 75,
-      progressClass: 'bg-success'
-    },
-    {
-      title: 'Average Score',
-      count: '78%',
-      icon: 'fe fe-bar-chart',
-      iconClass: 'text-danger border-danger',
-      progress: 78,
-      progressClass: 'bg-danger'
-    },
-    {
-      title: 'Improvement Rate',
-      count: '12%',
-      icon: 'fe fe-trending-up',
-      iconClass: 'text-warning border-warning',
-      progress: 12,
-      progressClass: 'bg-warning'
-    }
-  ];
+export class ProfessionalDashboardComponent implements OnInit, OnDestroy {
+  stats: DashboardStat[] = [];
+  patients: Patient[] = [];
+  recentActivities: RecentActivity[] = [];
+  categories: CategoryStat[] = [];
+  tips: Tip[] = [];
+  professionalInfo: any = {};
+  isLoading = true;
+  errorMessage: string | null = null;
+  cognitiveChart: Chart | null = null;
+  activityChart: Chart | null = null;
+  timeRange = 'month';
+  selectedPatient: any = null;
 
-  recentAssessments: RecentAssessment[] = [
-    {
-      patientId: 1001,
-      type: 'Memory Recall',
-      date: 'Today, 10:45 AM',
-      score: 82
-    },
-    {
-      patientId: 1002,
-      type: 'Problem Solving',
-      date: 'Today, 09:30 AM',
-      score: 65
-    },
-    {
-      patientId: 1003,
-      type: 'Attention Test',
-      date: 'Yesterday, 3:30 PM',
-      score: 74
-    },
-    {
-      patientId: 1004,
-      type: 'Cognitive Flexibility',
-      date: 'Yesterday, 2:15 PM',
-      score: 88
-    }
-  ];
-
-  exercises: Exercise[] = [
-    {
-      type: 'Memory Recall',
-      attempts: 245,
-      avgScore: 78,
-      improvement: 12
-    },
-    {
-      type: 'Problem Solving',
-      attempts: 187,
-      avgScore: 65,
-      improvement: 8
-    },
-    {
-      type: 'Attention Test',
-      attempts: 156,
-      avgScore: 72,
-      improvement: 5
-    }
-  ];
-
-  patientInsights: PatientInsight[] = [
-    {
-      area: 'Memory',
-      avgScore: 78,
-      trendIcon: 'fe fe-trending-up',
-      trendClass: 'text-success',
-      trendValue: 12,
-      recommendation: 'Continue memory exercises, introduce new patterns'
-    },
-    {
-      area: 'Problem Solving',
-      avgScore: 65,
-      trendIcon: 'fe fe-trending-up',
-      trendClass: 'text-success',
-      trendValue: 8,
-      recommendation: 'Focus on complex problem sets, gradual difficulty increase'
-    },
-    {
-      area: 'Attention',
-      avgScore: 72,
-      trendIcon: 'fe fe-trending-down',
-      trendClass: 'text-danger',
-      trendValue: 3,
-      recommendation: 'Incorporate more attention-focused exercises'
-    }
-  ];
-
-  constructor(private router: Router) { }
+  constructor(
+    private router: Router,
+    private dashService: ProfessionalDashboardService,
+    private authService: AuthService
+  ) { }
 
   ngOnInit(): void {
-    this.initCharts();
+    this.loadDashboardData();
   }
 
-  private initCharts(): void {
-    this.initMorrisCharts();
-    this.initChartJS();
-  }
+  loadDashboardData(): void {
+    this.isLoading = true;
+    this.errorMessage = null;
 
-  handleSearch(searchTerm: string): void {
-    console.log('Search initiated for:', searchTerm);
-  }
+    this.dashService.getDashboardStats().subscribe({
+      next: (response: any) => {
+        if (!response.success) {
+          this.handleError(response.error, response.error || 'Failed to load dashboard data');
+          return;
+        }
 
-  handleLogout(): void {
-    console.log('Logging out...');
-    this.router.navigate(['/healthpro/login']);
-  }
+        // Professional info
+        this.professionalInfo = response.professional;
 
-  getScoreBadgeClass(score: number): string {
-    if (score >= 80) return 'badge-success';
-    if (score >= 60) return 'badge-warning';
-    return 'badge-danger';
-  }
+        // Stats cards
+        this.stats = [
+          {
+            title: 'Total Patients',
+            count: response.stats.patients.total || 0,
+            icon: 'fe fe-users',
+            iconClass: 'text-primary border-primary',
+            progress: response.stats.engagement.active_patients_percentage || 0,
+            progressClass: 'bg-primary'
+          },
+          {
+            title: 'Active Patients',
+            count: response.stats.patients.active || 0,
+            icon: 'fe fe-user-check',
+            iconClass: 'text-success border-success',
+            progress: response.stats.engagement.active_patients_percentage || 0,
+            progressClass: 'bg-success'
+          },
+          {
+            title: 'Games Played',
+            count: response.stats.games.total || 0,
+            icon: 'fe fe-activity',
+            iconClass: 'text-info border-info',
+            progress: 0,
+            progressClass: 'bg-info'
+          },
+          {
+            title: 'Avg Game Score',
+            count: response.stats.games.average_score || 0,
+            icon: 'fe fe-bar-chart',
+            iconClass: 'text-warning border-warning',
+            progress: 0,
+            progressClass: 'bg-warning'
+          }
+        ];
 
-  private initChartJS(): void {
-    const cognitiveCtx = document.getElementById('cognitiveChart') as HTMLCanvasElement;
-    if (cognitiveCtx) {
-      new Chart(cognitiveCtx, {
-        type: 'bar',
-        data: {
-          labels: ['Memory', 'Problem Solving', 'Attention', 'Flexibility'],
-          datasets: [{
-            label: 'Average Score',
-            data: [78, 65, 72, 69],
-            backgroundColor: 'rgba(54, 162, 235, 0.5)'
-          }]
-        },
-        options: { responsive: true }
-      });
-    }
+        // Patients data
+        this.patients = response.patients || [];
 
-    const progressCtx = document.getElementById('progressChart') as HTMLCanvasElement;
-    if (progressCtx) {
-      new Chart(progressCtx, {
-        type: 'line',
-        data: {
-          labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4'],
-          datasets: [{
-            label: 'Average Score',
-            data: [62, 68, 71, 75],
-            borderColor: 'rgba(75, 192, 192, 1)',
-            fill: false
-          }]
-        },
-        options: { responsive: true }
-      });
-    }
-  }
+        // Recent activities
+        this.recentActivities = response.recent_activities || [];
 
-  private initMorrisCharts(): void {
-    this.initChart({
-      element: 'morrisArea',
-      type: 'Area',
-      data: [
-        { period: 'Mon', value: 12 },
-        { period: 'Tue', value: 18 },
-        { period: 'Wed', value: 15 },
-        { period: 'Thu', value: 22 },
-        { period: 'Fri', value: 19 },
-        { period: 'Sat', value: 8 },
-        { period: 'Sun', value: 5 }
-      ],
-      xkey: 'period',
-      ykeys: ['value'],
-      labels: ['Active Patients']
-    });
+        // Categories for cognitive chart
+        this.categories = response.categories || [];
 
-    this.initChart({
-      element: 'morrisLine',
-      type: 'Line',
-      data: [
-        { month: 'Jan', value: 45 },
-        { month: 'Feb', value: 52 },
-        { month: 'Mar', value: 60 },
-        { month: 'Apr', value: 65 },
-        { month: 'May', value: 72 },
-        { month: 'Jun', value: 68 }
-      ],
-      xkey: 'month',
-      ykeys: ['value'],
-      labels: ['Assessments']
-    });
-  }
+        // Tips
+        this.tips = response.tips || [];
 
-  private initChart(config: {
-    element: string;
-    type: 'Area' | 'Line' | 'Bar' | 'Donut';
-    data: any[];
-    xkey: string;
-    ykeys: string[];
-    labels: string[];
-  }): void {
-    setTimeout(() => {
-      const element = document.getElementById(config.element);
-      if (!element) {
-        console.error(`Element #${config.element} not found`);
-        return;
-      }
+        // Initialize charts
+        this.initCognitiveChart();
+        this.initActivityChart();
 
-      try {
-        new Morris[config.type]({
-          element: config.element,
-          data: config.data,
-          xkey: config.xkey,
-          ykeys: config.ykeys,
-          labels: config.labels,
-          resize: true
-        });
-      } catch (error) {
-        console.error(`Error initializing Morris ${config.type} Chart:`, error);
+        this.isLoading = false;
+      },
+      error: (err: any) => {
+        this.handleError(err, 'Failed to load dashboard statistics');
+        this.isLoading = false;
       }
     });
+  }
+
+  private initCognitiveChart(): void {
+    this.destroyChart(this.cognitiveChart);
+    
+    const ctx = document.getElementById('cognitiveChart') as HTMLCanvasElement;
+    if (!ctx || !this.categories.length) return;
+
+    const labels = this.categories.map(c => c.category);
+    const data = this.categories.map(c => c.average_score);
+
+    this.cognitiveChart = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: labels,
+        datasets: [{
+          label: 'Average Score',
+          data: data,
+          backgroundColor: 'rgba(54, 162, 235, 0.7)',
+          borderColor: 'rgba(54, 162, 235, 1)',
+          borderWidth: 1
+        }]
+      },
+      options: {
+        responsive: true,
+        scales: {
+          y: {
+            beginAtZero: true,
+            max: 100,
+            title: {
+              display: true,
+              text: 'Score (%)'
+            }
+          },
+          x: {
+            title: {
+              display: true,
+              text: 'Game Category'
+            }
+          }
+        },
+        plugins: {
+          title: {
+            display: true,
+            text: 'Average Scores by Game Category',
+            font: { size: 16 }
+          }
+        }
+      }
+    });
+  }
+
+  private initActivityChart(): void {
+    this.destroyChart(this.activityChart);
+    
+    const ctx = document.getElementById('activityChart') as HTMLCanvasElement;
+    if (!ctx || !this.recentActivities.length) return;
+
+    // Group activities by date for the chart
+    const activityByDate: {[key: string]: number} = {};
+    this.recentActivities.forEach(activity => {
+      const date = activity.date;
+      activityByDate[date] = (activityByDate[date] || 0) + 1;
+    });
+
+    const labels = Object.keys(activityByDate).sort();
+    const data = labels.map(date => activityByDate[date]);
+
+    this.activityChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: labels,
+        datasets: [{
+          label: 'Activities',
+          data: data,
+          fill: true,
+          backgroundColor: 'rgba(75, 192, 192, 0.2)',
+          borderColor: 'rgba(75, 192, 192, 1)',
+          borderWidth: 2,
+          tension: 0.1
+        }]
+      },
+      options: {
+        responsive: true,
+        scales: {
+          y: {
+            beginAtZero: true,
+            title: {
+              display: true,
+              text: 'Number of Activities'
+            }
+          },
+          x: {
+            title: {
+              display: true,
+              text: 'Date'
+            }
+          }
+        },
+        plugins: {
+          title: {
+            display: true,
+            text: 'Recent Patient Activities',
+            font: { size: 16 }
+          }
+        }
+      }
+    });
+  }
+
+  private destroyChart(chart: Chart | null): void {
+    if (chart) {
+      chart.destroy();
+    }
+  }
+
+  private handleError(error: any, defaultMessage: string): void {
+    console.error('Dashboard error:', error);
+    
+    if (error.status === 401 || error.status === 403) {
+      this.authService.logout();
+      this.router.navigate(['/professional/login']);
+      return;
+    }
+
+    this.errorMessage = error.error?.message || defaultMessage;
+  }
+
+  viewPatientDetails(patientId: string): void {
+    this.dashService.getPatientDetails(patientId).subscribe({
+      next: (response) => {
+        this.selectedPatient = response;
+        // You can implement a modal or navigation to patient details
+      },
+      error: (err) => this.handleError(err, 'Failed to load patient details')
+    });
+  }
+
+  changeTimeRange(range: string): void {
+    this.timeRange = range;
+    this.loadDashboardData();
+  }
+
+  ngOnDestroy(): void {
+    this.destroyChart(this.cognitiveChart);
+    this.destroyChart(this.activityChart);
   }
 }

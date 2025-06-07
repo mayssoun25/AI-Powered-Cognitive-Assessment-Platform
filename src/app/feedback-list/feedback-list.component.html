@@ -1,0 +1,23 @@
+<!-- feedback-list.component.html -->
+<div class="feedback-container">
+  <h2>What Our Users Say</h2>
+  
+  <div *ngIf="isLoading" class="loading">Loading feedback...</div>
+  
+  <div *ngIf="error" class="error-message">{{ error }}</div>
+
+  <div class="feedback-list">
+    <div *ngFor="let feedback of feedbacks" class="feedback-card">
+      <div class="rating">
+        <span *ngFor="let star of [1,2,3,4,5]">
+          <i [class.filled]="star <= feedback.rating" class="star-icon">★</i>
+        </span>
+      </div>
+      <p class="comment">{{ feedback.comment }}</p>
+      <div class="user-info">
+        <span class="name">{{ feedback.user_info?.name || 'Anonymous' }}</span>
+        <span class="date">{{ feedback.timestamp | date:'mediumDate' }}</span>
+      </div>
+    </div>
+  </div>
+</div>

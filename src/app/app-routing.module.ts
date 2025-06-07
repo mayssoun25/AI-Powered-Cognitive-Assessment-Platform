@@ -25,13 +25,17 @@ import { ProfileComponent } from './admin/profile/profile.component';
 import { RegisterComponent } from './admin/register/register.component';
 import { TestPageComponent } from './iq-test/test-page/test-page.component';
 import { RecommendationComponent } from './recommendation/recommendation.component';
-import { HealthProDashboardComponent } from './professional-dashboard/professional-dashboard.component';
+import { ProfessionalDashboardComponent } from './professional-dashboard/professional-dashboard.component';
 import { AddQuestionComponent } from './create-test/create-test.component';
 import { ReportComponent } from './generate-report/generate-report.component';
 import { ReportListComponent } from './report-list/report-list.component';
 import { ReportDetailComponent } from './report-detail/report-detail.component';
+import { FeedbackComponent } from './feedback/feedback.component';
+import { FeedbackListComponent } from './feedback-list/feedback-list.component';
 
 export const appRoutes: Routes = [
+  { path: 'feedback-list', component: FeedbackListComponent },
+    { path: 'feedback', component: FeedbackComponent },
   { path: '', redirectTo: 'home', pathMatch: 'full' },
   { path: 'home', component: HomePageComponent },
   { path: 'login', component: LoginComponent },
@@ -83,7 +87,7 @@ export const appRoutes: Routes = [
   { path: 'admin/login2', component: Login2Component },
   { path: 'admin/profile', component: ProfileComponent },
   { path: 'admin/register', component: RegisterComponent },
-  { path: 'healthprodashboard' , component: HealthProDashboardComponent},
+  { path: 'healthprodashboard' , component: ProfessionalDashboardComponent},
   { path: 'generate-report', component: ReportComponent },
   { path: 'report-list', component: ReportListComponent },
   { path: 'report-detail/:id', component: ReportDetailComponent },
