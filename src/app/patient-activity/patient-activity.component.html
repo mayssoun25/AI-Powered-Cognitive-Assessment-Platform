@@ -1,0 +1,67 @@
+<div class="patient-activity-container">
+  <h1>Patient Activity</h1>
+  
+  <div class="search-bar">
+    <mat-form-field appearance="outline">
+      <mat-label>Search Patients</mat-label>
+      <input matInput [(ngModel)]="searchTerm" (keyup.enter)="onSearch()">
+      <button matSuffix mat-icon-button (click)="onSearch()">
+        <mat-icon>search</mat-icon>
+      </button>
+    </mat-form-field>
+  </div>
+
+  <div *ngIf="isLoading; else patientTable" class="loading-spinner">
+    <mat-spinner></mat-spinner>
+  </div>
+
+  <ng-template #patientTable>
+    <table mat-table [dataSource]="patients" class="mat-elevation-z8">
+      <!-- Name Column -->
+      <ng-container matColumnDef="name">
+        <th mat-header-cell *matHeaderCellDef>Patient Name</th>
+        <td mat-cell *matCellDef="let patient">{{ patient.name }}</td>
+      </ng-container>
+
+      <!-- Email Column -->
+      <ng-container matColumnDef="email">
+        <th mat-header-cell *matHeaderCellDef>Email</th>
+        <td mat-cell *matCellDef="let patient">{{ patient.email }}</td>
+      </ng-container>
+
+      <!-- Last Active Column -->
+      <ng-container matColumnDef="last_active">
+        <th mat-header-cell *matHeaderCellDef>Last Active</th>
+        <td mat-cell *matCellDef="let patient">
+          {{ patient.last_active | date:'medium' }}
+        </td>
+      </ng-container>
+
+      <!-- Games Column -->
+      <ng-container matColumnDef="games">
+        <th mat-header-cell *matHeaderCellDef>Games</th>
+        <td mat-cell *matCellDef="let patient">
+          {{ patient.games_played }} (Avg: {{ patient.game_avg_score }})
+        </td>
+      </ng-container>
+
+      <!-- Tests Column -->
+      <ng-container matColumnDef="tests">
+        <th mat-header-cell *matHeaderCellDef>Tests</th>
+        <td mat-cell *matCellDef="let patient">
+          {{ patient.tests_taken }} (Avg: {{ patient.test_avg_score }})
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+      <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+    </table>
+
+    <mat-paginator [length]="pagination.total"
+                   [pageSize]="pagination.per_page"
+                   [pageIndex]="pagination.page - 1"
+                   (page)="onPageChange($event.pageIndex + 1)"
+                   showFirstLastButtons>
+    </mat-paginator>
+  </ng-template>
+</div>

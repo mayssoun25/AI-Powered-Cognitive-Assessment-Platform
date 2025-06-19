@@ -1,0 +1,112 @@
+<app-header></app-header>
+<app-professional-sidebar></app-professional-sidebar>
+<div class="container mt-4">
+  <h2 class="mb-4">Cognitive Performance Reports</h2>
+
+  <div *ngIf="loading" class="text-center py-5">
+    <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status">
+      <span class="visually-hidden">Loading...</span>
+    </div>
+    <p class="mt-3">Generating your reports...</p>
+  </div>
+
+  <div *ngIf="error && !loading" class="alert alert-warning">
+    <i class="bi bi-exclamation-triangle me-2"></i>
+    {{ error }}
+  </div>
+
+  <div *ngIf="!loading" class="row g-4">
+    <div *ngFor="let report of reports" class="col-12">
+      <div class="card shadow-sm h-100">
+        <div class="card-header bg-primary text-white">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <h5 class="mb-1">{{ report.patient_name }}</h5>
+              <small *ngIf="report.patient_email">{{ report.patient_email }}</small>
+            </div>
+            <div class="text-end">
+              <span class="badge bg-light text-dark">
+                {{ report.source === 'deepseek' ? 'AI Report' : 'System Report' }}
+              </span>
+              <div class="text-white-50 small mt-1">
+                {{ formatDate(report.report_date) }}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-body">
+          <!-- Analysis -->
+          <div class="mb-4">
+            <h5 class="text-primary d-flex align-items-center">
+              <i class="bi bi-clipboard2-pulse me-2"></i>
+              Analysis Summary
+            </h5>
+            <div class="p-3 bg-light rounded">
+              {{ report.analysis }}
+            </div>
+          </div>
+
+          <!-- Performance -->
+          <div class="mb-4">
+            <h5 class="text-primary d-flex align-items-center">
+              <i class="bi bi-speedometer2 me-2"></i>
+              Current Performance
+            </h5>
+            <div class="ps-4">
+              {{ report.performance }}
+            </div>
+          </div>
+
+          <div class="row mb-4">
+            <div class="col-md-6">
+              <div class="h-100">
+                <h5 class="text-success d-flex align-items-center">
+                  <i class="bi bi-check-circle me-2"></i>
+                  Strengths
+                </h5>
+                <ul class="list-group list-group-flush">
+                  <li *ngFor="let item of report.strengths" 
+                      class="list-group-item list-group-item-success">
+                    <i class="bi bi-check2 me-2"></i>
+                    {{ item }}
+                  </li>
+                </ul>
+              </div>
+            </div>
+            
+            <div class="col-md-6">
+              <div class="h-100">
+                <h5 class="text-warning d-flex align-items-center">
+                  <i class="bi bi-exclamation-triangle me-2"></i>
+                  Areas to Improve
+                </h5>
+                <ul class="list-group list-group-flush">
+                  <li *ngFor="let item of report.weaknesses" 
+                      class="list-group-item list-group-item-warning">
+                    <i class="bi bi-arrow-up-right me-2"></i>
+                    {{ item }}
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <h5 class="text-primary d-flex align-items-center">
+              <i class="bi bi-lightbulb me-2"></i>
+              Recommendations
+            </h5>
+            <div class="list-group">
+              <div *ngFor="let item of report.recommendations" 
+                   class="list-group-item list-group-item-action">
+                <i class="bi bi-arrow-right-circle text-primary me-2"></i>
+                {{ item }}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

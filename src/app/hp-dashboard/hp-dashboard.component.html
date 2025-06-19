@@ -1,0 +1,72 @@
+<!-- Font Awesome CDN -->
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+
+<app-header></app-header>
+<app-professional-sidebar></app-professional-sidebar>
+
+<div class="dashboard-container" *ngIf="!isLoading; else loading">
+  <div class="header1">
+    <h1><i class="fas fa-stethoscope"></i> Health Professional Dashboard</h1>
+    <p>Overview of patient activities and cognitive performance</p>
+  </div>
+
+  <!-- Summary Cards -->
+  <div class="summary-cards">
+
+    <div class="card">
+      <h3><i class="fas fa-gamepad"></i> Games Played</h3>
+      <p class="value">{{ stats?.games?.total || 0 }}</p>
+      <div class="trend">
+        <span class="month"><i class="fas fa-calendar-day"></i> {{ stats?.games?.today || 0 }} today</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3><i class="fas fa-file-medical-alt"></i> Tests Taken</h3>
+      <p class="value">{{ stats?.tests?.total || 0 }}</p>
+      <div class="trend">
+        <span class="month"><i class="fas fa-calendar-day"></i> {{ stats?.tests?.today || 0 }} today</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="main-content">
+    <!-- Category Performance -->
+    <div class="section">
+      <h2><i class="fas fa-chart-bar"></i> Category Performance</h2>
+      <div class="category-grid">
+        <div class="category-card" *ngFor="let category of categoryStats">
+          <h3>
+            <i
+              [ngClass]="{
+                'fas fa-brain': category.category === 'memory',
+                'fas fa-eye': category.category === 'attention',
+                'fas fa-stopwatch': category.category === 'speed',
+                'fas fa-puzzle-piece': category.category === 'problem solving'
+              }"
+            ></i>
+            {{ category.category | titlecase }}
+          </h3>
+          <div class="progress-container">
+            <div class="progress-bar" [style.width.%]="(category.average_score / 100) * 100"></div>
+          </div>
+          <div class="category-stats">
+            <span><i class="fas fa-chart-line"></i> Avg: {{ category.average_score }}</span>
+            <span><i class="fas fa-users"></i> Players: {{ category.unique_users }}</span>
+            <span><i class="fas fa-gamepad"></i> Games: {{ category.total_played }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<ng-template #loading>
+  <div class="loading-spinner">
+    <mat-spinner></mat-spinner>
+    <p><i class="fas fa-spinner fa-spin"></i> Loading dashboard data...</p>
+  </div>
+</ng-template>
+
+<app-footer></app-footer>

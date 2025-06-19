@@ -1,0 +1,124 @@
+/* Main layout structure */
+body {
+  padding: 0;
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+/* Header styling - full width */
+app-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 60px;
+  background: #fff;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+  z-index: 1000;
+  display: block;
+}
+
+/* Sidebar styling */
+app-professional-sidebar {
+  position: fixed;
+  width: 250px;
+  height: 100vh;
+  background: #f8f9fa;
+  box-shadow: 2px 0 5px rgba(0,0,0,0.1);
+  z-index: 900; /* Below header */
+  top: 60px; /* Below header */
+  left: 0;
+}
+
+/* Main content area - offset for sidebar but under full-width header */
+.container.mt-4 {
+  margin-top: 80px !important; /* Header height + some spacing */
+  margin-left: 270px !important; /* Sidebar width + some spacing */
+  width: calc(100% - 270px);
+  padding-right: 20px;
+  padding-left: 20px;
+  transition: all 0.3s;
+}
+
+/* Responsive adjustments */
+@media (max-width: 992px) {
+  app-professional-sidebar {
+    transform: translateX(-100%);
+    transition: transform 0.3s ease;
+  }
+  
+  app-professional-sidebar.active {
+    transform: translateX(0);
+  }
+  
+  .container.mt-4 {
+    margin-left: 20px !important;
+    width: calc(100% - 40px);
+  }
+}
+
+/* Rest of your existing styles... */
+.card {
+  transition: transform 0.2s;
+  border-radius: 10px;
+  margin-bottom: 20px;
+  border: none;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+
+.card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+}
+
+/* Responsive adjustments */
+@media (max-width: 992px) {
+  app-professional-sidebar {
+    transform: translateX(-100%);
+    transition: transform 0.3s ease;
+  }
+  
+  app-professional-sidebar.active {
+    transform: translateX(0);
+  }
+  
+
+  
+  .container.mt-4 {
+    margin-left: 20px !important;
+    width: calc(100% - 40px);
+  }
+}
+
+/* Loading spinner adjustments */
+.text-center.py-5 {
+  padding-top: 100px !important;
+  padding-bottom: 100px !important;
+}
+
+/* Additional spacing for better readability */
+.row.g-4 {
+  margin-bottom: 30px;
+}
+
+/* Make sure lists don't have too much spacing */
+.list-group-item {
+  padding: 0.5rem 1rem;
+}
+
+/* Badge adjustments */
+.badge {
+  font-size: 0.7rem;
+  padding: 0.35em 0.65em;
+}
+
+h2.mb-4 {
+  margin-top: 10px;
+}
+
+.bg-light.rounded {
+  background-color: #f8f9fa !important;
+  padding: 1rem !important;
+  border-left: 4px solid #0d6efd;
+}

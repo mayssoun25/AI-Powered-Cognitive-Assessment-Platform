@@ -768,337 +768,359 @@ def get_report_history():
             "error": str(e)
         }), 500
 
-@app.route('/api/users/reports/<report_id>', methods=['GET'])
-@jwt_required()
-def get_specific_report(report_id):
-    """Get a specific report by ID"""
-    try:
-        current_user_id = get_jwt_identity()
-        report = mongo.db.user_reports.find_one({
-            "_id": ObjectId(report_id),
-            "user_id": ObjectId(current_user_id)
-        })
-        if not report:
-            return jsonify({"error": "Report not found"}), 404 
-        report['_id'] = str(report['_id'])
-        report['user_id'] = str(report['user_id'])
-        if 'report_date' in report and isinstance(report['report_date'], datetime):
-            report['report_date'] = report['report_date'].isoformat()
-        return jsonify({
-            "success": True,
-            "report": report
-        })
-    except Exception as e:
-        logging.error(f"Error getting report: {str(e)}")
-        return jsonify({
-            "success": False,
-            "error": str(e)
-        }), 500
+def calculate_average_scores(category):
+    pipeline = [
+        {"$match": {"game_category": category}},
+        {"$group": {
+            "_id": None,
+            "average_score": {"$avg": "$score"},
+            "total_played": {"$sum": 1},
+            "unique_users": {"$addToSet": "$user_id"}
+        }}
+    ]
+    result = list(mongo.db.game_records.aggregate(pipeline))
+    return result[0] if result else None
 
-@app.route('/api/health/reports/detail/<report_id>', methods=['GET'])
-@jwt_required()
-def get_health_pro_report_detail(report_id):
-    """Get full report from health_pro_reports collection"""
-    try:
-        current_user = mongo.db.users.find_one(
-            {"_id": ObjectId(get_jwt_identity())}
-        )
-        if not current_user or current_user.get('role') != 'Health Professional':
-            return jsonify({"error": "Professional access required"}), 403
+def get_recent_activities(limit=10):
+    return list(mongo.db.game_records.find(
+        {},
+        {"user_id": 1, "game_type": 1, "score": 1, "timestamp": 1}
+    ).sort("timestamp", -1).limit(limit))
 
-        report = mongo.db.health_pro_reports.find_one(
-            {"_id": ObjectId(report_id)}
-        )
-        if not report:
-            return jsonify({"error": "Report not found"}), 404
-        report['_id'] = str(report['_id'])
-        report['patient_id'] = str(report['patient_id'])
-        report['hp_id'] = str(report['hp_id'])
-        report['created_at'] = report['created_at'].isoformat()
-        report['last_updated'] = report['last_updated'].isoformat()
-        return jsonify({
-            "success": True,
-            "report": report
-        })
-    except Exception as e:
-        logging.error(f"Detailed report access failed: {str(e)}")
-        return jsonify({
-            "success": False,
-            "error": "Failed to retrieve report details"
-        }), 500
-   
-@app.route('/api/health/reports/list/<patient_id>', methods=['GET'])
-@jwt_required()
-def get_health_pro_reports(patient_id):
-    """Get reports from health_pro_reports collection"""
+@app.route('/api/health/dashboard/stats', methods=['GET'])
+def health_dashboard_stats():
+    """Get comprehensive dashboard statistics for health professionals"""
     try:
-        current_user = mongo.db.users.find_one(
-            {"_id": ObjectId(get_jwt_identity())}
-        )
-        if not current_user or current_user.get('specialization') not in ['Health Professional', 'Psychiatrist']:
-            return jsonify({"error": "Unauthorized access"}), 403
-        patient = mongo.db.users.find_one({"_id": ObjectId(patient_id)})
-        if not patient:
-            return jsonify({"error": "Patient not found"}), 404
-        reports = list(mongo.db.health_pro_reports.find(
-            {"patient_id": ObjectId(patient_id)},
-            sort=[("created_at", -1)]
-        ).limit(50)) 
-        if not reports:
-            return jsonify({
-                "success": True,
-                "count": 0,
-                "message": "No reports found for this patient",
-                "reports": []
-            })
-        formatted = []
-        for r in reports:
-            try:
-                formatted.append({
-                    "_id": str(r['_id']),
-                    "patient_id": str(r['patient_id']),
-                    "hp_id": str(r['hp_id']),
-                    "created_at": r['created_at'].isoformat(),
-                    "last_updated": r['last_updated'].isoformat(),
-                    "report_data": r.get('report_data', {}),
-                    "metadata": r.get('metadata', {
-                        "source": "unknown",
-                        "version": "1.0",
-                        "status": "unknown"
-                    }),
-                    "hp_notes": r.get('hp_notes', '')
+        now = datetime.utcnow()
+        today_start = datetime(now.year, now.month, now.day)
+        week_start = today_start - timedelta(days=now.weekday())
+        month_start = datetime(now.year, now.month, 1)
+        
+        total_patients = mongo.db.users.count_documents({"specialization": "patient"})
+        new_patients_today = mongo.db.users.count_documents({
+            "specialization": "patient",
+            "createdAt": {"$gte": today_start}
+        })
+        new_patients_week = mongo.db.users.count_documents({
+            "specialization": "patient",
+            "createdAt": {"$gte": week_start}
+        })
+        new_patients_month = mongo.db.users.count_documents({
+            "specialization": "patient",
+            "createdAt": {"$gte": month_start}
+        })
+        active_patients = mongo.db.users.count_documents({
+            "specialization": "patient",
+            "lastLogin": {"$gte": now - timedelta(days=30)}
+        })
+        
+        total_games = mongo.db.game_records.count_documents({})
+        games_today = mongo.db.game_records.count_documents({"timestamp": {"$gte": today_start}})
+        games_week = mongo.db.game_records.count_documents({"timestamp": {"$gte": week_start}})
+        games_month = mongo.db.game_records.count_documents({"timestamp": {"$gte": month_start}})
+        
+        total_tests = mongo.db.test_results.count_documents({})
+        tests_today = mongo.db.test_results.count_documents({"timestamp": {"$gte": today_start}})
+        tests_week = mongo.db.test_results.count_documents({"timestamp": {"$gte": week_start}})
+        tests_month = mongo.db.test_results.count_documents({"timestamp": {"$gte": month_start}})
+        
+        categories = ['memory', 'attention', 'problem_solving', 'speed']
+        category_stats = []
+        for category in categories:
+            stats = calculate_average_scores(category)
+            if stats:
+                category_stats.append({
+                    "category": category,
+                    "average_score": round(stats['average_score'], 2),
+                    "total_played": stats['total_played'],
+                    "unique_users": len(stats['unique_users'])
                 })
-            except Exception as e:
-                logging.error(f"Error formatting report {r['_id']}: {str(e)}")
-                continue
-        return jsonify({
-            "success": True,
-            "count": len(formatted),
-            "reports": formatted
-        })
-    except Exception as e:
-        logging.error(f"Failed to fetch health pro reports: {str(e)}", exc_info=True)
-        return jsonify({
-            "success": False,
-            "error": "Report retrieval failed",
-            "details": str(e)
-        }), 500
-    
-@app.route('/api/patients/reports', methods=['GET'])
-@jwt_required()
-def get_patient_reports():
-    """Get all reports for the current patient (read-only)"""
-    try:
-        current_user_id = get_jwt_identity()
-        current_user = mongo.db.users.find_one({"_id": ObjectId(current_user_id)})
-        if not current_user or current_user.get('specialization') != 'Patient':
-            return jsonify({"error": "Unauthorized - Patient access only"}), 403
-        reports = list(mongo.db.user_reports.find(
-            {"user_id": ObjectId(current_user_id)},
-            sort=[("report_date", -1)]
-        ))
-        formatted_reports = []
-        for report in reports:
-            formatted_reports.append({
-                "id": str(report['_id']),
-                "report_date": report['report_date'].isoformat(),
-                "summary": report.get('content', {}).get('sections', {}).get('ai_analysis', 'No analysis available'),
-                "type": report.get('source', 'fallback')
-            })
-        return jsonify({
-            "success": True,
-            "reports": formatted_reports
-        })
-    except Exception as e:
-        logging.error(f"Error getting patient reports: {str(e)}")
-        return jsonify({
-            "success": False,
-            "error": str(e)
-        }), 500
-
-@app.route('/api/health/reports/<patient_id>', methods=['GET'])
-@jwt_required()
-def get_patient_reports_for_health_pro(patient_id):
-    try:
-        current_user_id = get_jwt_identity()
-        print(f"Current user ID from JWT: {current_user_id}")  # Debug logging
         
-        current_user = mongo.db.users.find_one({"_id": ObjectId(current_user_id)})
-        if not current_user:
-            print("User not found in database")  # Debug logging
-            return jsonify({"error": "User not found"}), 404
-            
-        print(f"User role: {current_user.get('role')}")  # Debug logging
-        print(f"User specialization: {current_user.get('specialization')}")  # Debug logging
+        recent_activities = []
+        for activity in get_recent_activities():
+            user = mongo.db.users.find_one(
+                {"_id": activity["user_id"]},
+                {"firstName": 1, "lastName": 1, "specialization": 1}
+            )
+            if user and user.get('specialization') == 'patient':
+                recent_activities.append({
+                    "user": f"{user.get('firstName', '')} {user.get('lastName', '')}",
+                    "game": activity["game_type"],
+                    "score": activity["score"],
+                    "timestamp": activity["timestamp"].isoformat()
+                })
         
-        allowed_roles = ['Health Professional', 'Psychiatrist', 'Psychologist', 'Therapist']
-        if current_user.get('specialization') not in allowed_roles:
-            print(f"User specialization {current_user.get('specialization')} not in allowed roles")  # Debug logging
-            return jsonify({"error": "Unauthorized - Health professional access only"}), 403
-        patient = mongo.db.users.find_one({"_id": ObjectId(patient_id)})
-        if not patient:
-            return jsonify({"error": "Patient not found"}), 404
-        reports = list(mongo.db.user_reports.find(
-            {"user_id": ObjectId(patient_id)},
-            sort=[("report_date", -1)]
-        )) 
-        formatted_reports = []
-        for report in reports:
-            formatted_reports.append({
-                "id": str(report['_id']),
-                "report_date": report['report_date'].isoformat(),
-                "summary": report.get('content', {}).get('summary', 'No summary available'),
-                "type": report.get('source', 'unknown')
-            })
         return jsonify({
             "success": True,
-            "reports": formatted_reports
-        })
-    except Exception as e:
-        logging.exception("Error in get_patient_reports_for_health_pro")
-        return jsonify({
-            "success": False,
-            "error": "Internal server error"
-        }), 500
-    
-@app.route('/api/health/reports/generate/<patient_id>', methods=['POST'])
-@jwt_required()
-def generate_patient_report_for_health_pro(patient_id):
-    """Generate a new report in the health_pro_reports collection"""
-    try:
-        if not ObjectId.is_valid(patient_id):
-            return jsonify({"error": "Invalid patient ID"}), 400
-        current_user_id = get_jwt_identity()
-        current_user = mongo.db.users.find_one({"_id": ObjectId(current_user_id)})
-        if not current_user or current_user.get('specialization') not in ['Health Professional', 'Psychiatrist', 'Psychologist', 'Therapist']:
-            return jsonify({"error": "Unauthorized - Health professional access only"}), 403
-        patient = mongo.db.users.find_one({"_id": ObjectId(patient_id)})
-        if not patient:
-            return jsonify({"error": "Patient not found"}), 404
-        report_data = generate_report_data(patient_id)
-        if 'error' in report_data:
-            return jsonify({
-                "success": False,
-                "error": report_data['error']
-            }), 400
-        report_record = {
-            "patient_id": ObjectId(patient_id),
-            "hp_id": ObjectId(current_user_id), 
-            "created_at": datetime.utcnow(),
-            "last_updated": datetime.utcnow(),
-            "report_data": report_data,  
-            "metadata": {
-                "source": "ai_generated",
-                "version": "2.2",
-                "status": "active"
-            },
-            "access_control": {
-                "visible_to_patient": True,
-                "editable_by_hp": True,
-                "shareable": False
+            "stats": {
+                "patients": {
+                    "total": total_patients,
+                    "new_today": new_patients_today,
+                    "new_week": new_patients_week,
+                    "new_month": new_patients_month,
+                    "active": active_patients
+                },
+                "games": {
+                    "total": total_games,
+                    "today": games_today,
+                    "week": games_week,
+                    "month": games_month
+                },
+                "tests": {
+                    "total": total_tests,
+                    "today": tests_today,
+                    "week": tests_week,
+                    "month": tests_month
+                },
+                "categories": category_stats,
+                "recent_activities": recent_activities[:10]  # Limit to 10
             }
-        }
-        result = mongo.db.health_pro_reports.insert_one(report_record)
-        if not result.inserted_id:
-            raise ValueError("Failed to create report in database")
-        return jsonify({
-            "success": True,
-            "message": "Health professional report generated successfully",
-            "report_id": str(result.inserted_id),
-            "collection": "health_pro_reports" 
         })
     except Exception as e:
-        logging.exception("Health professional report generation failed")
-        return jsonify({
-            "success": False,
-            "error": str(e),
-            "stage": "database_insertion"  
-        }), 500
-    
-def generate_report_data(user_id):
-    """Generate report data with proper error handling"""
-    try:
-        user = mongo.db.users.find_one({"_id": ObjectId(user_id)})
-        if not user:
-            raise ValueError("User not found")
-        thirty_days_ago = datetime.utcnow() - timedelta(days=30)
-        game_history = list(mongo.db.game_records.find(
-            {"user_id": ObjectId(user_id), "timestamp": {"$gte": thirty_days_ago}},
-            sort=[("timestamp", -1)]
-        )) or []
-        test_results = list(mongo.db.test_results.find(
-            {"user_id": ObjectId(user_id)},
-            sort=[("timestamp", -1)]
-        )) or []  
-        report_content = {
-            "sections": {
-                "header": {
-                    "title": "Cognitive Performance Report",
-                    "subtitle": "Generated for Health Professional Review",
-                    "generated_at": datetime.utcnow().strftime("%Y-%m-%d %H:%M")
-                },
-                "user_profile": {
-                    "name": f"{user.get('firstName', '')} {user.get('lastName', '')}",
-                    "age": calculate_age(user.get('birthday')) if user.get('birthday') else "N/A",
-                    "gender": user.get('gender', 'N/A'),
-                    "specialization": user.get('specialization', 'N/A')
-                },
-                "performance": calculate_category_stats(game_history) if game_history else {
-                    "error": "No game performance data available",
-                    "games_played": 0
-                },
-                "test_results": {
-                    "average_iq": calculate_average_test_score(test_results) if test_results else 0,
-                    "recent_tests": [{
-                        "date": t['timestamp'].strftime("%Y-%m-%d"),
-                        "type": t.get('test_type', 'unknown'),
-                        "score": t.get('score', 0)
-                    } for t in test_results[:3]] if test_results else []
-                },
-                "disclaimer": "This report is generated automatically. Consult a professional for clinical interpretation."
-            }
-        }
-        return report_content
-    except Exception as e:
-        logging.error(f"Error generating report data: {str(e)}")
-        return {
-            "error": str(e),
-            "user_id": str(user_id)
-        }
-    
-@app.route('/api/health/patients', methods=['GET'])
-@jwt_required()
-def get_assigned_patients():
-    try:
-        current_user_id = get_jwt_identity()
-        current_user = mongo.db.users.find_one({"_id": ObjectId(current_user_id)})
-        
-        if not current_user or current_user.get('role') != 'Health Professional':
-            return jsonify({"error": "Professional access required"}), 403
+        return jsonify({"success": False, "error": str(e)}), 500
 
-        # This assumes you have a way to link patients to professionals
-        # Adjust this query based on your actual data structure
+@app.route('/api/health/patients/activity', methods=['GET'])
+def health_patient_activity():
+    """Get paginated patient activity data"""
+    try:
+        page = request.args.get('page', 1, type=int)
+        per_page = request.args.get('per_page', 10, type=int)
+        skip = (page - 1) * per_page
+        
+        query = {"specialization": "patient"}
+        search_term = request.args.get('search', '').strip()
+        if search_term:
+            query['$or'] = [
+                {'firstName': {'$regex': search_term, '$options': 'i'}},
+                {'lastName': {'$regex': search_term, '$options': 'i'}},
+                {'email': {'$regex': search_term, '$options': 'i'}}
+            ]
+        
+        total_patients = mongo.db.users.count_documents(query)
         patients = list(mongo.db.users.find(
-            {"assigned_hp": ObjectId(current_user_id)},
-            {"firstName": 1, "lastName": 1, "email": 1, "_id": 1}
-        ))
-
-        formatted_patients = []
-        for p in patients:
-            formatted_patients.append({
-                "_id": str(p['_id']),
-                "firstName": p.get('firstName', ''),
-                "lastName": p.get('lastName', ''),
-                "email": p.get('email', '')
+            query,
+            {
+                "firstName": 1,
+                "lastName": 1,
+                "email": 1,
+                "createdAt": 1,
+                "lastLogin": 1,
+                "accountStatus": 1
+            }
+        ).skip(skip).limit(per_page))
+        
+        patient_activities = []
+        for patient in patients:
+            user_id = patient['_id']
+            game_stats = list(mongo.db.game_records.aggregate([
+                {"$match": {"user_id": user_id}},
+                {"$group": {
+                    "_id": None,
+                    "total_games": {"$sum": 1},
+                    "average_score": {"$avg": "$score"},
+                    "last_played": {"$max": "$timestamp"}
+                }}
+            ]))
+            test_stats = list(mongo.db.test_results.aggregate([
+                {"$match": {"user_id": user_id}},
+                {"$group": {
+                    "_id": None,
+                    "total_tests": {"$sum": 1},
+                    "average_score": {"$avg": "$score"},
+                    "last_taken": {"$max": "$timestamp"}
+                }}
+            ]))
+            patient_activities.append({
+                "id": str(user_id),
+                "name": f"{patient.get('firstName', '')} {patient.get('lastName', '')}",
+                "email": patient.get('email'),
+                "created_at": patient.get('createdAt').isoformat() if patient.get('createdAt') else None,
+                "last_active": patient.get('lastLogin').isoformat() if patient.get('lastLogin') else None,
+                "status": patient.get('accountStatus', 'active'),
+                "games_played": game_stats[0]['total_games'] if game_stats else 0,
+                "game_avg_score": round(game_stats[0]['average_score'], 2) if game_stats and game_stats[0]['average_score'] else 0,
+                "last_game": game_stats[0]['last_played'].isoformat() if game_stats and game_stats[0]['last_played'] else None,
+                "tests_taken": test_stats[0]['total_tests'] if test_stats else 0,
+                "test_avg_score": round(test_stats[0]['average_score'], 2) if test_stats and test_stats[0]['average_score'] else 0,
+                "last_test": test_stats[0]['last_taken'].isoformat() if test_stats and test_stats[0]['last_taken'] else None
             })
-
+        
         return jsonify({
             "success": True,
-            "patients": formatted_patients
+            "data": {
+                "patients": patient_activities,
+                "pagination": {
+                    "total": total_patients,
+                    "page": page,
+                    "per_page": per_page,
+                    "total_pages": (total_patients + per_page - 1) // per_page
+                }
+            }
         })
     except Exception as e:
-        logging.error(f"Failed to fetch assigned patients: {str(e)}")
-        return jsonify({"error": str(e)}), 500
+        return jsonify({"success": False, "error": str(e)}), 500
+
+@app.route('/api/health/games/statistics', methods=['GET'])
+def health_game_statistics():
+    """Get game statistics with time range filter for health professionals"""
+    try:
+        time_range = request.args.get('time_range', 'month')
+        now = datetime.utcnow()
+        time_ranges = {
+            'day': now - timedelta(days=1),
+            'week': now - timedelta(weeks=1),
+            'month': now - timedelta(days=30),
+            'year': now - timedelta(days=365),
+            'all': datetime.min
+        }
+        time_filter = time_ranges.get(time_range, time_ranges['month'])
+        
+        # Get only patient users
+        patient_ids = [user['_id'] for user in mongo.db.users.find(
+            {"specialization": "patient"}, 
+            {"_id": 1}
+        )]
+        
+        overall_stats = list(mongo.db.game_records.aggregate([
+            {"$match": {
+                "timestamp": {"$gte": time_filter},
+                "user_id": {"$in": patient_ids}
+            }},
+            {"$group": {
+                "_id": None,
+                "total_games": {"$sum": 1},
+                "unique_users": {"$addToSet": "$user_id"},
+                "average_score": {"$avg": "$score"},
+                "categories": {"$addToSet": "$game_category"}
+            }}
+        ]))
+        
+        category_stats = list(mongo.db.game_records.aggregate([
+            {"$match": {
+                "timestamp": {"$gte": time_filter},
+                "user_id": {"$in": patient_ids}
+            }},
+            {"$group": {
+                "_id": "$game_category",
+                "total_played": {"$sum": 1},
+                "unique_users": {"$addToSet": "$user_id"},
+                "average_score": {"$avg": "$score"},
+                "best_score": {"$max": "$score"}
+            }},
+            {"$sort": {"total_played": -1}}
+        ]))
+        
+        game_type_stats = list(mongo.db.game_records.aggregate([
+            {"$match": {
+                "timestamp": {"$gte": time_filter},
+                "user_id": {"$in": patient_ids}
+            }},
+            {"$group": {
+                "_id": "$game_type",
+                "total_played": {"$sum": 1},
+                "unique_users": {"$addToSet": "$user_id"},
+                "average_score": {"$avg": "$score"},
+                "best_score": {"$max": "$score"},
+                "category": {"$first": "$game_category"}
+            }},
+            {"$sort": {"total_played": -1}},
+            {"$limit": 10}
+        ]))
+        
+        return jsonify({
+            "success": True,
+            "time_range": time_range,
+            "overall": {
+                "total_games": overall_stats[0]['total_games'] if overall_stats else 0,
+                "unique_users": len(overall_stats[0]['unique_users']) if overall_stats else 0,
+                "average_score": round(overall_stats[0]['average_score'], 2) if overall_stats and overall_stats[0]['average_score'] else 0,
+                "categories_available": len(overall_stats[0]['categories']) if overall_stats else 0
+            },
+            "by_category": [{
+                "category": stat['_id'],
+                "total_played": stat['total_played'],
+                "unique_users": len(stat['unique_users']),
+                "average_score": round(stat['average_score'], 2),
+                "best_score": stat['best_score']
+            } for stat in category_stats],
+            "top_games": [{
+                "game_type": stat['_id'],
+                "category": stat['category'],
+                "total_played": stat['total_played'],
+                "unique_users": len(stat['unique_users']),
+                "average_score": round(stat['average_score'], 2),
+                "best_score": stat['best_score']
+            } for stat in game_type_stats]
+        })
+    except Exception as e:
+        return jsonify({"success": False, "error": str(e)}), 500
+
+@app.route('/api/health/patients/progress', methods=['GET'])
+def health_patient_progress():
+    """Get patient progress data with time range filter"""
+    try:
+        time_range = request.args.get('time_range', 'month')
+        category_filter = request.args.get('category')
+        patient_id = request.args.get('patient_id')  # Specific patient ID
+        
+        now = datetime.utcnow()
+        time_ranges = {
+            'day': now - timedelta(days=1),
+            'week': now - timedelta(weeks=1),
+            'month': now - timedelta(days=30),
+            'year': now - timedelta(days=365),
+            'all': datetime.min
+        }
+        time_filter = time_ranges.get(time_range, time_ranges['month'])
+        
+        query = {
+            "timestamp": {"$gte": time_filter},
+            "user_id": ObjectId(patient_id) if patient_id else {
+                "$in": [user['_id'] for user in mongo.db.users.find(
+                    {"specialization": "patient"}, 
+                    {"_id": 1}
+                )]
+            }
+        }
+        
+        if category_filter:
+            query["game_category"] = category_filter
+        
+        progress_data = list(mongo.db.game_records.aggregate([
+            {"$match": query},
+            {"$project": {
+                "date": {"$dateToString": {"format": "%Y-%m-%d", "date": "$timestamp"}},
+                "score": 1,
+                "game_category": 1,
+                "user_id": 1
+            }},
+            {"$group": {
+                "_id": "$date",
+                "average_score": {"$avg": "$score"},
+                "games_played": {"$sum": 1},
+                "categories_played": {"$addToSet": "$game_category"},
+                "patients_played": {"$addToSet": "$user_id"}
+            }},
+            {"$sort": {"_id": 1}}
+        ]))
+        
+        formatted_data = [{
+            "date": day['_id'],
+            "average_score": round(day['average_score'], 2),
+            "games_played": day['games_played'],
+            "categories_played": len(day['categories_played']),
+            "active_patients": len(day['patients_played'])
+        } for day in progress_data]
+        
+        return jsonify({
+            "success": True,
+            "time_range": time_range,
+            "category": category_filter if category_filter else "all",
+            "patient_id": patient_id if patient_id else "all",
+            "data": formatted_data
+        })
+    except Exception as e:
+        return jsonify({"success": False, "error": str(e)}), 500
 
 @app.route('/')
 def home():
@@ -1429,7 +1451,6 @@ def update_user_stats(user_id, game_type, score, level):
         return_document=True
     )
     
-    # Calculate new averages
     if stats:
         for cat in stats.get('stats', {}):
             cat_stats = stats['stats'][cat]
@@ -2380,6 +2401,7 @@ def get_game_levels():
             "success": True,
             "levels": formatted_levels
         })
+
     except Exception as e:
         return jsonify({
             "success": False,
@@ -2908,8 +2930,8 @@ def init_admin_account():
         if 'admins' not in mongo.db.list_collection_names():
             mongo.db.create_collection('admins')
             print("Created 'admins' collection")
-        admin_email = os.getenv('DEFAULT_ADMIN_EMAIL', 'admin@example.com')
-        admin_password = os.getenv('DEFAULT_ADMIN_PASSWORD', 'admin123')
+        admin_email = os.getenv('DEFAULT_ADMIN_EMAIL', 'maysounhamdouni@gmail.com')
+        admin_password = os.getenv('DEFAULT_ADMIN_PASSWORD', 'Admin123')
         if not mongo.db.admins.find_one({"email": admin_email}):
             mongo.db.admins.insert_one({
                 "name": "Admin",
@@ -3494,7 +3516,6 @@ def submit_feedback():
         
         result = mongo.db.feedback.insert_one(feedback)
         
-        # Optionally notify admin
         admin_email = os.getenv("ADMIN_EMAIL")
         if admin_email:
             send_email(
@@ -3560,292 +3581,91 @@ def init_feedback_collection():
         mongo.db.feedback.create_index([("user_id", 1)])
         print("Created 'feedback' collection with indexes")
 
-@app.route('/api/professional/dashboard/stats', methods=['GET'])
-@jwt_required()
-def professional_dashboard_stats():
-    """Get comprehensive dashboard statistics for health professionals"""
+@app.route('/api/ai/patient-reports', methods=['GET'])
+def get_ai_patient_reports():
+    """Get full AI-generated patient reports without authentication"""
     try:
-        # Constants for professional identification
-        PROFESSIONAL_ROLES = ["health_professional", "doctor", "clinician", "psychologist", "therapist"]
-        PROFESSIONAL_SPECIALIZATIONS = ["Health Professional", "Psychiatrist", "Psychologist", "Therapist", "Clinician"]
-        
-        # Get current user ID from JWT
-        current_user_id = get_jwt_identity()
-        
-        # Verify and get professional document with more details
-        professional = mongo.db.users.find_one(
-            {
-                "_id": ObjectId(current_user_id),
-                "$or": [
-                    {"role": {"$in": PROFESSIONAL_ROLES}},
-                    {"specialization": {"$in": PROFESSIONAL_SPECIALIZATIONS}}
-                ]
-            },
-            {
-                "firstName": 1,
-                "lastName": 1,
-                "specialization": 1,
-                "assigned_patients": 1,
-                "patients": 1,
-                "createdAt": 1,
-                "lastLogin": 1,
-                "profileImage": 1
-            }
-        )
-        
-        if not professional:
-            return jsonify({
-                "success": False,
-                "error": "Professional credentials not found",
-                "error_code": "INVALID_PROFESSIONAL"
-            }), 403
-
-        # Get assigned patients (check both possible field names)
-        patient_ids = professional.get('assigned_patients', professional.get('patients', []))
-        
-        # Initialize default response structure
-        response = {
-            "success": True,
-            "professional": {
-                "id": str(current_user_id),
-                "name": f"{professional.get('firstName', '')} {professional.get('lastName', '')}",
-                "specialization": professional.get('specialization', 'Health Professional'),
-                "profile_image": professional.get('profileImage'),
-                "member_since": professional.get('createdAt', datetime.utcnow()).strftime('%Y-%m-%d'),
-                "last_active": professional.get('lastLogin', datetime.utcnow()).isoformat() if professional.get('lastLogin') else None
-            },
-            "stats": {
-                "patients": {
-                    "total": 0,
-                    "active": 0,
-                    "new_this_week": 0,
-                    "new_this_month": 0
-                },
-                "games": {
-                    "total": 0,
-                    "today": 0,
-                    "week": 0,
-                    "month": 0,
-                    "average_score": 0
-                },
-                "tests": {
-                    "total": 0,
-                    "today": 0,
-                    "week": 0,
-                    "month": 0,
-                    "average_score": 0
-                },
-                "engagement": {
-                    "active_patients_percentage": 0,
-                    "games_per_patient": 0,
-                    "tests_per_patient": 0
-                }
-            },
-            "categories": [],
-            "recent_activities": [],
-            "patients": [],
-            "tips": []
-        }
-
-        # Add helpful tips for empty dashboard
-        if not patient_ids:
-            response["tips"].append({
-                "title": "Get Started",
-                "message": "You don't have any patients assigned yet. Contact your administrator to get patients assigned to you.",
-                "action": "Contact Admin",
-                "icon": "user-plus"
-            })
-            return jsonify(response)
-
-        # Convert to ObjectIds with validation
-        try:
-            object_patient_ids = [ObjectId(pid) for pid in patient_ids if pid and ObjectId.is_valid(pid)]
-        except Exception as e:
-            return jsonify({
-                "success": False,
-                "error": "Invalid patient ID format",
-                "error_code": "INVALID_PATIENT_ID"
-            }), 400
-
-        # Calculate time ranges for analytics
-        now = datetime.utcnow()
-        today_start = datetime(now.year, now.month, now.day)
-        week_start = today_start - timedelta(days=now.weekday())
-        month_start = datetime(now.year, now.month, 1)
-        thirty_days_ago = now - timedelta(days=30)
-
-        # Get basic patient info with activity status
         patients = list(mongo.db.users.find(
-            {"_id": {"$in": object_patient_ids}},
-            {
-                "firstName": 1,
-                "lastName": 1,
-                "lastLogin": 1,
-                "createdAt": 1,
-                "profileImage": 1,
-                "accountStatus": 1
-            }
+            {"specialization": "Patient"},
+            {"_id": 1, "firstName": 1, "lastName": 1, "email": 1}
         ))
 
-        # Update patient stats
-        active_patients = [p for p in patients if p.get('lastLogin') and p['lastLogin'] >= thirty_days_ago]
-        new_this_week = [p for p in patients if p.get('createdAt') and p['createdAt'] >= week_start]
-        new_this_month = [p for p in patients if p.get('createdAt') and p['createdAt'] >= month_start]
-
-        response["stats"]["patients"] = {
-            "total": len(patients),
-            "active": len(active_patients),
-            "new_this_week": len(new_this_week),
-            "new_this_month": len(new_this_month)
-        }
-
-        # Game statistics
-        game_stats = list(mongo.db.game_records.aggregate([
-            {"$match": {"user_id": {"$in": object_patient_ids}}},
-            {"$facet": {
-                "total": [{"$count": "count"}],
-                "today": [{"$match": {"timestamp": {"$gte": today_start}}}, {"$count": "count"}],
-                "week": [{"$match": {"timestamp": {"$gte": week_start}}}, {"$count": "count"}],
-                "month": [{"$match": {"timestamp": {"$gte": month_start}}}, {"$count": "count"}],
-                "average": [{"$group": {"_id": None, "avg": {"$avg": "$score"}}}]
-            }}
-        ]))
-
-        if game_stats:
-            response["stats"]["games"] = {
-                "total": game_stats[0]["total"][0]["count"] if game_stats[0]["total"] else 0,
-                "today": game_stats[0]["today"][0]["count"] if game_stats[0]["today"] else 0,
-                "week": game_stats[0]["week"][0]["count"] if game_stats[0]["week"] else 0,
-                "month": game_stats[0]["month"][0]["count"] if game_stats[0]["month"] else 0,
-                "average_score": round(game_stats[0]["average"][0]["avg"], 2) if game_stats[0]["average"] and game_stats[0]["average"][0]["avg"] is not None else 0
-            }
-
-        # Test statistics
-        test_stats = list(mongo.db.test_results.aggregate([
-            {"$match": {"user_id": {"$in": object_patient_ids}}},
-            {"$facet": {
-                "total": [{"$count": "count"}],
-                "today": [{"$match": {"timestamp": {"$gte": today_start}}}, {"$count": "count"}],
-                "week": [{"$match": {"timestamp": {"$gte": week_start}}}, {"$count": "count"}],
-                "month": [{"$match": {"timestamp": {"$gte": month_start}}}, {"$count": "count"}],
-                "average": [{"$group": {"_id": None, "avg": {"$avg": "$score"}}}]
-            }}
-        ]))
-
-        if test_stats:
-            response["stats"]["tests"] = {
-                "total": test_stats[0]["total"][0]["count"] if test_stats[0]["total"] else 0,
-                "today": test_stats[0]["today"][0]["count"] if test_stats[0]["today"] else 0,
-                "week": test_stats[0]["week"][0]["count"] if test_stats[0]["week"] else 0,
-                "month": test_stats[0]["month"][0]["count"] if test_stats[0]["month"] else 0,
-                "average_score": round(test_stats[0]["average"][0]["avg"], 2) if test_stats[0]["average"] and test_stats[0]["average"][0]["avg"] is not None else 0
-            }
-
-        # Calculate engagement metrics
-        if patients:
-            response["stats"]["engagement"] = {
-                "active_patients_percentage": round((len(active_patients) / len(patients)) * 100, 2),
-                "games_per_patient": round(response["stats"]["games"]["total"] / len(patients), 1) if response["stats"]["games"]["total"] > 0 else 0,
-                "tests_per_patient": round(response["stats"]["tests"]["total"] / len(patients), 1) if response["stats"]["tests"]["total"] > 0 else 0
-            }
-
-        # Get average scores by category
-        category_stats = list(mongo.db.game_records.aggregate([
-            {"$match": {"user_id": {"$in": object_patient_ids}}},
-            {"$group": {
-                "_id": "$game_category",
-                "average_score": {"$avg": "$score"},
-                "total_played": {"$sum": 1},
-                "unique_users": {"$addToSet": "$user_id"}
-            }},
-            {"$sort": {"total_played": -1}}
-        ]))
-
-        response["categories"] = [{
-            "category": stat['_id'],
-            "average_score": round(stat['average_score'], 2) if stat['average_score'] is not None else 0,
-            "total_played": stat['total_played'],
-            "unique_users": len(stat['unique_users'])
-        } for stat in category_stats]
-
-        # Get recent activities with user details
-        recent_activities = list(mongo.db.game_records.aggregate([
-            {"$match": {"user_id": {"$in": object_patient_ids}}},
-            {"$sort": {"timestamp": -1}},
-            {"$limit": 10},
-            {"$lookup": {
-                "from": "users",
-                "localField": "user_id",
-                "foreignField": "_id",
-                "as": "user"
-            }},
-            {"$unwind": "$user"},
-            {"$project": {
-                "game_type": 1,
-                "score": 1,
-                "timestamp": 1,
-                "game_category": 1,
-                "user.firstName": 1,
-                "user.lastName": 1,
-                "user.profileImage": 1
-            }}
-        ]))
-
-        response["recent_activities"] = [{
-            "user": {
-                "name": f"{act['user'].get('firstName', '')} {act['user'].get('lastName', '')}",
-                "profile_image": act['user'].get('profileImage')
-            },
-            "game": act["game_type"],
-            "category": act.get("game_category"),
-            "score": act["score"],
-            "timestamp": act["timestamp"].isoformat(),
-            "date": act["timestamp"].strftime('%b %d, %Y'),
-            "time": act["timestamp"].strftime('%I:%M %p')
-        } for act in recent_activities]
-
-        # Format patient data with basic stats
-        for p in patients:
-            patient_data = {
-                "id": str(p['_id']),
-                "name": f"{p.get('firstName', '')} {p.get('lastName', '')}",
-                "profile_image": p.get('profileImage'),
-                "status": p.get('accountStatus', 'active'),
-                "last_active": p.get('lastLogin', datetime.min).isoformat() if p.get('lastLogin') else None,
-                "since": p.get('createdAt', datetime.min).strftime('%Y-%m-%d') if p.get('createdAt') else None,
-                "is_active": p.get('lastLogin') and p['lastLogin'] >= thirty_days_ago
-            }
-            response["patients"].append(patient_data)
-
-        # Add tips based on dashboard status
-        if response["stats"]["patients"]["active"] == 0 and response["stats"]["patients"]["total"] > 0:
-            response["tips"].append({
-                "title": "Engage Your Patients",
-                "message": "None of your patients have been active recently. Consider reaching out to them.",
-                "action": "Send Reminder",
-                "icon": "bell"
+        if not patients:
+            return jsonify({
+                "success": True,
+                "reports": [],
+                "message": "No patients found"
             })
 
-        if response["stats"]["games"]["total"] == 0 and response["stats"]["patients"]["total"] > 0:
-            response["tips"].append({
-                "title": "Encourage Game Play",
-                "message": "Your patients haven't played any games yet. You might want to suggest some to them.",
-                "action": "Suggest Games",
-                "icon": "gamepad"
-            })
+        reports = []
+        for patient in patients:
+            patient_id = str(patient['_id'])
+            
+            report = mongo.db.user_reports.find_one(
+                {"user_id": ObjectId(patient_id)},
+                sort=[("report_date", -1)]
+            )
 
-        return jsonify(response)
+            if report:
+                report_data = {
+                    "patient_id": patient_id,
+                    "patient_name": f"{patient.get('firstName', '')} {patient.get('lastName', '')}",
+                    "patient_email": patient.get('email', ''),
+                    "report_date": report['report_date'].isoformat(),
+                    "report_source": report.get('source', 'unknown'),
+                    "full_report": report.get('content', {}),
+                    "ai_analysis": extract_full_ai_analysis(report.get('content', {}))
+                }
+                reports.append(report_data)
+
+        return jsonify({
+            "success": True,
+            "reports": reports,
+            "count": len(reports),
+            "message": "AI-generated patient reports retrieved successfully"
+        })
 
     except Exception as e:
-        logging.error(f"Professional dashboard error: {str(e)}", exc_info=True)
+        logging.error(f"Error getting AI patient reports: {str(e)}")
         return jsonify({
             "success": False,
-            "error": "Internal server error",
-            "error_code": "SERVER_ERROR"
+            "error": str(e)
         }), 500
+
+def extract_full_ai_analysis(report_content):
+    """Extract complete AI analysis from report content"""
+    try:
+        if not report_content:
+            return "No report content available"
+            
+        if 'sections' in report_content and 'ai_analysis' in report_content['sections']:
+            return report_content['sections']['ai_analysis']
+        
+        return report_content.get('sections', report_content)
+    
+    except Exception as e:
+        logging.error(f"Error extracting full report: {str(e)}")
+        return "Error loading report content"
+
+def extract_ai_summary(report_content):
+    """Extract a summary from the report content"""
+    try:
+        if 'sections' in report_content and 'ai_analysis' in report_content['sections']:
+            return report_content['sections']['ai_analysis']
+        
+        if 'sections' in report_content and 'performance' in report_content['sections']:
+            perf = report_content['sections']['performance']
+            return f"Average score: {perf.get('average_score', 0):.1f}, Games played: {perf.get('total_games', 0)}"
+        
+        return "Cognitive performance report available"
+    
+    except Exception as e:
+        logging.error(f"Error extracting report summary: {str(e)}")
+        return "Cognitive performance report"
+
 
 if __name__ == '__main__':
     init_specializations()
-    init_feedback_collection()  # Add this line
+    init_feedback_collection()  
     app.run(debug=True)
     app.run(host='0.0.0.0', port=5000, debug=True)

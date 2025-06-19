@@ -1,0 +1,75 @@
+<div class="patient-progress-container">
+  <h1>Patient Progress Tracking</h1>
+  
+  <div class="filter-controls">
+    <mat-form-field appearance="outline">
+      <mat-label>Time Range</mat-label>
+      <mat-select [(value)]="selectedTimeRange" (selectionChange)="onFilterChange()">
+        <mat-option *ngFor="let range of timeRanges" [value]="range.value">
+          {{ range.label }}
+        </mat-option>
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Category</mat-label>
+      <mat-select [(value)]="selectedCategory" (selectionChange)="onFilterChange()">
+        <mat-option *ngFor="let category of categories" [value]="category.value">
+          {{ category.label }}
+        </mat-option>
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Patient</mat-label>
+      <mat-select [(value)]="selectedPatient" (selectionChange)="onFilterChange()">
+        <mat-option value="">All Patients</mat-option>
+        <mat-option *ngFor="let patient of patients" [value]="patient.id">
+          {{ patient.name }}
+        </mat-option>
+      </mat-select>
+    </mat-form-field>
+  </div>
+
+  <div *ngIf="isLoading; else progressContent" class="loading-spinner">
+    <mat-spinner></mat-spinner>
+  </div>
+
+  <ng-template #progressContent>
+    <div class="progress-chart-container">
+      <canvas #progressChart></canvas>
+    </div>
+
+    <div class="progress-table">
+      <table mat-table [dataSource]="progressData" class="mat-elevation-z8">
+        <ng-container matColumnDef="date">
+          <th mat-header-cell *matHeaderCellDef>Date</th>
+          <td mat-cell *matCellDef="let item">{{ item.date | date:'mediumDate' }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="avg_score">
+          <th mat-header-cell *matHeaderCellDef>Avg Score</th>
+          <td mat-cell *matCellDef="let item">{{ item.average_score | number:'1.0-2' }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="games_played">
+          <th mat-header-cell *matHeaderCellDef>Games Played</th>
+          <td mat-cell *matCellDef="let item">{{ item.games_played }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="categories">
+          <th mat-header-cell *matHeaderCellDef>Categories</th>
+          <td mat-cell *matCellDef="let item">{{ item.categories_played }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="patients">
+          <th mat-header-cell *matHeaderCellDef>Active Patients</th>
+          <td mat-cell *matCellDef="let item">{{ item.active_patients }}</td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="['date', 'avg_score', 'games_played', 'categories', 'patients']"></tr>
+        <tr mat-row *matRowDef="let row; columns: ['date', 'avg_score', 'games_played', 'categories', 'patients'];"></tr>
+      </table>
+    </div>
+  </ng-template>
+</div>

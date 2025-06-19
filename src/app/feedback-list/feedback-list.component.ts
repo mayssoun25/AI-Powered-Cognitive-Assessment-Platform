@@ -1,4 +1,3 @@
-// feedback-list.component.ts
 import { Component, Input, OnInit } from '@angular/core';
 import { FeedbackService } from '../feedback/feedback.service';
 import { CommonModule } from '@angular/common';

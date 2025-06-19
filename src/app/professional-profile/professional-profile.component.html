@@ -25,37 +25,37 @@
             <nav class="dashboard-menu">
               <ul>
                 <li>
-                  <a routerLink="/professional-dashboard">
+                  <a routerLink="/healthprodashboard">
                     <i class="fas fa-columns"></i>
                     <span>Dashboard</span>
                   </a>
                 </li>
                 <li>
-                  <a routerLink="/my-patients">
+                  <a routerLink="/report-list">
                     <i class="fas fa-user-injured"></i>
                     <span>My Patients</span>
                   </a>
                 </li>
                 <li>
-                  <a routerLink="/reviews">
+                  <a routerLink="/feedback-list">
                     <i class="fas fa-star"></i>
                     <span>Reviews</span>
                   </a>
                 </li>
                 <li class="active">
-                  <a routerLink="/professional-profile-settings">
+                  <a routerLink="/professional-profile">
                     <i class="fas fa-user-cog"></i>
                     <span>Profile Settings</span>
                   </a>
                 </li>
                 <li>
-                  <a routerLink="/change-password">
+                  <a routerLink="/reset-password">
                     <i class="fas fa-lock"></i>
                     <span>Change Password</span>
                   </a>
                 </li>
                 <li>
-                  <a (click)="authService.logout()">
+                  <a routerLink="/login">
                     <i class="fas fa-sign-out-alt"></i>
                     <span>Logout</span>
                   </a>

@@ -6,8 +6,6 @@ import { HeaderComponent } from '../header/header.component';
 import { FooterComponent } from '../footer/footer.component';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule } from '@angular/forms';
-import { filter, take } from 'rxjs/operators';
-
 
 @Component({
   selector: 'app-login',
@@ -26,7 +24,6 @@ export class LoginComponent implements AfterViewInit {
   isLoading = false;
   errorMessage: string | null = null;
   showPassword = false;
-  showResendActivation = false;
 
   constructor(
     private fb: FormBuilder,
@@ -72,59 +69,43 @@ export class LoginComponent implements AfterViewInit {
     }
   }
 
-onSubmit() {
-  if (this.loginForm.valid) {
-    this.isLoading = true;
-    this.errorMessage = null;
+  onSubmit(): void {
+    if (this.loginForm.valid) {
+      this.isLoading = true;
+      this.errorMessage = null;
+      
+      const { email, password } = this.loginForm.value;
+      
+      this.authService.login(email, password).subscribe({
+        next: () => {
+          this.handleLoginSuccess();
+        },
+        error: (error) => {
+          this.isLoading = false;
+          this.errorMessage = error.message || 'Login failed. Please try again.';
+        }
+      });
+    } else {
+      this.markFormGroupTouched(this.loginForm);
+      this.errorMessage = 'Please fill all required fields correctly.';
+    }
+  }
+
+  private handleLoginSuccess(): void {
+    this.isLoading = false;
+    const userType = this.authService.getUserType();
     
-    const { email, password } = this.loginForm.value;
-    
-    this.authService.login(email, password).subscribe({
-      next: () => {
-        this.isLoading = false;
+    switch (userType) {
+      case 'professional':
+        this.router.navigate(['/professional-profile']);
+        break;
+      case 'patient':
+        this.router.navigate(['/profile-settings2']);
+        break;
+      default:
         this.router.navigate(['/home']);
-      },
-      error: (error) => {
-        this.isLoading = false;
-        this.errorMessage = error.message;
-      }
-    });
-  } else {
-    this.markFormGroupTouched(this.loginForm);
-    this.errorMessage = 'Please fill all required fields correctly.';
+    }
   }
-}
-
-
-
-private redirectUser(user: any): void {
-  console.log('Attempting to redirect user:', user); 
-  
-  let route = '/';
-  
-  if (user?.specialization) {
-    route = user.specialization.toLowerCase() === 'patient'
-      ? '/profile-settings2'
-      : '/professional-profile';
-  }
-  
-  console.log('Navigating to:', route); 
-  
-  this.router.navigate([route])
-    .then(navResult => {
-      if (!navResult) {
-        console.error('Navigation failed to:', route);
-        this.router.navigate(['/']);
-      }
-    })
-    .catch(err => {
-      console.error('Navigation error:', err);
-      this.router.navigate(['/']);
-    })
-    .finally(() => {
-      this.isLoading = false;
-    });
-}
 
   togglePasswordVisibility(): void {
     this.showPassword = !this.showPassword;
@@ -146,7 +127,4 @@ private redirectUser(user: any): void {
   get password() {
     return this.loginForm.get('password');
   }
-
-
-  
 }

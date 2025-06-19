@@ -61,24 +61,40 @@ getAuthHeaders(): HttpHeaders {
   });
 }
 
-isPatient(): boolean {
-  const user = this.getCurrentUser();
-  return user?.specialization === 'Patient';
-}
+  isPatient(): boolean {
+    return !this.isProfessional();
+  }
 
-isHealthProfessional(): boolean {
-  const user = this.getCurrentUser();
-  if (!user) return false;
+    getUserType(): 'patient' | 'professional' {
+    return this.isProfessional() ? 'professional' : 'patient';
+  }
 
-  const allowedRoles = [
-    'Health Professional', 
-    'Psychiatrist',
-    'Psychologist', 
-    'Therapist'
-  ];
-  const specialization = Array.isArray(user.specialization) ? user.specialization.join(', ') : user.specialization;
-  return allowedRoles.includes(specialization);
-}
+ isHealthProfessional(): boolean {
+    const user = this.getCurrentUser();
+    if (!user) return false;
+
+    if ((user as Professional).is_professional === true) {
+      return true;
+    }
+
+    const allowedRoles = [
+      'health professional',
+      'psychiatrist',
+      'psychologist', 
+      'therapist'
+    ];
+
+    const specialization = Array.isArray(user.specialization)
+      ? user.specialization.join(', ').toLowerCase()
+      : (user.specialization || '').toLowerCase();
+
+    return allowedRoles.some(role => specialization.includes(role));
+  }
+
+   isProfessional(): boolean {
+    const user = this.getCurrentUser();
+    return !!(user && (user as Professional).is_professional === true);
+  }
 
 getUserRole(): string {
   const user = this.getCurrentUser();
@@ -87,7 +103,7 @@ getUserRole(): string {
 }
 
 
-  private loadInitialUser(): void {
+private loadInitialUser(): void {
     const userJson = localStorage.getItem('user');
     const token = localStorage.getItem('access_token');
     
@@ -109,36 +125,48 @@ getUserRole(): string {
     this.currentUserSubject.next(null);
   }
 
-login(email: string, password: string): Observable<AuthResponse> {
-  return this.http.post<AuthResponse>(`${this.apiUrl}/login`, { 
-    email: email.trim().toLowerCase(),
-    password 
-  }).pipe(
-    tap({
-      next: (response) => {
-        console.log('Login response:', response); 
-        if (!response.access_token || !response.user) {
-          throw new Error('Invalid server response');
+ login(email: string, password: string): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>(`${this.apiUrl}/login`, { 
+      email: email.trim().toLowerCase(),
+      password 
+    }).pipe(
+      tap({
+        next: (response) => {
+          if (!response.access_token || !response.user) {
+            throw new Error('Invalid server response');
+          }
+
+          if (this.isProfessionalResponse(response)) {
+            this.storeProfessional(response);
+          } else {
+            this.storeUser(response);
+          }
+        },
+        error: (error) => {
+          const message = error.status === 401 
+            ? 'Invalid email or password' 
+            : 'Login failed. Please try again.';
+          throw new Error(message);
         }
-        
-        localStorage.setItem('access_token', response.access_token);
-        localStorage.setItem('user', JSON.stringify(response.user));
-        this.currentUserSubject.next(response.user);
-      },
-      error: (error) => {
-        const message = error.status === 401 
-          ? 'Invalid email or password' 
-          : 'Login failed. Please try again.';
-        throw new Error(message);
-      }
-    })
-  );
-}
+      })
+    );
+  }
+
+   private looksLikeProfessional(user: any): boolean {
+    const spec = user.specialization?.toString().toLowerCase();
+    const professionalRoles = [
+      'health professional',
+      'psychiatrist',
+      'psychologist',
+      'therapist'
+    ];
+    return professionalRoles.some(role => spec?.includes(role));
+  }
 
   private prepareUserData(user: User | Professional): User | Professional {
     const specialization = this.isProfessionalUser(user)
       ? this.normalizeSpecialization((user as Professional).specialization)
-      : user.specialization || 'patient';
+      : user.specialization || 'Patient';
 
     return {
       ...user,
@@ -162,7 +190,7 @@ login(email: string, password: string): Observable<AuthResponse> {
       })
     };
   }
-
+  
   private normalizeSpecialization(specialization: string | string[]): string {
     if (Array.isArray(specialization)) {
       return specialization.join(', ');
@@ -179,24 +207,20 @@ login(email: string, password: string): Observable<AuthResponse> {
   }
 
 getCurrentUser(): User | Professional | null {
-  const userJson = localStorage.getItem('user');
-  if (userJson && !this.currentUserSubject.value) {
-    try {
-      const user = JSON.parse(userJson);
-      this.currentUserSubject.next(user);
-      return user;
-    } catch (e) {
-      console.error('Failed to parse user data:', e);
-      return null;
+    const userJson = localStorage.getItem('user');
+    if (userJson && !this.currentUserSubject.value) {
+      try {
+        const user = JSON.parse(userJson);
+        this.currentUserSubject.next(user);
+        return user;
+      } catch (e) {
+        console.error('Failed to parse user data:', e);
+        return null;
+      }
     }
+    return this.currentUserSubject.value;
   }
-  return this.currentUserSubject.value;
-}
 
-  isProfessional(): boolean {
-    const user = this.getCurrentUser();
-    return !!(user && 'is_professional' in user && user.is_professional);
-  }
 
   logout(): Observable<void> {
     return of(undefined).pipe(
@@ -342,6 +366,28 @@ verifyToken(): Observable<boolean> {
     );
   }
 
+    private storeUser(response: AuthResponse): void {
+    const user: User = {
+      ...response.user,
+      specialization: 'Patient'
+    };
+    this.storeAuthData(response.access_token, user, response.refresh_token);
+  }
+
+ private isProfessionalResponse(response: AuthResponse): boolean {
+    return response.is_professional === true || 
+           (response.user as Professional).is_professional === true;
+  }
+
+  private storeProfessional(response: AuthResponse): void {
+    const professional: Professional = {
+      ...response.user,
+      is_professional: true,
+      specialization: this.normalizeSpecialization(response.user.specialization),
+      experiences: (response.user as Professional).experiences || []
+    };
+    this.storeAuthData(response.access_token, professional, response.refresh_token);
+  }
 
   public storeAuthData(token: string, user: User | Professional, refreshToken?: string): void {
   if (!token || !user) {
@@ -456,7 +502,7 @@ verifyToken(): Observable<boolean> {
     );
   }
 
-  
+
 
 }
 

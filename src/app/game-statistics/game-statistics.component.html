@@ -1,0 +1,66 @@
+<div class="game-statistics-container">
+  <h1>Game Statistics</h1>
+  
+  <div class="time-range-selector">
+    <mat-form-field appearance="outline">
+      <mat-label>Time Range</mat-label>
+      <mat-select [(value)]="selectedTimeRange" (selectionChange)="onTimeRangeChange()">
+        <mat-option *ngFor="let range of timeRanges" [value]="range.value">
+          {{ range.label }}
+        </mat-option>
+      </mat-select>
+    </mat-form-field>
+  </div>
+
+  <div *ngIf="isLoading; else statsContent" class="loading-spinner">
+    <mat-spinner></mat-spinner>
+  </div>
+
+  <ng-template #statsContent>
+    <div class="overall-stats">
+      <div class="stat-card">
+        <h3>Total Games Played</h3>
+        <p>{{ stats.overall?.total_games || 0 }}</p>
+      </div>
+      <div class="stat-card">
+        <h3>Unique Patients</h3>
+        <p>{{ stats.overall?.unique_users || 0 }}</p>
+      </div>
+      <div class="stat-card">
+        <h3>Average Score</h3>
+        <p>{{ stats.overall?.average_score || 0 | number:'1.0-2' }}</p>
+      </div>
+    </div>
+
+    <div class="category-stats">
+      <h2>Performance by Category</h2>
+      <div class="chart-container">
+        <canvas #categoryChart></canvas>
+      </div>
+    </div>
+
+    <div class="top-games">
+      <h2>Top Games</h2>
+      <div class="games-grid">
+        <div class="game-card" *ngFor="let game of stats.top_games">
+          <h3>{{ game.game_type }}</h3>
+          <p class="category">{{ game.category }}</p>
+          <div class="game-stats">
+            <div class="stat">
+              <span>Played</span>
+              <strong>{{ game.total_played }}</strong>
+            </div>
+            <div class="stat">
+              <span>Avg Score</span>
+              <strong>{{ game.average_score | number:'1.0-2' }}</strong>
+            </div>
+            <div class="stat">
+              <span>Best</span>
+              <strong>{{ game.best_score }}</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </ng-template>
+</div>

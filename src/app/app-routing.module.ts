@@ -25,13 +25,15 @@ import { ProfileComponent } from './admin/profile/profile.component';
 import { RegisterComponent } from './admin/register/register.component';
 import { TestPageComponent } from './iq-test/test-page/test-page.component';
 import { RecommendationComponent } from './recommendation/recommendation.component';
-import { ProfessionalDashboardComponent } from './professional-dashboard/professional-dashboard.component';
 import { AddQuestionComponent } from './create-test/create-test.component';
 import { ReportComponent } from './generate-report/generate-report.component';
 import { ReportListComponent } from './report-list/report-list.component';
 import { ReportDetailComponent } from './report-detail/report-detail.component';
 import { FeedbackComponent } from './feedback/feedback.component';
 import { FeedbackListComponent } from './feedback-list/feedback-list.component';
+import { HpDashboardComponent } from './hp-dashboard/hp-dashboard.component';
+import { AiReportComponent } from './report/report.component';
+
 
 export const appRoutes: Routes = [
   { path: 'feedback-list', component: FeedbackListComponent },
@@ -43,6 +45,8 @@ export const appRoutes: Routes = [
   { path: 'forgot-password', component: ForgotPasswordComponent },
   { path: 'reset-password', component: ResetPasswordComponent },
 
+  { path: 'hp-dashboard', component: HpDashboardComponent },
+
   { 
     path: 'profile', 
     component: ProfileRedirectComponent 
@@ -51,14 +55,14 @@ export const appRoutes: Routes = [
     path: 'profile-settings2', 
     component: ProfileSettings2Component,
     data: { profileType: 'patient' }
-
+   
   },
   { 
     path: 'professional-profile', 
     component: ProfessionalProfileComponent,
     data: { profileType: 'professional' } 
   },
-
+  { path: 'ai-reports', component: AiReportComponent },
   { 
     path: 'iq-test', 
     component: IqTestComponent,
@@ -87,7 +91,6 @@ export const appRoutes: Routes = [
   { path: 'admin/login2', component: Login2Component },
   { path: 'admin/profile', component: ProfileComponent },
   { path: 'admin/register', component: RegisterComponent },
-  { path: 'healthprodashboard' , component: ProfessionalDashboardComponent},
   { path: 'generate-report', component: ReportComponent },
   { path: 'report-list', component: ReportListComponent },
   { path: 'report-detail/:id', component: ReportDetailComponent },

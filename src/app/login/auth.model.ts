@@ -10,6 +10,7 @@ export interface User {
   accountStatus?: string;
   createdAt: string;
   birthday: string;
+
 }
 
 export interface RefreshTokenResponse {

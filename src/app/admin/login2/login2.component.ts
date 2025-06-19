@@ -15,7 +15,7 @@ import { environment } from 'src/environments/environment';
 export class Login2Component {
   loginData = {
     email: 'maysounhamdouni@gmail.com',
-    password: 'admin123'
+    password: 'Admin123'
   };
 
   isLoading = false;
