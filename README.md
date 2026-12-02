@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # 🧠 AI-Powered Cognitive Assessment Platform
 
 An interactive cognitive assessment platform designed to support the evaluation and improvement of users' cognitive abilities through interactive exercises, AI-powered performance analysis, and personalized recommendations.
@@ -123,3 +124,6 @@ Sensitive configuration values, including API credentials and database connectio
 ---
 
 *Developing intelligent digital solutions at the intersection of healthcare, web technologies, and artificial intelligence.*
+=======
+# AI-Powered-Cognitive-Assessment-Platform
+>>>>>>> 8c0b8e69ed6f636b18f62773f50421bc2f677284
